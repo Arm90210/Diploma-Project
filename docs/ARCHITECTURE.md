@@ -12,7 +12,7 @@ As features arrive, group API code by domain under `src/modules/auth`, `catalog`
 | --- | --- |
 | User | Unique canonical email and username, password hash, optional consented coarse region, data origin |
 | Artist | Catalog identity, nonunique display name (different artists may share names) |
-| Track | Unique slug (lowercase words joined by hyphens, CHECK-enforced), primary artist, optional uploader (null for platform-curated tracks such as the seeded demo studies), positive duration, unique storage key, rights statement, cover key, origin |
+| Track | Unique slug (lowercase words joined by hyphens, CHECK-enforced), primary artist, optional uploader (null for platform-curated tracks such as the seeded demo studies), positive duration, unique storage key, rights statement, cover key, origin; for uploads also the audio format, size and SHA-256, the cover format and the declaration time (CHECK `Track_upload_details`; one uploader cannot store the same audio twice) |
 | Genre / TrackGenre | Unique genre name and many-to-many track membership |
 | Playlist / PlaylistTrack | Owner and visibility; unique membership and position within each playlist |
 | Like | One like per user/track with timestamp |
@@ -77,7 +77,7 @@ erDiagram
 | `GET /api/ready` | 200: `status: ready`, `database: connected` after `SELECT 1` | 503: `status: unavailable`, `database: disconnected` |
 | Unknown route | — | 404 JSON error |
 
-Readiness does not inspect migration state. Requests use JSON; bodies larger than 32 KiB are rejected. Uploads will need a dedicated bounded multipart route. Database errors never return connection strings to clients.
+Readiness does not inspect migration state. Requests use JSON; bodies larger than 32 KiB are rejected. The one exception is the bounded multipart upload route (step 2b.1, below). Database errors never return connection strings to clients.
 
 ## Catalog HTTP contract (implemented 2026-11-17)
 
@@ -89,7 +89,7 @@ Public and read-only; no session required and no user data exposed. Every query 
 | `GET /api/catalog/tracks/:ref` | 200: `{ track }`, `ref` is a UUID or slug | 400 malformed reference; 404 unknown or non-REAL track |
 | `GET /api/catalog/genres` | 200: `{ genres: [{ name, trackCount }] }`, REAL tracks only, empty genres omitted | — |
 
-A track is returned as `{ id, slug, title, artist: { id, name }, genres, durationMs, audioUrl, coverUrl }`. Storage keys, uploader, rights text and origin stay server-side. Keys beginning `static/` are bundled demo assets served by the frontend (`static/audio/study-0.wav` → `/audio/study-0.wav`); any other key has a `null` URL until the upload/streaming step serves files through the API with access checks.
+A track is returned as `{ id, slug, title, artist: { id, name }, genres, durationMs, audioUrl, coverUrl }`. Storage keys, uploader, rights text and origin stay server-side. Keys beginning `static/` are bundled demo assets served by the frontend (`static/audio/study-0.wav` → `/audio/study-0.wav`). Uploaded files (`uploads/…`) are streamed by the API by track ID (`/api/media/audio/<id>`, `/api/media/covers/<id>`); any other key has a `null` URL.
 
 The demo catalog is inserted by `npm run db:seed` (`src/modules/catalog/seed.ts`): one transaction, rows matched by a fixed artist ID, unique genre name and unique track slug, so re-running it updates the same rows and keeps track UUIDs stable. It never deletes other catalog data. The demo studies are marked REAL: they are actual playable catalog entries; "synthesized audio" is unrelated to the SYNTHETIC label, which is reserved for generated evaluation users and events.
 
@@ -112,6 +112,29 @@ Shared playlist pages (step 3.3): `GET /api/playlists/:playlistId` needs no sess
 Concurrency: adding a track locks the playlist row (`FOR NO KEY UPDATE`) before computing the next position, so parallel additions never collide on the unique `(playlistId, position)` key. Positions only define order; removal leaves gaps rather than renumbering (renumbering under a non-deferrable unique key can conflict mid-update). Creating a playlist locks the owner row so the 200-playlist limit cannot be exceeded by parallel requests. The database also rejects blank titles (`Playlist_title_not_blank`).
 
 Guests and import: guests keep likes and playlists in `localStorage` (per account ID or `guest`). After sign-in, the browser collection stored for *that account* is sent once to `/import` in one transaction (all or nothing). Legacy IDs and removed tracks are skipped and counted; likes are de-duplicated; a playlist whose title already exists is merged rather than duplicated, so a retry after a lost response is harmless. The browser copy is cleared only after the server confirms. The guest collection is not imported automatically into whichever account signs in next, because on a shared computer it may belong to someone else; it remains available when signed out. Joined communities remain browser-local until the communities step.
+
+## Uploads and streaming (implemented 2026-12-19, steps 2b.1 and 2b.3)
+
+Signed-in people publish tracks they made or may share. Uploaded tracks are REAL catalog tracks: everyone can find, play and seek them, and they count in statistics like any other.
+
+| Route | Result |
+| --- | --- |
+| `POST /api/uploads/tracks` (multipart) | Fields `title` (1–200), `artist` (1–150; names containing "MusicSphere" are reserved), `genres` (1–3 existing genres), `rights` (the declaration version shown, currently `1`), optional `rightsNote` (≤ 300); files `audio` (required) and `cover` (optional). 201 `{ upload }`; 400 bad form; 409 same audio file already uploaded by you; 413 too large; 422 file content refused; 429 daily limit or an upload already in progress |
+| `GET /api/uploads/tracks` | `{ genres, uploads: [{ track, audio: { format, bytes }, cover, rightsStatement, declaredAt }] }`, your uploads newest first |
+| `DELETE /api/uploads/tracks/:trackId` | 204; your own uploads only (404 otherwise). Removes the track with its likes, playlist entries, listens, reviews and files, and an artist left without tracks |
+| `GET /api/media/audio/:trackId` (public) | The uploaded audio of a REAL track: `Accept-Ranges: bytes`, single ranges answered 206 (`bytes=a-b`, `a-`, `-n`), 416 past the end, several ranges answered with the whole file, `If-Range` and `If-None-Match` by the file's SHA-256 ETag, `Cache-Control: no-cache` so a deleted upload stops playing at once |
+| `GET /api/media/covers/:trackId` (public) | The cleaned cover image, no ranges |
+
+Checks, all from the file's bytes (never its name or the browser's type):
+- Audio: WAV (PCM 8/16/24/32-bit or float, consistent format block, data chunk within the file), FLAC (STREAMINFO first, a CRC-checked frame header after the metadata, and the last frame reaching the stated length, so a cut file is refused) or MP3 (MPEG Layer III; every frame walked from the first, ≥ 10 frames covering ≥ 95 % of the file, one sample rate; a Xing/Info/VBRI header frame is not counted). The duration stored is the one these structures give; 5 s to 20 min; at most 60 MB.
+- Covers: PNG, JPEG or WebP; size read from the header; 200–6000 px a side; at most 5 MB; animated images refused. Embedded metadata is removed before storing: PNG text, time and EXIF chunks; JPEG EXIF/XMP/IPTC application segments and comments (JFIF, ICC profile and Adobe colour segments are kept); WebP EXIF and XMP chunks. Images are not re-encoded, so a JPEG's EXIF rotation is lost with the rest of the EXIF data.
+
+Storage and cleanup:
+- Files live in `apps/api/storage` (or `STORAGE_DIR`), outside the web root and ignored by git, as `uploads/audio/<uuid>.<ext>` and `uploads/covers/<uuid>.<ext>`. Keys are pattern-checked before any path is built; client file names are never used.
+- The request body streams to `tmp/<uuid>.part` (busboy; at most 2 files, 8 fields, 1 KB per field, 65 MB in all). Only after both files pass and the database checks succeed is the audio moved into place. If the database write fails, the stored files are removed again; the temporary file is removed in every outcome.
+- An hourly sweep (also at startup) deletes temporary files and stored files that no track refers to, once they are over an hour old, so a crash between steps leaves nothing behind for long.
+
+Limits and abuse: one upload at a time per person and four at a time overall (429), ten uploads per person per 24 hours (checked before the body is read), and the same Origin check and SameSite session cookie as every other change. The rights statement stored with the track names the declaration version, the time it was accepted and the uploader's note; it stays server-side (shown only in your uploads).
 
 ## Listening HTTP contract (implemented 2026-11-17)
 

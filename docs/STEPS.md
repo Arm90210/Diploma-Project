@@ -24,9 +24,9 @@ Done when: register, log in, reload while signed in, edit your own profile and l
 
 ## Phase 2b — Uploads, catalog and playback
 
-- [ ] 2b.1 Validate permitted audio/cover uploads and store metadata plus rights declaration.
+- [x] 2b.1 Validate permitted audio/cover uploads and store metadata plus rights declaration. (2026-12-19, together with 2b.3.)
 - [x] 2b.2 Build bounded catalog/search endpoints and track pages. (2026-11-17.)
-- [ ] 2b.3 Serve audio with byte-range support and access checks.
+- [x] 2b.3 Serve audio with byte-range support and access checks. (2026-12-19.)
 - [ ] 2b.4 Build play/pause, seek, skip and queue controls.
 - [ ] 2b.5 Test with authorized audio, invalid uploads, seek requests and failed-upload cleanup.
 

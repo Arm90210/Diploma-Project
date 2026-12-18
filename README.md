@@ -12,6 +12,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | --- | --- |
 | Accounts | Register, sign in/out, edit display name; hashed passwords, secure session cookies, rate limits |
 | Catalog and player | Eight original demo tracks from PostgreSQL; search, genre filter, track pages; player with queue, shuffle, repeat and seeking |
+| Uploads | Publish your own WAV, MP3 or FLAC tracks with an optional cover and a rights declaration. Files are checked from their contents, covers lose hidden location data, and tracks stream with byte ranges so seeking works |
 | Library | Likes and playlists saved to your account (guests: in the browser only); playlists are private until you make them public, then anyone with the link can open and play them, and they appear on your profile |
 | Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history; your own statistics on the profile (listens per day, genre and artist mix, most played, and how close your taste is to everyone else's, shown once 10 others have listened) |
 | Music Pulse | Interactive world map of 236 countries; genre shares per country and total-variation comparisons; daily listeners; explainable trend score; any group under 10 listeners is hidden |
@@ -41,7 +42,7 @@ These show that the methods recover patterns deliberately built into simple synt
 
 | Real (PostgreSQL) | Synthetic (labelled "Synthetic demonstration") | Browser-only | Preview / not built yet |
 | --- | --- | --- | --- |
-| Accounts, catalog, likes and playlists (public and private), ratings and reviews, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports, the feed, community suggestions and Community Pulse | Music Pulse and Community Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads |
+| Accounts, catalog, uploaded tracks and their files, likes and playlists (public and private), ratings and reviews, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports, the feed, community suggestions and Community Pulse | Music Pulse and Community Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | — |
 
 With few real users, "Our platform" honestly shows "not enough listeners" — that is the privacy threshold working, not an error.
 
@@ -78,9 +79,9 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | --- | --- |
 | `npm run dev` | Run the web app and API together; stop both with Ctrl+C |
 | `npm run typecheck` | Check both TypeScript apps |
-| `npm test` | Unit and HTTP tests (no database needed), including a security matrix that checks sign-in, Origin (CSRF) and JSON-only bodies on all 68 API routes |
+| `npm test` | Unit and HTTP tests (no database needed), including a security matrix that checks sign-in, Origin (CSRF) and JSON-only bodies on all 78 API routes; audio and image checks against real encoder output |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, library ownership, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |

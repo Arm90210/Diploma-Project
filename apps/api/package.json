@@ -19,11 +19,13 @@
     "test:db": "npm run build && node --test --test-concurrency=1 test/*.integration.mjs"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@types/busboy": "1.5.5",
+    "busboy": "1.6.0",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
-    "helmet": "^8.1.0",
-    "@prisma/adapter-pg": "7.10.1"
+    "helmet": "^8.1.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.5",

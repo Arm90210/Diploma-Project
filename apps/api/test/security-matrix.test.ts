@@ -4,18 +4,22 @@
 // - every state-changing route answers 403 unless the Origin header is exactly a trusted origin
 //   (CSRF: the session cookie is SameSite=Lax, and cross-site requests are refused by Origin);
 // - routes that take a body accept only application/json, so an HTML form cannot submit one;
+//   the one upload route takes multipart only and relies on the Origin check and SameSite cookie;
 // - nothing rejected reaches a service, and no response grants cross-origin access (no CORS).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import request from 'supertest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApp } from '../src/app.js';
+import { mediaStorage } from '../src/modules/media/storage.js';
 import type { SessionService } from '../src/modules/auth/sessions.js';
 
 type Access = 'public' | 'session';
-type Route = { file: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; mount: string; access: Access; body?: boolean };
-const r = (file: string, mount: string, access: Access, entries: [Route['method'], string, ('body')?][]): Route[] =>
-  entries.map(([method, path, body]) => ({ file, method, path, mount, access, body: body === 'body' }));
+type Route = { file: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; mount: string; access: Access; body?: 'json' | 'multipart' };
+const r = (file: string, mount: string, access: Access, entries: [Route['method'], string, ('body' | 'multipart')?][]): Route[] =>
+  entries.map(([method, path, body]) => ({ file, method, path, mount, access, body: body === 'body' ? 'json' : body }));
 
 export const ROUTES: Route[] = [
   // Login and registration are reached without a session but still need a trusted origin.
@@ -28,6 +32,8 @@ export const ROUTES: Route[] = [
     ['PUT', '/playlists/:playlistId/tracks/:trackId'], ['DELETE', '/playlists/:playlistId/tracks/:trackId'], ['POST', '/import', 'body']]),
   // Shared playlist pages: public; a session only lets an owner open their own private playlist.
   ...r('library/public-router.ts', '/api/playlists', 'public', [['GET', '/:playlistId']]),
+  ...r('media/upload-router.ts', '/api/uploads', 'session', [['GET', '/tracks'], ['POST', '/tracks', 'multipart'], ['DELETE', '/tracks/:trackId']]),
+  ...r('media/router.ts', '/api/media', 'public', [['GET', '/audio/:trackId'], ['GET', '/covers/:trackId']]), // uploaded files of catalog tracks
   ...r('reviews/router.ts', '/api/reviews', 'public', [['GET', '/tracks/:trackId']]), // a session only adds your own review
   ...r('reviews/router.ts', '/api/reviews', 'session', [['PUT', '/tracks/:trackId', 'body'], ['DELETE', '/tracks/:trackId']]),
   ...r('listening/router.ts', '/api/listening', 'session', [
@@ -76,12 +82,13 @@ function setup() {
     currentUser: async value => value === token ? user : null,   // reading the session is the check itself
     removeExpired: async () => ({ count: 0 }),
   };
-  const services = Object.fromEntries(['catalog', 'library', 'listening', 'pulse', 'location', 'recommendations', 'social', 'communities', 'posts', 'feed', 'discovery', 'communityPulse', 'reviews'].map(name => [name, recorder(name)]));
+  const services = Object.fromEntries(['catalog', 'library', 'listening', 'pulse', 'location', 'recommendations', 'social', 'communities', 'posts', 'feed', 'discovery', 'communityPulse', 'reviews', 'uploads'].map(name => [name, recorder(name)]));
   const app = createApp({
     checkDatabase: async () => {}, allowedOrigins: [origin], sessions,
     register: (async () => { calls.push('register'); return user; }) as never,
     updateProfile: async () => { calls.push('updateProfile'); return user; },
     ...(services as object),
+    storage: mediaStorage(join(tmpdir(), 'musicsphere-matrix-not-created')), // never written: every request here is refused first
   });
   const send = (route: Route, headers: Record<string, string>, body?: string) => {
     let req = request(app)[route.method.toLowerCase() as 'get'](url(route));
@@ -109,7 +116,7 @@ test('every route in the source is classified exactly once', () => {
   const listed = ROUTES.map(route => `${route.file} ${route.method} ${route.path}`);
   assert.equal(new Set(listed).size, listed.length, 'a route is listed twice');
   assert.deepEqual([...declared].sort(), [...listed].sort());
-  assert.equal(ROUTES.length, 73);
+  assert.equal(ROUTES.length, 78);
 });
 
 test('session routes refuse missing, malformed, unknown and duplicated session cookies', async () => {
@@ -143,13 +150,30 @@ test('state-changing routes refuse requests whose Origin is missing or not exact
 
 test('routes that take a body accept only JSON, so a cross-site form cannot post one', async () => {
   const { calls, send } = setup();
-  for (const route of ROUTES.filter(route => route.body)) {
+  for (const route of ROUTES.filter(route => route.body === 'json')) {
     for (const type of ['application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data; boundary=x']) {
       const result = await send(route, { ...cookie, Origin: origin, 'Content-Type': type }, 'displayName=x&title=x&body=x&email=a%40b.c&password=x');
       assert.ok([400, 415].includes(result.status), `${route.method} ${url(route)} as ${type}: ${result.status}`);
     }
   }
   assert.deepEqual(calls, []);
+});
+
+test('the upload route accepts only multipart: JSON, form-encoded and text bodies are refused', async () => {
+  const { calls, send } = setup();
+  const uploads = ROUTES.filter(route => route.body === 'multipart');
+  assert.equal(uploads.length, 1);
+  for (const route of uploads) {
+    for (const type of ['application/json', 'application/x-www-form-urlencoded', 'text/plain']) {
+      const result = await send(route, { ...cookie, Origin: origin, 'Content-Type': type }, '{"title":"x"}');
+      assert.equal(result.status, 415, `${route.method} ${url(route)} as ${type}`);
+    }
+    // A malformed multipart body fails in the parser; only the read-only daily-limit check (made
+    // before any body is read) touches the service.
+    const malformed = await send(route, { ...cookie, Origin: origin, 'Content-Type': 'multipart/form-data; boundary=x' }, 'title=x');
+    assert.equal(malformed.status, 400);
+  }
+  assert.deepEqual(calls.filter(call => call !== 'uploads.recentCount'), []);
 });
 
 test('no route grants cross-origin access: preflights are not approved', async () => {

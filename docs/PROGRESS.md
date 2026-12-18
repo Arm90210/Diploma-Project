@@ -679,3 +679,30 @@ Not covered: the browser pane blocks clipboard access, so Copy link fell back to
 | Browser check (dev server; 3 fixture accounts, removed afterwards) | As a guest: 4.0 from 2 public ratings, the bars, both reviews (line breaks kept) and a sign-in prompt. Signed in: a 2-star private review is saved, shown as "only you can see it", and the average stays 4.0 (a signed-out request does not contain its text). Made public: 3.3 from 3, listed first with a "You" tag. The feed shows the followed person's 5-star review with its text and working links. The phone layout (375 px) has no overflow. No server errors |
 
 Not covered: only the 50 newest public reviews are listed (no paging yet). Reviews cannot be reported, because reports belong to communities. An author can delete their own review, but there is no moderation of reviews yet. Ratings are not used by recommendations.
+
+## 2026-12-19 — Steps 2b.1 and 2b.3: uploads and streaming
+
+Done together, so that an uploaded track can be found, played and seeked in the same step instead of sitting unplayable in the catalog.
+
+### Implemented
+
+- Migration `202612190002_uploads`: a track's audio format, size and SHA-256, its cover format and the time the rights declaration was accepted. The CHECK `Track_upload_details` requires all of them for any uploaded track (a NULL counts as a failure), and one uploader cannot store the same audio twice.
+- `POST /api/uploads/tracks` (multipart, signed in, trusted Origin): title, artist, one to three genres, the rights declaration (version 1) and an optional source/licence note, with a WAV, MP3 or FLAC file and an optional PNG, JPEG or WebP cover. The audio is streamed to a temporary file, never held in memory; a body over 65 MB is cut off. Uploads are limited to one at a time per person, four at a time overall, and ten per person per day.
+- File checks read the bytes, not the name or the browser's type. Audio: WAV chunk structure, FLAC STREAMINFO plus CRC-checked frame headers (so a cut file is refused), or an MP3 frame walk covering ≥ 95 % of the file. The duration comes from these structures; 5 s to 20 min. Covers: 200–6000 px, not animated, with EXIF/XMP/text metadata (including GPS location) removed before storing.
+- `GET` / `DELETE /api/uploads/tracks`: your uploads with their stored rights statement, and deletion of your own uploads (the track, its files and an artist left with no tracks).
+- `GET /api/media/audio/:trackId`: byte ranges (206, 416, `If-Range`), an ETag from the SHA-256 (304), `Cache-Control: no-cache` so a deleted upload stops playing at once; `GET /api/media/covers/:trackId`. Both are public and serve REAL uploaded tracks only.
+- Storage in `apps/api/storage` (`STORAGE_DIR`), ignored by git. Files are removed again if the database write fails, and an hourly sweep deletes temporary or unreferenced files older than an hour.
+- Web: "Share your music" page with audio and cover pickers (cover preview), title and artist pre-filled, a genre picker, the declaration checkbox, upload progress, and "Your uploads" with Delete. Guests see a sign-in prompt; local playback stays below as "Just listen, without uploading".
+- Security matrix: 78 routes (5 new). The upload route takes multipart only and refuses JSON, form-encoded and text bodies with 415.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 168 API tests (15 new: audio and image inspection against ffmpeg-made fixtures, field parsing, ranges, the upload and media routes, temporary-file cleanup and the storage sweep; one new matrix test) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 19/19 passed. The new live test uploads a WAV and PNG into a temporary storage folder, checks the catalog, ranged streaming, refused uploads storing nothing, artist reuse, owner-only delete, file cleanup after a simulated database failure, and the sweep. The schema test now covers `Track_upload_details`, which found that a NULL detail passed the first version of the CHECK |
+| Cross-check with real encoders | ffmpeg, lame and flac output: CBR, VBR and Xing-less MP3, 16/24/32-bit and float WAV, FLAC including 4096-sample blocks, all with correct durations; GIF, M4A, Ogg, truncated WAV and FLAC refused |
+| Browser check (dev server; one fixture account, removed afterwards) | A JPEG renamed to `.mp3` was refused with "Upload a WAV, MP3 or FLAC file." and nothing was stored. A 48 s MP3 with a JPEG cover carrying GPS EXIF uploaded with two genres and a note; the served cover no longer contained the location. The track appeared in search, played from `/api/media/audio/…`, and seeking to 30 s fetched a 206 range. Mobile layout had no horizontal overflow. Delete removed it; the first check showed the audio URL still answering 200 from the browser cache, so media responses were switched to `no-cache`, after which a deleted upload answers 404 at once. Storage was empty afterwards |
+
+Not covered: uploads are published at once, with no review queue or takedown process for rights complaints; the declaration is the only rights control. Covers are not re-encoded, so a JPEG's EXIF rotation is dropped with the rest of its metadata. Files are on the API server's disk, so several API servers would need shared storage.

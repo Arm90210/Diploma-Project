@@ -30,12 +30,16 @@ import type { PostService } from './modules/posts/service.js';
 import { feedRouter } from './modules/feed/router.js';
 import type { FeedService } from './modules/feed/service.js';
 import { reviewsRouter } from './modules/reviews/router.js';
+import { mediaRouter } from './modules/media/router.js';
+import type { UploadService } from './modules/media/service.js';
+import type { MediaStorage } from './modules/media/storage.js';
+import { uploadsRouter } from './modules/media/upload-router.js';
 import type { ReviewService } from './modules/reviews/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService ; communityPulse?: CommunityPulseService; reviews?: ReviewService };
+type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService ; communityPulse?: CommunityPulseService; reviews?: ReviewService; uploads?: UploadService; storage?: MediaStorage };
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, communityPulse, reviews, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, communityPulse, reviews, uploads, storage, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -43,6 +47,8 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   // Before the global 32 KiB JSON parser: the library router sets its own per-route body limits.
   if (sessions && library) app.use('/api/library', libraryRouter(sessions, library, allowedOrigins, secureCookies));
   if (sessions && library) app.use('/api/playlists', playlistsRouter(sessions, library));
+  if (sessions && uploads && storage) app.use('/api/uploads', uploadsRouter(sessions, uploads, storage, allowedOrigins, secureCookies));
+  if (uploads && storage) app.use('/api/media', mediaRouter(uploads, storage));
   if (sessions && reviews) app.use('/api/reviews', reviewsRouter(sessions, reviews, allowedOrigins, secureCookies));
   if (sessions && listening) app.use('/api/listening', listeningRouter(sessions, listening, allowedOrigins, secureCookies));
   if (sessions && posts) {

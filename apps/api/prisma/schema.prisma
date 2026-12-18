@@ -95,6 +95,13 @@ model Track {
   audioKey         String            @unique
   coverKey         String?
   rightsStatement  String
+  // Step 2b.1: set for uploaded tracks only (null for the bundled demo studies).
+  // Formats come from the file's bytes; the SHA-256 stops one person uploading the same file twice.
+  audioFormat      String?           @db.VarChar(8)
+  audioBytes       Int?
+  audioSha256      String?           @db.Char(64)
+  coverFormat      String?           @db.VarChar(8)
+  rightsDeclaredAt DateTime?         @db.Timestamptz(3)
   dataOrigin       DataOrigin        @default(REAL)
   createdAt        DateTime          @default(now()) @db.Timestamptz(3)
   artist           Artist            @relation(fields: [artistId], references: [id], onDelete: Restrict)
@@ -107,6 +114,7 @@ model Track {
   posts            CommunityPost[]
   reviews          Review[]
 
+  @@unique([uploaderId, audioSha256])
   @@index([artistId])
   @@index([uploaderId])
   @@index([createdAt])

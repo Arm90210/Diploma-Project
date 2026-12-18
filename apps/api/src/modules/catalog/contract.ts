@@ -59,9 +59,9 @@ export function parseTrackRef(ref: string): { id: string } | { slug: string } | 
   return null;
 }
 
-// Storage keys are internal. Only bundled demo assets ("static/…", served from the
-// frontend's public folder) have a public URL today; uploaded files will be served
-// by the API with access checks in the upload/streaming step, so other keys map to null.
+// Storage keys are internal. Bundled demo assets ("static/…") are served from the frontend's
+// public folder; uploaded files ("uploads/…", step 2b.1) are streamed by the API by track ID
+// (see toCatalogTrack), so the key itself never reaches the browser. Anything else maps to null.
 export function publicAssetUrl(key: string | null): string | null {
   if (!key || !key.startsWith('static/')) return null;
   const path = key.slice('static/'.length);
@@ -82,7 +82,7 @@ export function toCatalogTrack(row: TrackRow): CatalogTrack {
     artist: { id: row.artist.id, name: row.artist.name },
     genres: row.genres.map(item => item.genre.name),
     durationMs: row.durationMs,
-    audioUrl: publicAssetUrl(row.audioKey),
-    coverUrl: publicAssetUrl(row.coverKey),
+    audioUrl: row.audioKey.startsWith('uploads/') ? `/api/media/audio/${row.id}` : publicAssetUrl(row.audioKey),
+    coverUrl: row.coverKey?.startsWith('uploads/') ? `/api/media/covers/${row.id}` : publicAssetUrl(row.coverKey),
   };
 }
