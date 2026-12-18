@@ -62,7 +62,7 @@ The PostgreSQL session lifecycle test uses uniquely identified SYNTHETIC account
 
 ## Security tests across the whole API (2a.5)
 
-`apps/api/test/security-matrix.test.ts` lists all 70 API routes (58 need a session, 42 change state, 23 take a body), each with its access rule: public or session, and whether it takes a body. A completeness test reads every `router.ts` and fails if a route is missing from the list or listed twice, so a new route cannot go unclassified. Every service is replaced by a recorder, and each test also checks that no rejected request reached a service.
+`apps/api/test/security-matrix.test.ts` lists all 73 API routes (60 need a session, 44 change state, 24 take a body), each with its access rule: public or session, and whether it takes a body. A completeness test reads every `router.ts` and fails if a route is missing from the list or listed twice, so a new route cannot go unclassified. Every service is replaced by a recorder, and each test also checks that no rejected request reached a service.
 
 - **Authorization:** every session route answers 401 to a missing, malformed, unknown or duplicated session cookie, and clears it.
 - **CSRF:** every state-changing route (POST, PUT, PATCH, DELETE) answers 403 unless the Origin is exactly a trusted one. That includes register, login and logout. Rejected origins: none, `null`, another site, a lookalike prefix (`http://localhost:5173.evil.example`), another port, a trailing slash, and `127.0.0.1` when only `localhost` is trusted.

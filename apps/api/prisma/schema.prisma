@@ -71,6 +71,7 @@ model User {
   bansIssued        CommunityBan[]     @relation("BannedBy")
   reports           ContentReport[]    @relation("Reporter")
   reportsResolved   ContentReport[]    @relation("ResolvedBy")
+  reviews           Review[]
 }
 
 model Artist {
@@ -104,6 +105,7 @@ model Track {
   events           ListeningEvent[]
   playbackSessions PlaybackSession[]
   posts            CommunityPost[]
+  reviews          Review[]
 
   @@index([artistId])
   @@index([uploaderId])
@@ -455,4 +457,22 @@ model ContentReport {
   @@index([reporterId, createdAt])
   @@index([postId])
   @@index([commentId])
+}
+
+// Step 3.4: one rating (1-5, CHECK in the migration) and optional text per person and track.
+// Private by default: a private review is seen by its author only and counts in no public number.
+model Review {
+  userId    String   @db.Uuid
+  trackId   String   @db.Uuid
+  rating    Int      @db.SmallInt
+  body      String   @default("") @db.VarChar(1000)
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@id([userId, trackId])
+  @@index([trackId, isPublic, createdAt])
+  @@index([userId, createdAt])
 }

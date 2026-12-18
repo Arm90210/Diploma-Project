@@ -656,3 +656,26 @@ Not covered: limits are per process and reset on restart, so a multi-instance de
 | Browser check (dev server; 1 fixture account, removed afterwards) | A guest opening the private link sees "This playlist isn't available". The owner switches it to public in the library; the tile changes to "Public playlist" and the change is saved. The page shows title, owner, 3 tracks, Play (starts the first track) and Copy link; signed out, the page still opens without the edit link. The profile lists the playlist with 3 tracks. The phone layout (375 px) has no overflow. No server errors |
 
 Not covered: the browser pane blocks clipboard access, so Copy link fell back to showing the link in a message; the clipboard path itself is untested. A playlist's link is its ID, so making a playlist private and public again reuses the same link.
+
+## 2026-12-19 — Step 3.4: track ratings and reviews
+
+### Implemented
+
+- Migration `202612190001_reviews`: `Review` with one row per person and track, `rating` 1–5 enforced by the CHECK `Review_rating_range`, optional text (up to 1000 characters), and `isPublic` (default false). Reviews cascade with their author and track.
+- `GET /api/reviews/tracks/:trackId` (public): the summary of public ratings (count, mean, 1–5 distribution), your own review when signed in, and the 50 newest public reviews. People blocked either way are left out of the list.
+- `PUT` / `DELETE /api/reviews/tracks/:trackId`: save or delete your own review, with the session, Origin and JSON checks. Visibility must be stated in every save.
+- Private reviews never appear to others, in any count or in the feed. Only real tracks can be reviewed, and synthetic accounts' reviews are never shown or counted.
+- Feed: public reviews by people you follow, and on profiles the person's public reviews.
+- Web: a "Ratings and reviews" section on track pages (average, bars per star, star picker with keyboard-accessible radio buttons, optional text with a counter, a public switch, edit and delete), and review entries in the feed.
+- Security matrix: 73 routes (3 new).
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 153 API tests (5 new: the review body parser, the summary, the public read, the write checks and error mapping; the feed cursor test now also covers review entries) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 18/18 passed. The new live test uses its own fixture track. It checks: a private review is visible only to its author and counts nowhere; saving again replaces the single review; public reviews give 4.5 from 4 and 5 stars, newest first, author by name only; DELETE never touches someone else's review; blocks hide reviews from the list both ways while the numbers stay the same; a follower sees a public review in the feed and loses it when it turns private; a blocked person cannot open the reviewer's activity; the database refuses a rating of 6; synthetic tracks are 404 and a synthetic account's review is not counted; deleting updates the numbers at once |
+| Browser check (dev server; 3 fixture accounts, removed afterwards) | As a guest: 4.0 from 2 public ratings, the bars, both reviews (line breaks kept) and a sign-in prompt. Signed in: a 2-star private review is saved, shown as "only you can see it", and the average stays 4.0 (a signed-out request does not contain its text). Made public: 3.3 from 3, listed first with a "You" tag. The feed shows the followed person's 5-star review with its text and working links. The phone layout (375 px) has no overflow. No server errors |
+
+Not covered: only the 50 newest public reviews are listed (no paging yet). Reviews cannot be reported, because reports belong to communities. An author can delete their own review, but there is no moderation of reviews yet. Ratings are not used by recommendations.

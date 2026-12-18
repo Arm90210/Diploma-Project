@@ -28,7 +28,7 @@ Require an artist target for artist communities and a genre target for genre com
 
 Members may post; authors may edit/delete their content; moderators may remove content and manage ordinary members; only owners may assign moderators or transfer ownership. Add reporting, rate limits and blocking to the social release. Test unauthorized writes, cross-community comment parents, duplicate joins/reactions, owner departure and deleted content access. Private communities later require authorization on every content, search, feed, playlist and aggregate endpoint, including counts.
 
-Feed entries include public reviews, published playlists and community posts that the viewer can access. Likes are included only when the author opts into sharing them. Listening activity sharing is a separate default-off setting. Public taste comparisons and discovery participation also require an explicit setting; permitting personal recommendations does not automatically publish a taste profile.
+Feed entries include public reviews, published playlists and community posts that the viewer can access. (Implemented so far: community posts, shared likes and, since step 3.4, public reviews; public playlists are listed on profiles but are not feed entries yet.) Likes are included only when the author opts into sharing them. Listening activity sharing is a separate default-off setting. Public taste comparisons and discovery participation also require an explicit setting; permitting personal recommendations does not automatically publish a taste profile.
 
 ## Community Discovery model
 

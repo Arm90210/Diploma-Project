@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatTime, type Track } from '../lib/catalog';
 import { Icon } from './Icon';
+import { TrackReviews } from './TrackReviews';
+import type { User } from '../lib/api';
 
 type Stats = { minimumListeners: number; listeners: number | null; listens: number | null; yourListens: number | null };
 
 // Track detail page. Audience numbers are real counted listens (policy listen-v1) and
 // are hidden until at least 10 different people have listened (privacy threshold).
-export function TrackPage({ track, catalogStatus, signedIn, liked, active, playing, refreshKey, play, like, add, back }: {
-  track: Track | undefined; catalogStatus: 'loading' | 'ready' | 'error'; signedIn: boolean; liked: boolean; active: boolean; playing: boolean;
+export function TrackPage({ track, catalogStatus, user, signIn, notify, liked, active, playing, refreshKey, play, like, add, back }: {
+  track: Track | undefined; catalogStatus: 'loading' | 'ready' | 'error'; user: User | null; signIn: () => void; notify: (message: string) => void; liked: boolean; active: boolean; playing: boolean;
   refreshKey: number; play: () => void; like: () => void; add: () => void; back: () => void;
 }) {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -28,6 +30,7 @@ export function TrackPage({ track, catalogStatus, signedIn, liked, active, playi
     <p>{catalogStatus === 'loading' ? 'Loading the music catalog.' : 'It may have been removed, or the link is incomplete.'}</p>
     <button className="text-button" onClick={back}>Back to Discover <Icon name="chevron" size={16}/></button></div>;
 
+  const signedIn = !!user;
   const shown = (value: number | null | undefined) => value === null || value === undefined ? '—' : value.toLocaleString();
   const audience = stats && stats.listeners === null;
   return <>
@@ -50,5 +53,6 @@ export function TrackPage({ track, catalogStatus, signedIn, liked, active, playi
         <p className="muted small">A listen counts after 30 seconds of actual playback, or half of a shorter track. Paused time and skipping ahead don’t count, and replaying the same track counts again only after 30 minutes.</p>
       </div>
     </section>
+    <TrackReviews key={track.id} trackId={track.id} user={user} signIn={signIn} notify={notify}/>
   </>;
 }

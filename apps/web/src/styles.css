@@ -167,3 +167,43 @@
 .visibility-row .switch-row small { font-size: 11px; color: #a796b5; }
 .profile-playlists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 10px; }
 @media (max-width: 700px) { .playlist-hero { flex-direction: column; align-items: flex-start; padding: 24px; gap: 20px; } .playlist-cover { width: 110px; height: 110px; min-width: 110px; } .playlist-hero h1 { font-size: 28px; } .profile-playlists { grid-template-columns: 1fr; } }
+
+/* Ratings and reviews (step 3.4) */
+.stars { display: inline-flex; gap: 1px; letter-spacing: 0; line-height: 1; vertical-align: middle; color: #4c3f58; }
+.stars .on { color: var(--lime); }
+.reviews { margin-top: 24px; display: flex; flex-direction: column; gap: 20px; }
+.reviews h2 { margin: 6px 0 10px; }
+.reviews-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
+.rating-summary { display: flex; align-items: center; gap: 14px; }
+.rating-summary strong { font-size: 40px; letter-spacing: -1px; }
+.rating-summary div { display: flex; flex-direction: column; gap: 6px; }
+.rating-summary small { font-size: 11px; color: #a796b5; }
+.rating-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; min-width: 220px; flex: 0 1 300px; font-size: 11px; color: #bba8ca; }
+.rating-bars li { display: grid; grid-template-columns: 28px 1fr 26px; align-items: center; gap: 8px; }
+.rating-bars li span:last-child { text-align: right; }
+.rating-bars i { display: block; height: 7px; border-radius: 4px; background: #2e2639; overflow: hidden; }
+.rating-bars b { display: block; height: 100%; background: var(--lime); border-radius: 4px; }
+.review-form { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid #3a2c45; border-radius: 10px; background: #1f1a27; }
+.star-input { border: 0; margin: 0; padding: 0; display: flex; gap: 4px; align-items: center; }
+.star-input legend { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.star-input label { position: relative; cursor: pointer; font-size: 30px; line-height: 1; color: #4c3f58; }
+.star-input label.on { color: var(--lime); }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 4px; }
+.review-text { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; }
+.review-text small { font-weight: 400; }
+.review-text textarea { width: 100%; resize: vertical; font: inherit; font-weight: 400; font-size: 13px; color: inherit; background: #15121b; border: 1px solid #3a2c45; border-radius: 8px; padding: 10px 12px; }
+.review-form .switch-row { border-bottom: 0; padding: 4px 0; }
+.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.my-review { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid #3a2c45; border-radius: 10px; background: #1f1a27; }
+.my-review p:not(.eyebrow) { margin: 8px 0 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.review-list li { padding: 14px 0; border-top: 1px solid #2e2639; }
+.review-list p { margin: 8px 0 0; font-size: 13px; color: #e4dbea; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.review-meta a { color: inherit; }
+.review-meta small { color: #9187a0; font-size: 11px; }
+.tag { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 2px 7px; border-radius: 10px; background: #3a2c45; color: #e6d6f5; }
+.review-entry { align-items: flex-start; }
+.review-entry > div { flex: 1; min-width: 0; }
+.review-entry blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid #4a3b55; font-size: 13px; color: #cfc2da; white-space: pre-wrap; overflow-wrap: anywhere; }

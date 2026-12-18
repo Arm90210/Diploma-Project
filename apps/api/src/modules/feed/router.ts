@@ -4,7 +4,7 @@ import { requireSession } from '../auth/session-http.js';
 import { isUsername } from '../social/contract.js';
 import { FeedError, type FeedQuery, type FeedService } from './service.js';
 
-const cursorPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~(p:[0-9a-f-]{36}|l:[0-9a-f-]{36}:[0-9a-f-]{36})$/;
+const cursorPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)~(p:[0-9a-f-]{36}|[lr]:[0-9a-f-]{36}:[0-9a-f-]{36})$/;
 export function parseFeedQuery(query: Record<string, unknown>): FeedQuery | null {
   if (Object.keys(query).some(key => !['limit', 'before', 'user'].includes(key))) return null;
   const { limit, before, user } = query;

@@ -18,6 +18,8 @@ test('feed query: limit, cursor and username', () => {
   assert.deepEqual(parseFeedQuery({}), { limit: 20, before: null, username: null });
   assert.deepEqual(parseFeedQuery({ limit: '5', before: cursor, user: 'ani_1' }), { limit: 5, before: { at: new Date('2026-12-18T10:00:00.000Z'), key: `p:${postId}` }, username: 'ani_1' });
   assert.equal(parseFeedQuery({ before: `2026-12-18T10:00:00.000Z~l:${postId}:${postId}` })?.before?.key, `l:${postId}:${postId}`);
+  assert.equal(parseFeedQuery({ before: `2026-12-18T10:00:00.000Z~r:${postId}:${postId}` })?.before?.key, `r:${postId}:${postId}`);
+  assert.equal(parseFeedQuery({ before: `2026-12-18T10:00:00.000Z~x:${postId}:${postId}` }), null);
   for (const bad of [{ limit: '0' }, { limit: '51' }, { limit: '1.5' }, { before: 'yesterday' }, { before: `2026-13-45T10:00:00.000Z~p:${postId}` }, { before: `2026-12-18T10:00:00.000Z~x:${postId}` }, { user: 'Ani' }, { user: ['a', 'b'] }, { other: '1' }]) assert.equal(parseFeedQuery(bad as Record<string, unknown>), null, JSON.stringify(bad));
 });
 

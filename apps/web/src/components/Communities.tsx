@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type User } from '../lib/api';
 import { communityHref, personHref, slugify, suggestionReasons, timeAgo, trackHref, type Community, type FeedEntry, type FeedPage, type Post, type Suggestions } from '../lib/social';
 import { Icon } from './Icon';
+import { Stars } from './TrackReviews';
 import { Modal } from './Modal';
 import { PostCard } from './PostCard';
 
@@ -57,11 +58,13 @@ export function Feed({ username, notify, explore }: { username?: string; notify:
   if (state.status === 'error') return <div className="panel"><p className="error-message" role="alert">{state.message}</p><button className="secondary" onClick={load}>Try again</button></div>;
   if (!state.data.length) return username
     ? <p className="muted panel-pad">Nothing shared yet.</p>
-    : <div className="empty-state"><div className="empty-icon"><Icon name="users" size={30} /></div><h2>Your feed is quiet.</h2><p>Join a community or follow people to see their posts here. Friends who choose to share their likes show up too.</p>{explore && <button className="primary" onClick={explore}>Explore communities<Icon name="arrow" size={17} /></button>}</div>;
+    : <div className="empty-state"><div className="empty-icon"><Icon name="users" size={30} /></div><h2>Your feed is quiet.</h2><p>Join a community or follow people to see their posts here. Friends who choose to share their likes, and public reviews by people you follow, show up too.</p>{explore && <button className="primary" onClick={explore}>Explore communities<Icon name="arrow" size={17} /></button>}</div>;
   return <div className="feed">
     {state.data.map(entry => entry.kind === 'POST'
       // Community membership decides writing; the post page itself re-checks it.
       ? <PostCard key={entry.key} post={entry.post} canWrite canModerate={false} showCommunity changed={post => replace(entry.key, post)} notify={notify} />
+      : entry.kind === 'REVIEW'
+      ? <article key={entry.key} className="social-post like-entry review-entry"><Icon name="note" size={17} /><div><p><a href={personHref(entry.person.username)}><strong>{entry.person.displayName}</strong></a> rated <a href={trackHref(entry.track.slug)}><strong>{entry.track.title}</strong></a> by {entry.track.artist} <Stars rating={entry.rating} size={13} /></p>{entry.body && <blockquote>{entry.body}</blockquote>}</div><small>{timeAgo(entry.at)}</small></article>
       : <article key={entry.key} className="social-post like-entry"><Icon name="heart" size={17} /><p><a href={personHref(entry.person.username)}><strong>{entry.person.displayName}</strong></a> liked <a href={trackHref(entry.track.slug)}><strong>{entry.track.title}</strong></a> by {entry.track.artist}</p><small>{timeAgo(entry.at)}</small></article>)}
     {next && <button className="secondary load-more" onClick={loadMore} disabled={more}>{more ? 'Loading…' : 'Show more'}</button>}
   </div>;

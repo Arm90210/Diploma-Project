@@ -28,6 +28,8 @@ export const ROUTES: Route[] = [
     ['PUT', '/playlists/:playlistId/tracks/:trackId'], ['DELETE', '/playlists/:playlistId/tracks/:trackId'], ['POST', '/import', 'body']]),
   // Shared playlist pages: public; a session only lets an owner open their own private playlist.
   ...r('library/public-router.ts', '/api/playlists', 'public', [['GET', '/:playlistId']]),
+  ...r('reviews/router.ts', '/api/reviews', 'public', [['GET', '/tracks/:trackId']]), // a session only adds your own review
+  ...r('reviews/router.ts', '/api/reviews', 'session', [['PUT', '/tracks/:trackId', 'body'], ['DELETE', '/tracks/:trackId']]),
   ...r('listening/router.ts', '/api/listening', 'session', [
     ['POST', '/sessions', 'body'], ['POST', '/sessions/:sessionId/heartbeats', 'body'], ['POST', '/sessions/:sessionId/end', 'body'], ['GET', '/history'], ['GET', '/stats']]),
   ...r('listening/router.ts', '/api/listening', 'public', [['GET', '/tracks/:trackId/stats']]), // a session only adds your own count
@@ -74,7 +76,7 @@ function setup() {
     currentUser: async value => value === token ? user : null,   // reading the session is the check itself
     removeExpired: async () => ({ count: 0 }),
   };
-  const services = Object.fromEntries(['catalog', 'library', 'listening', 'pulse', 'location', 'recommendations', 'social', 'communities', 'posts', 'feed', 'discovery', 'communityPulse'].map(name => [name, recorder(name)]));
+  const services = Object.fromEntries(['catalog', 'library', 'listening', 'pulse', 'location', 'recommendations', 'social', 'communities', 'posts', 'feed', 'discovery', 'communityPulse', 'reviews'].map(name => [name, recorder(name)]));
   const app = createApp({
     checkDatabase: async () => {}, allowedOrigins: [origin], sessions,
     register: (async () => { calls.push('register'); return user; }) as never,
@@ -107,7 +109,7 @@ test('every route in the source is classified exactly once', () => {
   const listed = ROUTES.map(route => `${route.file} ${route.method} ${route.path}`);
   assert.equal(new Set(listed).size, listed.length, 'a route is listed twice');
   assert.deepEqual([...declared].sort(), [...listed].sort());
-  assert.equal(ROUTES.length, 70);
+  assert.equal(ROUTES.length, 73);
 });
 
 test('session routes refuse missing, malformed, unknown and duplicated session cookies', async () => {

@@ -29,7 +29,7 @@ SQL CHECK constraints enforce positive durations, nonnegative playlist positions
 
 Deleting a user cascades playlists, likes, and events. Tracks restrict uploader deletion to avoid silently destroying a public catalog; an account deletion service must first remove or explicitly transfer the user's uploads, within a documented workflow. Artists/genres in use cannot be removed accidentally. Track deletion cascades related interactions. Region deletion clears event/user references but a region with children must be reassigned first. Deleting an account is not implemented in Phase 1.
 
-Future tables arrive through migrations: sessions in Phase 2; `UserFollow(followerId, followingId)` with no self-follow; `Comment` with owner/moderation fields; `Review` with unique user/track and rating CHECK 1–5; `Album`/track ordering; and timestamped playlist-addition events for historical trends. Current playlist membership alone cannot reconstruct additions in a past window.
+Future tables arrive through migrations: sessions in Phase 2; `UserFollow(followerId, followingId)` with no self-follow; `Comment` with owner/moderation fields; `Album`/track ordering; and timestamped playlist-addition events for historical trends. Current playlist membership alone cannot reconstruct additions in a past window.
 
 ## Event validity and duplicates (implemented as policy `listen-v1`, 2026-11-17)
 
@@ -219,14 +219,32 @@ Authority follows role rank, OWNER > MODERATOR > MEMBER, where a former member c
 
 Deleting content by any route closes its open reports as `REMOVED`. Posting limits per person over a sliding window, deleted content included: 10 posts an hour, 60 comments an hour and 20 reports a day (429 `RATE_LIMITED`). The person's user row is locked while counting, so parallel requests cannot pass a limit together; a ban locks the community row like a leave, so no post, comment or reaction lands after a ban commits.
 
+## Ratings and reviews (implemented 2026-12-19, step 3.4)
+
+`Review(userId, trackId)` is the primary key, so each person has at most one review per track; saving again replaces it. `rating` is a SMALLINT with the database CHECK `Review_rating_range` (1–5); `body` is optional text up to 1000 characters (line breaks allowed, no other control characters); `isPublic` defaults to false. Reviews cascade with their author and their track.
+
+| Route | Result |
+| --- | --- |
+| `GET /api/reviews/tracks/:trackId` (no session needed) | `{ summary: { count, average, distribution }, mine, reviews: [{ author: { username, displayName }, rating, body, createdAt, mine }] }`, the 50 newest public reviews; `Cache-Control: no-store` |
+| `PUT /api/reviews/tracks/:trackId` `{ rating, isPublic, body? }` | 200 `{ review }`: creates or replaces your review; visibility is always stated explicitly |
+| `DELETE /api/reviews/tracks/:trackId` | 204, idempotent; removes only your own review |
+
+Visibility rules:
+- A private review is returned only to its author (`mine`) and is left out of every count, list and feed. The summary (count, mean to one decimal, 1–5 distribution) covers public ratings only, so no private rating can be inferred from it.
+- The summary is the same for everyone. The list leaves out people you blocked or who blocked you (when signed in); as with public playlists, a signed-out reader sees every public review.
+- Only REAL tracks can be reviewed (synthetic or unknown tracks are 404), and reviews by synthetic accounts are never shown or counted.
+- The author is always the session user; a body naming another user or track is rejected.
+
+The track page shows the summary, your own review (with Edit and Delete, and a note when it is private) and the public reviews. Public reviews also appear in the feed (below).
+
 ## Activity feed and sharing settings (implemented 2026-12-18, step 3b.5)
 
 `User.shareLikes` (default false) is the only sharing setting so far; listening activity is never shared. `GET` / `PUT /api/social/settings` read and change it (`{ shareLikes: boolean }`, trusted `Origin`).
 
 | Route | Result |
 | --- | --- |
-| `GET /api/feed?limit=&before=` | Your feed, newest first: live posts in REAL communities you belong to or written by people you follow (anywhere), and likes of REAL tracks by people you follow who share likes. Entries `{ kind: POST, post }` or `{ kind: LIKE, person, track }` with `at` and `key`; `next` is the cursor for the following page |
-| `GET /api/feed?user=<username>` | One person's activity for their profile page: their posts, and their likes only while they share them (yourself: always). 404 for unknown, synthetic or blocked-either-way people |
+| `GET /api/feed?limit=&before=` | Your feed, newest first: live posts in REAL communities you belong to or written by people you follow (anywhere), and likes of REAL tracks by people you follow who share likes. Entries `{ kind: POST, post }` or `{ kind: LIKE, person, track }` with `at` and `key`; `next` is the cursor for the following page Public reviews of REAL tracks by people you follow are included too (step 3.4), placed at the time the review was first written. |
+| `GET /api/feed?user=<username>` | One person's activity for their profile page: their posts, their likes only while they share them (yourself: always), and their public reviews (step 3.4; private ones never). 404 for unknown, synthetic or blocked-either-way people |
 
 Blocks hide everything both ways. The cursor is `<ISO time>~<key>`; each source is read up to `limit + 20` rows at or before that time and merged by `(at, key)`, so only more than 20 entries in the same millisecond could be skipped.
 

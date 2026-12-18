@@ -32,7 +32,8 @@ export type PublicProfile = Person & { joinedAt: string; followerCount: number; 
 export type SocialOverview = { following: Person[]; followers: Person[]; friends: Person[]; blocked: Person[] };
 export type FeedEntry =
   | { kind: 'POST'; at: string; key: string; post: Post }
-  | { kind: 'LIKE'; at: string; key: string; person: Person; track: PostTrack };
+  | { kind: 'LIKE'; at: string; key: string; person: Person; track: PostTrack }
+  | { kind: 'REVIEW'; at: string; key: string; person: Person; track: PostTrack; rating: number; body: string };
 export type FeedPage = { entries: FeedEntry[]; next: string | null };
 
 // Hash routes: #community/<slug>, #user/<username>, #track/<slug>.
