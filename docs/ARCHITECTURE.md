@@ -157,6 +157,25 @@ All routes require a session; mutations also require a trusted `Origin`. The act
 
 Visibility rules: only REAL accounts take part (synthetic analytics users never appear). Someone who blocked you does not exist for you (404), so the block is not revealed; other people's follower lists are not exposed, only counts. A follow and a block between the same two people lock both account rows in a fixed order, so no follow can survive a concurrent block.
 
+## Communities and membership (implemented 2026-12-18, step 3b.2)
+
+Tables: `Community` (unique slug, name, description, type `USER`/`ARTIST`/`GENRE` with its artist or genre target, owner, data origin), `CommunityMember` (current membership, role `OWNER`/`MODERATOR`/`MEMBER`) and `MembershipPeriod` (history: `joinedAt`, `leftAt`). Database rules: slug format, non-blank name, exactly the target the type needs, at most one OWNER member per community (partial unique index), at most one open period per user and community, and `leftAt ≥ joinedAt`. Deleting a community removes its members and history; an account that owns a community cannot be deleted until ownership moves.
+
+All routes require a session; changes also require a trusted `Origin`. The acting user comes from the session; the URL slug (`^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60) and username only select what to act on.
+
+| Route | Who | Result |
+| --- | --- | --- |
+| `GET /api/communities?q=&type=&mine=&limit=` | anyone | Up to 50 REAL communities by member count: `{ slug, name, description, type, target, memberCount, createdAt, myRole }` |
+| `POST /api/communities` | anyone (≤ 10 owned, ≤ 200 joined) | 201; creator becomes OWNER with an open period. 409 `SLUG_TAKEN`, 404 `TARGET_NOT_FOUND` |
+| `GET /api/communities/:slug` | anyone | Details plus `owner` (null if the owner blocked you) |
+| `PATCH` / `DELETE /api/communities/:slug` | owner | Edit name/description; delete. Others get 403 |
+| `GET /api/communities/:slug/members` | anyone | Owner, moderators, then members by join time; people who blocked you are left out |
+| `PUT` / `DELETE /api/communities/:slug/membership` | anyone | Join (opens a period) / leave (closes it); idempotent. The owner gets 409 `OWNER_MUST_TRANSFER` |
+| `PUT /api/communities/:slug/members/:username/role` | owner | `{ role: MODERATOR \| MEMBER }`; 404 `NOT_MEMBER` |
+| `PUT /api/communities/:slug/owner/:username` | owner | Transfer to a member; the old owner becomes a moderator |
+
+Membership changes lock the community row, so joins, leaves and transfers on one community happen one at a time. Bans, removing members and posting arrive with steps 3b.3–3b.4.
+
 ## Community extension
 
 See [Communities and social discovery](COMMUNITIES.md) for the planned social entities, membership history, community preference vectors, normalized matching score, chronological evaluation and Community Pulse privacy rules. These extend the existing models and arrive in later migrations and feature phases.

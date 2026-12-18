@@ -18,11 +18,13 @@ import { recommendationRouter } from './modules/recommend/router.js';
 import type { RecommendationService } from './modules/recommend/service.js';
 import { socialRouter } from './modules/social/router.js';
 import type { SocialService } from './modules/social/service.js';
+import { communitiesRouter } from './modules/communities/router.js';
+import type { CommunityService } from './modules/communities/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService };
+type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService };
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -30,6 +32,7 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   // Before the global 32 KiB JSON parser: the library router sets its own per-route body limits.
   if (sessions && library) app.use('/api/library', libraryRouter(sessions, library, allowedOrigins, secureCookies));
   if (sessions && listening) app.use('/api/listening', listeningRouter(sessions, listening, allowedOrigins, secureCookies));
+  if (sessions && communities) app.use('/api/communities', communitiesRouter(sessions, communities, allowedOrigins, secureCookies));
   app.use(express.json({ limit: '32kb' }));
   if (sessions && updateProfile) app.use('/api/users', usersRouter(sessions, updateProfile, allowedOrigins, secureCookies));
   if (catalog) app.use('/api/catalog', catalogRouter(catalog));

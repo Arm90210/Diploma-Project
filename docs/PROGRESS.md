@@ -327,3 +327,21 @@ Not covered: no automated test for the map component's pan/zoom; touch dragging 
 
 Not checked here: `prisma migrate deploy` itself (the Prisma engine download is blocked in the cloud workspace; the migration SQL was applied with psql). Run `npm run db:migrate` on the development machine.
 
+## 2026-12-18 — Step 3b.2: communities, membership and roles
+
+### Implemented
+
+- Migration `202612180002_communities`: `Community`, `CommunityMember`, `MembershipPeriod` and the enums `CommunityType` and `CommunityRole`, with CHECKs for slug format, non-blank names and type targets, a partial unique index for the single owner, another for one open membership period, and period ordering.
+- `/api/communities`: list/search, create, details, edit, delete, member list, join/leave, moderator assignment and ownership transfer. Contract and rules in ARCHITECTURE.md.
+- Every join opens a membership period and every leave closes it, so Community Pulse can later count listens only inside membership periods.
+- The community is re-read after its transaction commits: Prisma runs nested selects in parallel, which a transaction's single connection should not do (it showed up as a `pg` deprecation warning).
+- No screens yet: the community pages in the app still show the illustrative preview until step 3b.5.
+
+### Verified (cloud workspace, as for 3b.1)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 97 API tests (6 new: input validation, session/origin/body checks, error mapping) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 9/9 passed, including the new live test: owner on create, duplicate slug, genre target and unknown artist, idempotent join/leave with two periods, owner-only actions, roles, transfer before leaving, block-aware member lists, list/search/mine, database refusals (second owner, second open period, bad slug, missing target, period ending before it starts), 10 rounds of parallel join/leave keeping exactly one open period per member, and cascade on delete |
+
