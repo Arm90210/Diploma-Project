@@ -18,6 +18,8 @@ Limitations to state at the defense: the server cannot verify that the client re
 
 ## 1. Genre preferences and cosine recommendations
 
+Implemented personal statistics (step 4.3, `apps/api/src/modules/listening/stats.ts`): the profile shows `v[u,·]/Σ_g v[u,g]` over the last 7 or 30 days or all time, and the similarity to all other listeners as `1 − TV(p_u, p_others)` (section 3's distance), only when at least 10 others listened in that window.
+
 For user u and genre g, define `v[u,g] = sum_e w(e) * a(track(e),g)` over qualified events in a chosen history window. Start with `w(e)=1`, capped at three events per user/track/day; `a(t,g)=1/number_of_genres(t)` when track t belongs to genre g, otherwise zero. Fractional allocation prevents multi-genre tracks from getting extra total weight. Later compare optional recency decay or explicit rating weights as separate experiments.
 
 Cosine similarity is `sim(u,v) = dot(v[u],v[v]) / (norm(v[u]) * norm(v[v]))`. A zero vector has similarity zero. Example: `(3,4)` and `(4,3)` have cosine `24/25 = 0.96`; `(1,0)` and `(0,1)` have zero similarity. Cosine measures similarity in proportions rather than raw activity volume.

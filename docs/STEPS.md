@@ -55,7 +55,7 @@ Done when: two accounts can connect, join a community and discuss music with wor
 
 - [x] 4.1 Define and persist server-issued playback sessions and sequenced heartbeats. (2026-11-17.)
 - [x] 4.2 Implement qualification, pause/seek handling, replay limits and duplicate prevention. (Policy listen-v1, 2026-11-17.)
-- [ ] 4.3 Add consent controls, listening history and personal genre/artist statistics. Listening history and region consent (choose/withdraw, withdrawal clears past event regions) done 2026-11-17; personal statistics pending.
+- [x] 4.3 Add consent controls, listening history and personal genre/artist statistics. Listening history and region consent (choose/withdraw, withdrawal clears past event regions) done 2026-11-17; personal statistics done 2026-12-19 (`src/modules/listening/stats.ts`, `GET /api/listening/stats`, Profile → Your listening).
 - [x] 4.4 Build deterministic synthetic data with a fixed seed/date, including social and membership histories. Listening/like generator done 2026-11-17 (`synthetic-v2`: 17 countries) (`npm run db:synthetic`); communities, membership periods, follows, blocks and share-likes added 2026-12-18 (`synthetic-v3`, same listening data).
 - [x] 4.5 Test time boundaries, retries, consent withdrawal and real/synthetic isolation. (2026-11-17.)
 

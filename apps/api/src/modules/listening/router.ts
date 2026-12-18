@@ -3,6 +3,7 @@ import type { SessionService } from '../auth/sessions.js';
 import { readSessionCookie, requireSession } from '../auth/session-http.js';
 import { parseHeartbeat, parseStart } from './policy.js';
 import { ListeningError, type ListeningService } from './service.js';
+import { STATS_RANGES, type StatsRange } from './stats.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -53,6 +54,13 @@ export function listeningRouter(sessions: SessionService, listening: ListeningSe
     const limit = raw === undefined ? 20 : typeof raw === 'string' && /^\d{1,2}$/.test(raw) ? Number(raw) : NaN;
     if (keys.some(key => key !== 'limit') || !(limit >= 1 && limit <= 50)) { res.status(400).json(fail('VALIDATION_ERROR', 'Limit must be an integer from 1 to 50')); return; }
     res.json(await listening.history(owner(res), limit));
+  });
+  // Your own statistics; ?range=7d|30d|all (default 30d).
+  router.get('/stats', signedIn, async (req, res) => {
+    const range = req.query.range ?? '30d';
+    if (Object.keys(req.query).some(key => key !== 'range') || typeof range !== 'string' || !(STATS_RANGES as readonly string[]).includes(range)) { res.status(400).json(fail('VALIDATION_ERROR', 'Range must be 7d, 30d or all')); return; }
+    res.set('Cache-Control', 'no-store');
+    res.json({ stats: await listening.stats(owner(res), range as StatsRange) });
   });
   // Public; a valid session cookie only adds the caller's own count.
   router.get('/tracks/:trackId/stats', uuidParams, async (req, res) => {

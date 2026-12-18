@@ -5,6 +5,8 @@ import {
   HEARTBEAT_INTERVAL_MS, POLICY_VERSION, SESSION_LIFETIME_MS, applyHeartbeat, completionRatio, outsideCooldown, qualifyThresholdMs,
   type Heartbeat, type Interval, type SessionState, type Source,
 } from './policy.js';
+import { computePersonalStats, rangeWindow, type PersonalStats, type StatsRange, type StatsTrack } from './stats.js';
+import { capDaily, genreDistribution } from '../analytics/math.js';
 
 export class ListeningError extends Error {
   constructor(public code: 'NOT_FOUND' | 'TRACK_NOT_FOUND' | 'CLOSED' | 'RATE_LIMITED' | 'ORIGIN_MISMATCH', message: string) { super(message); }
@@ -14,6 +16,7 @@ export type SessionView = {
   accumulatedMs: number; completion: number; qualified: boolean; counted: boolean; ended: boolean;
 };
 export type HistoryEntry = { id: string; occurredAt: string; listenedMs: number; completion: number; track: CatalogTrack };
+export type PersonalStatsView = Omit<PersonalStats, 'tracks'> & { tracks: { track: CatalogTrack; listens: number; listeningMs: number }[] };
 export type TrackStats = { origin: 'REAL'; window: 'all-time'; minimumListeners: number; listeners: number | null; listens: number | null; yourListens: number | null };
 export type ListeningService = {
   start(userId: string, trackId: string, source: Source): Promise<SessionView>;
@@ -21,6 +24,7 @@ export type ListeningService = {
   end(userId: string, sessionId: string, beat: Heartbeat | null): Promise<SessionView>;
   history(userId: string, limit: number): Promise<{ listens: HistoryEntry[]; total: number }>;
   trackStats(trackId: string, userId: string | null): Promise<TrackStats>;
+  stats(userId: string, range: StatsRange): Promise<PersonalStatsView>;
 };
 
 export const MAX_SESSIONS_PER_MINUTE = 30;
@@ -133,6 +137,28 @@ export function listeningService(database: PrismaClient, now: () => number = Dat
         listens: rows.map(row => ({ id: row.id, occurredAt: row.occurredAt.toISOString(), listenedMs: row.listenedMs, completion: row.completionRatio, track: toCatalogTrack(row.track) })),
         total,
       };
+    },
+    // Own listens in full; other people's only as one genre mix, and only from 10 listeners up.
+    // Loads the window's REAL events: fine at demonstration scale (SQL aggregation is Phase 7).
+    async stats(userId, range) {
+      const at = now();
+      const window = rangeWindow(range, at);
+      const occurredAt = { ...(window.start === null ? {} : { gte: new Date(window.start) }), lt: new Date(window.end) };
+      const [own, others] = await Promise.all([
+        database.listeningEvent.findMany({ where: { userId, dataOrigin: 'REAL', occurredAt }, select: { trackId: true, occurredAt: true, listenedMs: true } }),
+        database.listeningEvent.findMany({ where: { userId: { not: userId }, dataOrigin: 'REAL', occurredAt }, select: { userId: true, trackId: true, occurredAt: true } }),
+      ]);
+      const ids = [...new Set([...own, ...others].map(event => event.trackId))];
+      const rows = await database.track.findMany({ where: { id: { in: ids }, dataOrigin: 'REAL' }, select: trackSelect });
+      const catalog = new Map(rows.map(row => [row.id, toCatalogTrack(row)]));
+      const tracks = new Map<string, StatsTrack>([...catalog].map(([id, track]) => [id, { genres: track.genres, artist: track.artist }]));
+      const otherRows = capDaily(others.map(event => ({ userId: event.userId, trackId: event.trackId, at: event.occurredAt.getTime(), regionId: null })));
+      const result = computePersonalStats({
+        range, now: at, tracks,
+        events: own.map(event => ({ trackId: event.trackId, at: event.occurredAt.getTime(), listenedMs: event.listenedMs })),
+        others: { listeners: new Set(others.map(event => event.userId)).size, shares: genreDistribution(otherRows, new Map([...tracks].map(([id, track]) => [id, track.genres]))).shares },
+      });
+      return { ...result, tracks: result.tracks.filter(item => catalog.has(item.trackId)).map(({ trackId, ...rest }) => ({ track: catalog.get(trackId)!, ...rest })) };
     },
     async trackStats(trackId, userId) {
       const track = await database.track.findFirst({ where: { id: trackId, dataOrigin: 'REAL' }, select: { id: true } });

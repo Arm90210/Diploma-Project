@@ -583,3 +583,29 @@ Not covered: no community-by-region view, because membership says nothing about 
 | `npm run communities:evaluate` | Writes the same report on every run (fixed seed) |
 
 Not covered: real data. With today's few real users and communities, the evaluation runs on synthetic data only. Its limits are listed in the report.
+
+## 2026-12-19 — Step 4.3: personal listening statistics
+
+### Implemented
+
+- `src/modules/listening/stats.ts` (pure): `computePersonalStats` over the last 7 or 30 UTC days including today, or all time.
+  - **Totals** come from every counted listen: listens, accepted listening time, distinct tracks and artists, active days.
+  - **Genre and artist shares** use the recommendation vector: at most 3 listens per track and day, and a track with n genres gives 1/n to each.
+  - **Lists:** the five most-played tracks and listens per day.
+  - **Comparison with others:** 1 − total variation distance to the genre mix of all other listeners in the same window, shown only when there are at least 10 of them.
+- `GET /api/listening/stats?range=7d|30d|all`: needs a session, uses REAL data only, and returns nothing about any other person except that one aggregate.
+- Profile → **Your listening**:
+  - a 7 days / 30 days / All time switch;
+  - stat cards, listens-per-day bars, genre bars, the similarity with its formula, top artists, and most-played tracks that link to their track pages;
+  - empty and error states.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed (no migration) |
+| `npm test` | 139 API tests (5 new: windows; a hand-worked week where 5 plays of one track count 3 times in the shares, a two-genre track splits, a genreless track counts in totals only, and later listens are ignored; others shown from 10 people with TV 0.5; no listens; the route's session and range checks) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 15/15 passed. The new live test has its clock set in December 2031, so no other data falls in its windows. It checks totals and the 3/4 Jazz share, that the comparison stays hidden with 9 other listeners and appears with the 10th (TV 0.25), the 30-day and all-time ranges, that synthetic tracks are never included, and that a second account sees only its own listens (TV 1/22) |
+| Browser check (dev server; 12 fixture accounts, removed afterwards) | 30 days: 16 listens on 9 days, 7 tracks. Jazz 63 % (10 of 16 capped listens), 37 % similar to 11 others; Blue Room first with 7 listens. 7 days: 10 listens on 5 days. All time hides the per-day chart. A track link opens its page. The phone layout (375 px) stacks the cards without overflow. No server errors |
+
+Not covered: statistics load the window's events into memory, which is fine at demonstration scale; SQL aggregation belongs to Phase 7.

@@ -13,7 +13,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | Accounts | Register, sign in/out, edit display name; hashed passwords, secure session cookies, rate limits |
 | Catalog and player | Eight original demo tracks from PostgreSQL; search, genre filter, track pages; player with queue, shuffle, repeat and seeking |
 | Library | Likes and playlists saved to your account (guests: in the browser only) |
-| Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history |
+| Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history; your own statistics on the profile (listens per day, genre and artist mix, most played, and how close your taste is to everyone else's, shown once 10 others have listened) |
 | Music Pulse | Interactive world map of 236 countries; genre shares per country and total-variation comparisons; daily listeners; explainable trend score; any group under 10 listeners is hidden |
 | Recommendations | "For you" from listeners with similar genre taste (cosine similarity), with popularity as fallback |
 | Communities and people | Create and join public communities; posts with a linked track, one level of replies, reactions; follow people (mutual follows are friends) and block them; an activity feed of your communities and the people you follow |
@@ -79,7 +79,7 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run typecheck` | Check both TypeScript apps |
 | `npm test` | Unit and HTTP tests (no database needed) |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, library ownership, listening rules, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, library ownership, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |

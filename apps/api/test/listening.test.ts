@@ -21,6 +21,7 @@ function setup(overrides: Partial<ListeningService> = {}) {
     end: async (...args) => { calls.push(['end', ...args]); return { ...view, ended: true }; },
     history: async (...args) => { calls.push(['history', ...args]); return { listens: [], total: 0 }; },
     trackStats: async (...args) => { calls.push(['stats', ...args]); return { origin: 'REAL', window: 'all-time', minimumListeners: 10, listeners: null, listens: null, yourListens: args[1] ? 2 : null }; },
+    stats: async (...args) => { calls.push(['personal', ...args]); return { range: args[1], window: { start: null, end: '' }, rules: { dailyCap: 3, minimumOthers: 10 }, totals: { listens: 0, listeningMs: 0, tracks: 0, artists: 0, activeDays: 0 }, genres: [], artists: [], tracks: [], activity: null, others: null }; },
     ...overrides,
   };
   const app = createApp({ checkDatabase: async () => {}, sessions, listening, allowedOrigins: [origin] });
@@ -79,4 +80,14 @@ test('service errors map to safe status codes', async () => {
   const { as } = setup({ history: async () => { throw new Error('secret'); } });
   const original = console.error; console.error = () => {};
   try { assert.doesNotMatch(JSON.stringify((await as('get', '/history').expect(500)).body), /secret/); } finally { console.error = original; }
+});
+
+test('personal statistics need a session and accept only 7d, 30d or all', async () => {
+  const { app, as, calls } = setup();
+  await request(app).get('/api/listening/stats').expect(401);
+  assert.equal((await as('get', '/stats').expect(200)).body.stats.range, '30d');
+  await as('get', '/stats?range=7d').expect(200);
+  await as('get', '/stats?range=all').expect(200);
+  for (const query of ['?range=1y', '?range=', '?range=7d&range=30d', '?range=7d&user=x', `?userId=${user.id}`]) await as('get', `/stats${query}`).expect(400);
+  assert.deepEqual(calls, [['personal', user.id, '30d'], ['personal', user.id, '7d'], ['personal', user.id, 'all']]);
 });
