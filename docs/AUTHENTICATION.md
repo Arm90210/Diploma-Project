@@ -59,3 +59,20 @@ Email validation supports an ASCII mailbox/domain subset; internationalized emai
 References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Express cookie clearing](https://expressjs.com/en/5x/api/response/).
 
 The PostgreSQL session lifecycle test uses uniquely identified SYNTHETIC accounts and removes only its fixtures in finally. The schema/registration integration test continues to roll back its fixtures. Run these tests against a local development database. Browser login behavior will be checked when the account screens exist; production HTTPS behavior currently has header-level tests only.
+
+## Security tests across the whole API (2a.5)
+
+`apps/api/test/security-matrix.test.ts` lists all 68 API routes (57 need a session, 41 change state, 22 take a body), each with its access rule: public or session, and whether it takes a body. A completeness test reads every `router.ts` and fails if a route is missing from the list or listed twice, so a new route cannot go unclassified. Every service is replaced by a recorder, and each test also checks that no rejected request reached a service.
+
+- **Authorization:** every session route answers 401 to a missing, malformed, unknown or duplicated session cookie, and clears it.
+- **CSRF:** every state-changing route (POST, PUT, PATCH, DELETE) answers 403 unless the Origin is exactly a trusted one. That includes register, login and logout. Rejected origins: none, `null`, another site, a lookalike prefix (`http://localhost:5173.evil.example`), another port, a trailing slash, and `127.0.0.1` when only `localhost` is trusted.
+- **Request bodies:** routes that take a body refuse form-encoded, multipart and `text/plain` requests (the types an HTML form can send) with 400 or 415. Body-less actions, such as joining or liking, rely on the Origin check alone. The earlier wording "all unsafe requests require application/json" is accurate only for routes with a body.
+- **CORS:** no route sends CORS headers, and preflight requests are not approved.
+
+A mutation check confirmed the matrix works: removing the Origin check from `DELETE /api/location` made the test fail.
+
+Also added:
+- **Limiter:** when the in-memory limiter holds 10 000 keys, it refuses new keys until the window ends (fails closed), while known keys keep their remaining attempts.
+- **Session cleanup:** a live test shows that sessions expired a minute ago, or exactly now, are refused before cleanup runs. Cleanup removes them and keeps the valid one.
+
+Cross-user access is covered by the module tests: playlists (another account gets 404), playback sessions, posts and moderation, personal statistics and the community routes.

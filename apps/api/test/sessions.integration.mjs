@@ -72,3 +72,29 @@ test('live login lifecycle: hashes, rotation, separate devices, expiry, revocati
     await db.$disconnect();
   }
 });
+
+test('live cleanup removes only expired sessions; an expired one is refused before cleanup runs', async () => {
+  const { db: database } = await import('../dist/db.js');
+  const ids = [];
+  try {
+    const account = await database.user.create({ data: { email: `${randomUUID()}@example.invalid`, username: randomUUID(), displayName: 'Session cleanup fixture', passwordHash: 'not-a-login-hash' } });
+    ids.push(account.id);
+    const now = new Date();
+    const token = label => label.repeat(64);
+    const make = (label, expiresAt) => database.session.create({ data: { userId: account.id, tokenHash: tokenDigest(token(label)), createdAt: new Date(expiresAt.getTime() - SESSION_LIFETIME_MS), expiresAt } });
+    await make('1', new Date(now.getTime() - 60_000));            // expired a minute ago
+    await make('2', now);                                          // expires exactly now: expired
+    await make('3', new Date(now.getTime() + 60_000));            // still valid
+    const sessions = sessionService(database, () => now);
+    assert.equal(await sessions.currentUser(token('1')), null);
+    assert.equal(await sessions.currentUser(token('2')), null);
+    assert.equal((await sessions.currentUser(token('3')))?.id, account.id);
+    // Cleanup with the real clock: other expired rows in this database are dead anyway.
+    await sessions.removeExpired();
+    const left = await database.session.findMany({ where: { userId: account.id }, select: { tokenHash: true } });
+    assert.deepEqual(left.map(row => row.tokenHash), [tokenDigest(token('3'))]);
+  } finally {
+    await database.user.deleteMany({ where: { id: { in: ids } } });
+    await database.$disconnect();
+  }
+});

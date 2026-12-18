@@ -18,7 +18,7 @@ Done when: a clean setup starts both apps and the database; builds and HTTP test
 - [x] 2a.2 Implement registration with password hashing and duplicate-account handling.
 - [x] 2a.3 Implement login, revocable cookie sessions, current-user endpoint and logout.
 - [x] 2a.4 Build registration/login screens and editable basic profile. (Interface milestone, 2026-11-16.)
-- [ ] 2a.5 Test authorization, session expiry/revocation, CSRF protection and login limits.
+- [x] 2a.5 Test authorization, session expiry/revocation, CSRF protection and login limits. (2026-12-19: route matrix `test/security-matrix.test.ts` over all 68 routes, plus limiter and session-cleanup tests; see AUTHENTICATION.md.)
 
 Done when: register, log in, reload while signed in, edit your own profile and log out; another user's private data remains inaccessible.
 

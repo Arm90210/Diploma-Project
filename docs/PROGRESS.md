@@ -609,3 +609,28 @@ Not covered: real data. With today's few real users and communities, the evaluat
 | Browser check (dev server; 12 fixture accounts, removed afterwards) | 30 days: 16 listens on 9 days, 7 tracks. Jazz 63 % (10 of 16 capped listens), 37 % similar to 11 others; Blue Room first with 7 listens. 7 days: 10 listens on 5 days. All time hides the per-day chart. A track link opens its page. The phone layout (375 px) stacks the cards without overflow. No server errors |
 
 Not covered: statistics load the window's events into memory, which is fine at demonstration scale; SQL aggregation belongs to Phase 7.
+
+## 2026-12-19 — Step 2a.5: authorization, CSRF, session and limit tests
+
+### Implemented
+
+- `test/security-matrix.test.ts`: a table of all 68 API routes, each with its access rule (public or session) and whether it takes a body. A completeness test reads every `router.ts` and fails if a route is added without being classified. With every service replaced by a recorder, the matrix proves:
+  - session routes refuse missing, malformed, unknown and duplicated cookies with 401, and clear them;
+  - all 41 state-changing routes refuse a missing, `null`, foreign, lookalike, other-port or trailing-slash Origin with 403;
+  - routes that take a body refuse form-encoded, multipart and text/plain requests;
+  - preflights are not approved, and no CORS headers are sent;
+  - no rejected request reaches a service.
+- Limiter: when the 10 000-key table is full, new keys are refused for the window while known keys keep counting.
+- Live session cleanup: expired sessions (a minute ago, and exactly now) are refused before cleanup, then removed; a valid one stays.
+- No code change was needed. AUTHENTICATION.md now states that the JSON-only rule applies to routes with a body; body-less actions rely on the Origin check.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 145 API tests (6 new: 5 matrix tests and the limiter test) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 16/16 passed (1 new: session cleanup) |
+| Mutation check | Removing the Origin check from `DELETE /api/location` makes the matrix fail (200 instead of 403); the file was restored |
+
+Not covered: limits are per process and reset on restart, so a multi-instance deployment needs shared storage. Production HTTPS cookies have header-level tests only.

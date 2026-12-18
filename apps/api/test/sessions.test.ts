@@ -105,3 +105,14 @@ test('registration and login share the concurrency bound and release it after fa
   assert.deepEqual((await Promise.all([first, second])).map(result => result.status), [500, 500]);
   await request(app).post('/api/auth/login').set('Origin', origin).send(credentials).expect(500);
 });
+
+test('a full limiter refuses new keys (fails closed) but keeps counting known ones, until the window ends', () => {
+  let time = 0;
+  const take = attemptLimiter(2, 1000, () => time);
+  for (let i = 0; i < 10_000; i++) assert.equal(take(`ip-${i}`), 0);
+  assert.equal(take('newcomer'), 1, 'no room: a new key waits for the whole window instead of being let through');
+  assert.equal(take('ip-0'), 0, 'a known key still has its second attempt');
+  assert.ok(take('ip-0') > 0);
+  time += 1000;                                                    // every entry expires and is dropped
+  assert.equal(take('newcomer'), 0);
+});
