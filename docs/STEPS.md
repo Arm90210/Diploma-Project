@@ -46,7 +46,7 @@ Done when: a user's library persists after reload and private playlists cannot b
 - [x] 3b.1 Add follows, mutual-follow friends, blocking and profile visibility rules. (API and database, 2026-12-18; screens come with 3b.5.)
 - [x] 3b.2 Add public community creation, joining/leaving, roles and membership history. (API and database, 2026-12-18; screens come with 3b.5.)
 - [x] 3b.3 Add track-linked posts, replies and reactions. (API and database, 2026-12-18; screens come with 3b.5.)
-- [ ] 3b.4 Add owner/moderator controls, reporting and posting limits.
+- [x] 3b.4 Add owner/moderator controls, reporting and posting limits. (API and database, 2026-12-18; screens come with 3b.5.)
 - [ ] 3b.5 Add an activity feed respecting sharing settings and test all permission boundaries.
 
 Done when: two accounts can connect, join a community and discuss music with working moderation. Private communities remain a later extension.

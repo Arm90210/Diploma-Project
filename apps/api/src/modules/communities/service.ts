@@ -1,8 +1,8 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { MAX_JOINED, MAX_OWNED, type CommunityCreate, type CommunityDetail, type CommunitySummary, type CommunityUpdate, type ListQuery, type Member, type Role } from './contract.js';
+import { MAX_JOINED, MAX_OWNED, RANK, type Ban, type CommunityCreate, type CommunityDetail, type CommunitySummary, type CommunityUpdate, type ListQuery, type Member, type Role } from './contract.js';
 
 export class CommunityError extends Error {
-  constructor(public code: 'NOT_FOUND' | 'FORBIDDEN' | 'SLUG_TAKEN' | 'TARGET_NOT_FOUND' | 'OWNER_MUST_TRANSFER' | 'NOT_MEMBER' | 'INVALID' | 'LIMIT', message: string) { super(message); }
+  constructor(public code: 'NOT_FOUND' | 'FORBIDDEN' | 'SLUG_TAKEN' | 'TARGET_NOT_FOUND' | 'OWNER_MUST_TRANSFER' | 'NOT_MEMBER' | 'INVALID' | 'LIMIT' | 'BANNED', message: string) { super(message); }
 }
 
 export type CommunityService = {
@@ -16,6 +16,9 @@ export type CommunityService = {
   leave(viewerId: string, slug: string): Promise<void>;
   setRole(viewerId: string, slug: string, username: string, role: 'MODERATOR' | 'MEMBER'): Promise<void>;
   transfer(viewerId: string, slug: string, username: string): Promise<void>;
+  bans(viewerId: string, slug: string): Promise<Ban[]>;
+  ban(viewerId: string, slug: string, username: string): Promise<void>;
+  unban(viewerId: string, slug: string, username: string): Promise<void>;
 };
 
 type Tx = Prisma.TransactionClient;
@@ -34,6 +37,9 @@ type Row = Prisma.CommunityGetPayload<{ select: typeof summarySelect }>;
 // - Only the owner edits, deletes, assigns moderators and transfers ownership.
 // - Every join opens a MembershipPeriod and every leave closes it (history for analytics).
 // - People who blocked the viewer are left out of member lists (and as owner).
+// - Owners and moderators ban people of lower rank (moderators ban members and
+//   non-members; the owner also bans moderators). A ban ends membership, closing its
+//   period, and refuses rejoining until lifted. Only they see and lift bans.
 // Membership changes lock the community row, so concurrent joins, leaves and transfers serialize.
 export function communityService(database: PrismaClient): CommunityService {
   async function blockedViewerIds(client: Tx | PrismaClient, viewerId: string) {
@@ -76,6 +82,16 @@ export function communityService(database: PrismaClient): CommunityService {
     await tx.membershipPeriod.create({ data: { communityId, userId, joinedAt: now } });
   }
   async function lockUser(tx: Tx, userId: string) { await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId}::uuid FOR NO KEY UPDATE`; }
+  async function requireModerator(tx: Tx, communityId: string, viewerId: string) {
+    const role = await roleOf(tx, communityId, viewerId);
+    if (role !== 'OWNER' && role !== 'MODERATOR') throw new CommunityError('FORBIDDEN', 'Only the owner and moderators can do this');
+    return role;
+  }
+  async function realUser(tx: Tx, username: string) {
+    const user = await tx.user.findFirst({ where: { username, dataOrigin: 'REAL' }, select: { id: true } });
+    if (!user) throw new CommunityError('NOT_FOUND', 'User not found');
+    return user;
+  }
   async function checkJoinLimit(tx: Tx, userId: string) {
     if (await tx.communityMember.count({ where: { userId } }) >= MAX_JOINED) throw new CommunityError('LIMIT', `You can be in up to ${MAX_JOINED} communities`);
   }
@@ -142,6 +158,7 @@ export function communityService(database: PrismaClient): CommunityService {
       await database.$transaction(async tx => {
         const community = await lock(tx, slug);
         if (await roleOf(tx, community.id, viewerId)) return; // idempotent
+        if (await tx.communityBan.findUnique({ where: { communityId_userId: { communityId: community.id, userId: viewerId } }, select: { userId: true } })) throw new CommunityError('BANNED', 'You are banned from this community');
         await lockUser(tx, viewerId);
         await checkJoinLimit(tx, viewerId);
         await addMember(tx, community.id, viewerId, 'MEMBER');
@@ -174,6 +191,37 @@ export function communityService(database: PrismaClient): CommunityService {
         await tx.communityMember.update({ where: { communityId_userId: { communityId: community.id, userId: viewerId } }, data: { role: 'MODERATOR' } });
         await tx.communityMember.update({ where: { communityId_userId: { communityId: community.id, userId: member.userId } }, data: { role: 'OWNER' } });
         await tx.community.update({ where: { id: community.id }, data: { ownerId: member.userId } });
+      });
+    },
+    async bans(viewerId, slug) {
+      const community = await database.community.findFirst({ where: { slug, ...real }, select: { id: true } });
+      if (!community) throw new CommunityError('NOT_FOUND', 'Community not found');
+      const role = await roleOf(database, community.id, viewerId);
+      if (role !== 'OWNER' && role !== 'MODERATOR') throw new CommunityError('FORBIDDEN', 'Only the owner and moderators can do this');
+      const rows = await database.communityBan.findMany({ where: { communityId: community.id }, orderBy: [{ createdAt: 'desc' }, { userId: 'asc' }], take: 500, select: { createdAt: true, user: { select: { username: true, displayName: true } }, bannedBy: { select: { username: true, displayName: true } } } });
+      return rows.map(row => ({ ...row.user, bannedBy: row.bannedBy, createdAt: row.createdAt.toISOString() }));
+    },
+    async ban(viewerId, slug, username) {
+      await database.$transaction(async tx => {
+        const community = await lock(tx, slug);
+        const role = await requireModerator(tx, community.id, viewerId);
+        const target = await realUser(tx, username);
+        if (target.id === viewerId) throw new CommunityError('INVALID', 'You cannot ban yourself');
+        const targetRole = await roleOf(tx, community.id, target.id);
+        if (RANK[targetRole ?? 'MEMBER'] <= RANK[role]) throw new CommunityError('FORBIDDEN', 'You can only ban people below your role');
+        if (targetRole) {
+          await tx.communityMember.delete({ where: { communityId_userId: { communityId: community.id, userId: target.id } } });
+          await tx.membershipPeriod.updateMany({ where: { communityId: community.id, userId: target.id, leftAt: null }, data: { leftAt: new Date() } });
+        }
+        await tx.communityBan.upsert({ where: { communityId_userId: { communityId: community.id, userId: target.id } }, create: { communityId: community.id, userId: target.id, bannedById: viewerId }, update: {} }); // idempotent
+      });
+    },
+    async unban(viewerId, slug, username) {
+      await database.$transaction(async tx => {
+        const community = await lock(tx, slug);
+        await requireModerator(tx, community.id, viewerId);
+        const target = await realUser(tx, username);
+        await tx.communityBan.deleteMany({ where: { communityId: community.id, userId: target.id } }); // idempotent
       });
     },
   };

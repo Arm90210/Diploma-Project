@@ -7,20 +7,36 @@ export const COMMENT_MAX = 1000;
 export const MAX_COMMENTS_PER_POST = 500;
 export const REACTIONS = ['LIKE', 'LOVE', 'FIRE', 'WOW'] as const;
 export type Reaction = typeof REACTIONS[number];
+// Posting limits (step 3b.4), counted per person over a sliding window, deleted content included.
+export const POSTS_PER_HOUR = 10;
+export const COMMENTS_PER_HOUR = 60;
+export const REPORTS_PER_DAY = 20;
+export const NOTE_MAX = 300;
+export const REPORT_REASONS = ['SPAM', 'HARASSMENT', 'HATE', 'OFF_TOPIC', 'OTHER'] as const;
+export type ReportReason = typeof REPORT_REASONS[number];
+export type ReportAction = 'REMOVE' | 'DISMISS';
 
 export type PostTrack = { slug: string; title: string; artist: string };
 export type Post = {
   id: string; community: { slug: string; name: string }; author: PersonSummary; body: string; track: PostTrack | null;
   createdAt: string; editedAt: string | null; commentCount: number; reactions: Record<Reaction, number>; myReaction: Reaction | null; mine: boolean;
 };
-// A deleted comment that still has visible replies stays as a placeholder: no author, no text.
-export type Comment = { id: string; author: PersonSummary | null; body: string | null; deleted: boolean; createdAt: string; editedAt: string | null; mine: boolean };
+// A deleted comment that still has visible replies stays as a placeholder: no author, no text;
+// removed says a moderator, not the author, deleted it.
+export type Comment = { id: string; author: PersonSummary | null; body: string | null; deleted: boolean; removed: boolean; createdAt: string; editedAt: string | null; mine: boolean };
 export type Thread = Comment & { replies: Comment[] };
 
 export type PostCreate = { body: string; trackSlug: string | null };
 export type PostUpdate = { body?: string; trackSlug?: string | null };
 export type CommentCreate = { body: string; parentId: string | null };
 export type PostListQuery = { limit: number; before: string | null };
+export type ReportInput = { reason: ReportReason; note: string };
+export type ReportQuery = { status: 'OPEN' | 'RESOLVED'; limit: number };
+export type Report = {
+  id: string; reason: ReportReason; note: string; reporter: PersonSummary; createdAt: string;
+  target: { kind: 'POST' | 'COMMENT'; id: string; postId: string; body: string | null; author: PersonSummary; deleted: boolean };
+  resolution: 'REMOVED' | 'DISMISSED' | null; resolvedAt: string | null; resolvedBy: PersonSummary | null;
+};
 
 const plain = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
 const onlyKeys = (data: Record<string, unknown>, allowed: string[]) => Object.keys(data).every(key => allowed.includes(key));
@@ -75,4 +91,26 @@ export function parsePostListQuery(query: Record<string, unknown>): PostListQuer
   if (count < 1 || count > 50) return null;
   if (before !== undefined && !isUuid(before)) return null;
   return { limit: count, before: (before as string | undefined) ?? null };
+}
+
+export function parseReport(body: unknown): ReportInput | null {
+  if (!plain(body) || !onlyKeys(body, ['reason', 'note']) || !REPORT_REASONS.includes(body.reason as ReportReason)) return null;
+  if (body.note === undefined || body.note === '') return { reason: body.reason as ReportReason, note: '' };
+  const note = text(body.note, NOTE_MAX);
+  return note === null ? null : { reason: body.reason as ReportReason, note };
+}
+
+export function parseReportQuery(query: Record<string, unknown>): ReportQuery | null {
+  if (!onlyKeys(query, ['status', 'limit'])) return null;
+  const { status, limit } = query;
+  if (status !== undefined && status !== 'OPEN' && status !== 'RESOLVED') return null;
+  if (limit !== undefined && (typeof limit !== 'string' || !/^\d+$/.test(limit))) return null;
+  const count = limit === undefined ? 50 : Number(limit);
+  if (count < 1 || count > 100) return null;
+  return { status: (status as 'OPEN' | 'RESOLVED' | undefined) ?? 'OPEN', limit: count };
+}
+
+export function parseResolve(body: unknown): ReportAction | null {
+  if (!plain(body) || Object.keys(body).length !== 1 || (body.action !== 'REMOVE' && body.action !== 'DISMISS')) return null;
+  return body.action;
 }

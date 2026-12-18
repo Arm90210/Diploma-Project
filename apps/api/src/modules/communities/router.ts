@@ -55,7 +55,11 @@ export function communitiesRouter(sessions: SessionService, communities: Communi
   });
   router.put('/:slug/owner/:username', trustedOrigin, params, async (req, res) => { await communities.transfer(viewer(res), param(req, 'slug'), param(req, 'username')); res.status(204).end(); });
 
-  const status = { NOT_FOUND: 404, FORBIDDEN: 403, SLUG_TAKEN: 409, TARGET_NOT_FOUND: 404, OWNER_MUST_TRANSFER: 409, NOT_MEMBER: 404, INVALID: 400, LIMIT: 409 } as const;
+  router.get('/:slug/bans', params, async (req, res) => { res.json({ bans: await communities.bans(viewer(res), param(req, 'slug')) }); });
+  router.put('/:slug/bans/:username', trustedOrigin, params, async (req, res) => { await communities.ban(viewer(res), param(req, 'slug'), param(req, 'username')); res.status(204).end(); });
+  router.delete('/:slug/bans/:username', trustedOrigin, params, async (req, res) => { await communities.unban(viewer(res), param(req, 'slug'), param(req, 'username')); res.status(204).end(); });
+
+  const status = { NOT_FOUND: 404, FORBIDDEN: 403, SLUG_TAKEN: 409, TARGET_NOT_FOUND: 404, OWNER_MUST_TRANSFER: 409, NOT_MEMBER: 404, INVALID: 400, LIMIT: 409, BANNED: 403 } as const;
   const errors: ErrorRequestHandler = (error, _req, res, next) => {
     if (error instanceof CommunityError) { res.status(status[error.code]).json(fail(error.code, error.message)); return; }
     if (error?.status === 400 || error?.status === 413) { res.status(error.status).json(fail(error.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'VALIDATION_ERROR', error.status === 413 ? 'Request too large' : 'Invalid JSON')); return; }

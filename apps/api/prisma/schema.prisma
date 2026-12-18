@@ -58,9 +58,15 @@ model User {
   ownedCommunities  Community[]
   memberships       CommunityMember[]
   membershipPeriods MembershipPeriod[]
-  posts             CommunityPost[]
-  comments          PostComment[]
+  posts             CommunityPost[]    @relation("PostAuthor")
+  comments          PostComment[]      @relation("CommentAuthor")
   reactions         PostReaction[]
+  removedPosts      CommunityPost[]    @relation("PostDeletedBy")
+  removedComments   PostComment[]      @relation("CommentDeletedBy")
+  communityBans     CommunityBan[]     @relation("Banned")
+  bansIssued        CommunityBan[]     @relation("BannedBy")
+  reports           ContentReport[]    @relation("Reporter")
+  reportsResolved   ContentReport[]    @relation("ResolvedBy")
 }
 
 model Artist {
@@ -289,6 +295,8 @@ model Community {
   members     CommunityMember[]
   periods     MembershipPeriod[]
   posts       CommunityPost[]
+  bans        CommunityBan[]
+  reports     ContentReport[]
 
   @@index([ownerId])
   @@index([type, createdAt])
@@ -335,17 +343,21 @@ enum ReactionType {
 }
 
 model CommunityPost {
-  id          String         @id @default(uuid()) @db.Uuid
-  communityId String         @db.Uuid
-  authorId    String         @db.Uuid
-  body        String         @db.VarChar(2000)
-  trackId     String?        @db.Uuid
-  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
-  editedAt    DateTime?      @db.Timestamptz(3)
-  deletedAt   DateTime?      @db.Timestamptz(3)
-  community   Community      @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  track       Track?         @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  id          String          @id @default(uuid()) @db.Uuid
+  communityId String          @db.Uuid
+  authorId    String          @db.Uuid
+  body        String          @db.VarChar(2000)
+  trackId     String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  editedAt    DateTime?       @db.Timestamptz(3)
+  deletedAt   DateTime?       @db.Timestamptz(3)
+  // Who deleted it: the author or a moderator (null once that account is gone).
+  deletedById String?         @db.Uuid
+  community   Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author      User            @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  deletedBy   User?           @relation("PostDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  reports     ContentReport[]
+  track       Track?          @relation(fields: [trackId], references: [id], onDelete: SetNull)
   comments    PostComment[]
   reactions   PostReaction[]
 
@@ -355,18 +367,21 @@ model CommunityPost {
 }
 
 model PostComment {
-  id        String        @id @default(uuid()) @db.Uuid
-  postId    String        @db.Uuid
-  authorId  String        @db.Uuid
-  parentId  String?       @db.Uuid
-  body      String        @db.VarChar(1000)
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
-  editedAt  DateTime?     @db.Timestamptz(3)
-  deletedAt DateTime?     @db.Timestamptz(3)
-  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  parent    PostComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies   PostComment[] @relation("Replies")
+  id          String          @id @default(uuid()) @db.Uuid
+  postId      String          @db.Uuid
+  authorId    String          @db.Uuid
+  parentId    String?         @db.Uuid
+  body        String          @db.VarChar(1000)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  editedAt    DateTime?       @db.Timestamptz(3)
+  deletedAt   DateTime?       @db.Timestamptz(3)
+  deletedById String?         @db.Uuid
+  post        CommunityPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author      User            @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  deletedBy   User?           @relation("CommentDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  reports     ContentReport[]
+  parent      PostComment?    @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     PostComment[]   @relation("Replies")
 
   @@index([postId, createdAt])
   @@index([authorId])
@@ -383,4 +398,56 @@ model PostReaction {
 
   @@id([postId, userId])
   @@index([userId])
+}
+
+// Step 3b.4: bans, reports and moderation. A ban ends membership and stops rejoining.
+// A report names exactly one post or comment; resolving it records who and how.
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  HATE
+  OFF_TOPIC
+  OTHER
+}
+
+enum ReportResolution {
+  REMOVED
+  DISMISSED
+}
+
+model CommunityBan {
+  communityId String    @db.Uuid
+  userId      String    @db.Uuid
+  bannedById  String?   @db.Uuid
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User      @relation("Banned", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy    User?     @relation("BannedBy", fields: [bannedById], references: [id], onDelete: SetNull)
+
+  @@id([communityId, userId])
+  @@index([userId])
+}
+
+model ContentReport {
+  id           String            @id @default(uuid()) @db.Uuid
+  communityId  String            @db.Uuid
+  reporterId   String            @db.Uuid
+  postId       String?           @db.Uuid
+  commentId    String?           @db.Uuid
+  reason       ReportReason
+  note         String            @default("") @db.VarChar(300)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  resolvedAt   DateTime?         @db.Timestamptz(3)
+  resolvedById String?           @db.Uuid
+  resolution   ReportResolution?
+  community    Community         @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  reporter     User              @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post         CommunityPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment      PostComment?      @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  resolvedBy   User?             @relation("ResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([communityId, resolvedAt, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([postId])
+  @@index([commentId])
 }

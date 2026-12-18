@@ -365,6 +365,27 @@ Not checked here: `prisma migrate deploy` itself (the Prisma engine download is 
 
 Not covered: no screens to check in the browser yet; the activity feed (3b.5) is where posts will first appear in the app.
 
+## 2026-12-18 — Step 3b.4: moderation, bans, reports and posting limits
+
+### Implemented
+
+- Migration `202612180004_moderation`: `CommunityBan`, `ContentReport`, the enums `ReportReason` and `ReportResolution`, and `deletedById` on posts and comments. CHECKs for who-deleted state, no self-bans, exactly one report target and consistent resolution; partial unique indexes for one open report per person and target. Generated with `prisma migrate diff`; no drift after applying.
+- Removal by rank through the existing delete routes: moderators remove members' content (also former members'), the owner also moderators'. Blocks do not shield content from moderation.
+- Bans: `/api/communities/:slug/bans` to list, ban and lift. A ban ends membership, closes its period and refuses rejoining; non-members can be banned in advance.
+- Reports: report posts and comments you can see; owners and moderators list them and resolve with REMOVE or DISMISS, which closes every open report on that content. Any deletion closes the content's reports as REMOVED.
+- Posting limits: 10 posts and 60 comments an hour, 20 reports a day, counted under a lock on the person's row.
+- No screens yet: they arrive with 3b.5.
+
+### Verified (development machine: PostgreSQL 17 in Docker, `npm run db:migrate`)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 104 API tests (new: report/query/resolve inputs; ban and report routes added to the session, origin, validation and error-mapping tests) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 11/11 passed, including the new live moderation test: removal only downward (member, moderator, owner, former member), removed vs self-deleted placeholders, removal through a block, bans (rank, self, unknown user, idempotent, membership and period closed, rejoin refused, ban before joining, lifting), reports (own content, one open per person, moderators only, dismiss closes all, resolving twice, report again after dismissal, remove deletes and closes all, author deletion closes reports, hidden content not reportable), post limit with deletion counted, 15 parallel posts leaving exactly 10, 6 parallel identical reports leaving one, database refusals, and cascade on community deletion |
+
+Not covered: the 60-comment and 20-report limits share the post limit's code path and are not exercised up to their thresholds; no screens to check in the browser yet.
+
 ## 2026-11-30 — Discover "On the rise" uses real Pulse data
 
 ### Implemented

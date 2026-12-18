@@ -11,6 +11,9 @@ export type CommunityTarget = { kind: 'ARTIST' | 'GENRE'; id: string; name: stri
 export type CommunitySummary = { slug: string; name: string; description: string; type: CommunityType; target: CommunityTarget | null; memberCount: number; createdAt: string; myRole: Role | null };
 export type CommunityDetail = CommunitySummary & { owner: PersonSummary | null };
 export type Member = PersonSummary & { role: Role; joinedAt: string };
+export type Ban = PersonSummary & { bannedBy: PersonSummary | null; createdAt: string };
+// Lower rank number = more authority. Non-members count as MEMBER.
+export const RANK = { OWNER: 0, MODERATOR: 1, MEMBER: 2 } as const;
 
 export type CommunityCreate = { slug: string; name: string; description: string; type: CommunityType; artistId: string | null; genreId: string | null };
 export type CommunityUpdate = { name?: string; description?: string };

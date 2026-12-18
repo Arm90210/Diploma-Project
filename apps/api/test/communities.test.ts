@@ -45,7 +45,8 @@ function setup(overrides: Partial<CommunityService> = {}) {
     members: async (viewerId, slug) => { calls.push(['members', viewerId, slug]); return []; },
     create: async (viewerId, input) => { calls.push(['create', viewerId, input]); return detail; },
     update: async (viewerId, slug, input) => { calls.push(['update', viewerId, slug, input]); return detail; },
-    remove: record('remove'), join: record('join'), leave: record('leave'), setRole: record('setRole'), transfer: record('transfer'),
+    bans: async (viewerId, slug) => { calls.push(['bans', viewerId, slug]); return []; },
+    remove: record('remove'), join: record('join'), leave: record('leave'), setRole: record('setRole'), transfer: record('transfer'), ban: record('ban'), unban: record('unban'),
     ...overrides,
   };
   const app = createApp({ checkDatabase: async () => {}, sessions, communities, allowedOrigins: [origin] });
@@ -55,7 +56,7 @@ function setup(overrides: Partial<CommunityService> = {}) {
 
 test('every community route requires a session', async () => {
   const { app, calls } = setup();
-  for (const [method, path] of [['get', ''], ['post', ''], ['get', '/jazz'], ['patch', '/jazz'], ['delete', '/jazz'], ['get', '/jazz/members'], ['put', '/jazz/membership'], ['delete', '/jazz/membership'], ['put', '/jazz/members/ani/role'], ['put', '/jazz/owner/ani']] as const) {
+  for (const [method, path] of [['get', ''], ['post', ''], ['get', '/jazz'], ['patch', '/jazz'], ['delete', '/jazz'], ['get', '/jazz/members'], ['put', '/jazz/membership'], ['delete', '/jazz/membership'], ['put', '/jazz/members/ani/role'], ['put', '/jazz/owner/ani'], ['get', '/jazz/bans'], ['put', '/jazz/bans/ani'], ['delete', '/jazz/bans/ani']] as const) {
     await request(app)[method](`/api/communities${path}`).set('Origin', origin).expect(401);
   }
   assert.deepEqual(calls, []);
@@ -71,14 +72,20 @@ test('the acting user always comes from the session', async () => {
   await as('delete', '/jazz-yerevan/membership').expect(204);
   await as('put', '/jazz-yerevan/members/ani/role').send({ role: 'MODERATOR' }).expect(204);
   await as('put', '/jazz-yerevan/owner/ani').expect(204);
+  await as('get', '/jazz-yerevan/bans').expect(200);
+  await as('put', '/jazz-yerevan/bans/ani').expect(204);
+  await as('delete', '/jazz-yerevan/bans/ani').expect(204);
   await as('delete', '/jazz-yerevan').expect(204);
-  assert.deepEqual(calls.map(call => [call[0], call[1]]), ['list', 'create', 'get', 'update', 'members', 'join', 'leave', 'setRole', 'transfer', 'remove'].map(name => [name, me.id]));
+  assert.deepEqual(calls.map(call => [call[0], call[1]]), ['list', 'create', 'get', 'update', 'members', 'join', 'leave', 'setRole', 'transfer', 'bans', 'ban', 'unban', 'remove'].map(name => [name, me.id]));
   assert.deepEqual(calls[7], ['setRole', me.id, 'jazz-yerevan', 'ani', 'MODERATOR']);
+  assert.deepEqual(calls[10], ['ban', me.id, 'jazz-yerevan', 'ani']);
 });
 test('bad origins, content types, addresses and bodies never reach the service', async () => {
   const { as, calls } = setup();
   await as('post', '').set('Origin', 'https://evil.invalid').send({ slug: 'abc', name: 'x', type: 'USER' }).expect(403);
   await as('put', '/jazz/membership').set('Origin', 'https://evil.invalid').expect(403);
+  await as('put', '/jazz/bans/ani').set('Origin', 'https://evil.invalid').expect(403);
+  await as('put', '/jazz/bans/Ani').expect(400);
   await as('post', '').set('Content-Type', 'text/plain').send('x').expect(415);
   await as('post', '').send({ slug: 'abc', name: 'x', type: 'ARTIST' }).expect(400);
   await as('post', '').set('Content-Type', 'application/json').send('{bad').expect(400);
@@ -90,7 +97,7 @@ test('bad origins, content types, addresses and bodies never reach the service',
   assert.deepEqual(calls, []);
 });
 test('service errors map to safe status codes', async () => {
-  const cases: [CommunityError['code'], number][] = [['NOT_FOUND', 404], ['FORBIDDEN', 403], ['SLUG_TAKEN', 409], ['TARGET_NOT_FOUND', 404], ['OWNER_MUST_TRANSFER', 409], ['NOT_MEMBER', 404], ['INVALID', 400], ['LIMIT', 409]];
+  const cases: [CommunityError['code'], number][] = [['NOT_FOUND', 404], ['FORBIDDEN', 403], ['SLUG_TAKEN', 409], ['TARGET_NOT_FOUND', 404], ['OWNER_MUST_TRANSFER', 409], ['NOT_MEMBER', 404], ['INVALID', 400], ['LIMIT', 409], ['BANNED', 403]];
   for (const [code, status] of cases) {
     const { as } = setup({ leave: async () => { throw new CommunityError(code, `msg ${code}`); } });
     assert.deepEqual((await as('delete', '/jazz/membership').expect(status)).body, { error: { code, message: `msg ${code}` } });

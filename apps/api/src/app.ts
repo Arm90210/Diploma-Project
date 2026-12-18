@@ -39,6 +39,8 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
     app.use('/api/communities/:slug/posts', routers.byCommunity);
     app.use('/api/posts', routers.posts);
     app.use('/api/comments', routers.comments);
+    app.use('/api/communities/:slug/reports', routers.reportsByCommunity);
+    app.use('/api/reports', routers.reports);
   }
   if (sessions && communities) app.use('/api/communities', communitiesRouter(sessions, communities, allowedOrigins, secureCookies));
   app.use(express.json({ limit: '32kb' }));

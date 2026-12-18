@@ -194,7 +194,24 @@ All routes require a session; changes also require a trusted `Origin`. The actin
 
 Visibility rules: blocks hide content both ways. You see no post or comment by someone you blocked or who blocked you, nor the replies under such a comment, and replying or reacting to it is 404, so the block is not revealed. A deleted post disappears together with its thread. A deleted comment stays as a placeholder (`deleted: true`, no author or text) only while it has visible replies. Leaving a community stops new posts, comments and reactions, but authors can still edit and delete what they wrote.
 
-Concurrency: writes take a shared lock on the community row, which a leave must wait for, so nothing is written by someone whose leave has already committed. Comments and reactions also lock their post, so the comment limit cannot be raced and nothing is added to a post being deleted. Moderator removal, reporting and posting limits arrive with step 3b.4.
+Concurrency: writes take a shared lock on the community row, which a leave must wait for, so nothing is written by someone whose leave has already committed. Comments and reactions also lock their post, so the comment limit cannot be raced and nothing is added to a post being deleted. Moderator removal, reporting and posting limits are in the next section.
+
+## Moderation: removal, bans, reports and posting limits (implemented 2026-12-18, step 3b.4)
+
+Tables: `CommunityBan` (community, person, who banned, when) and `ContentReport` (community, reporter, exactly one post or comment, reason `SPAM`/`HARASSMENT`/`HATE`/`OFF_TOPIC`/`OTHER`, note ≤ 300, and once resolved: when, by whom and `REMOVED`/`DISMISSED`). Posts and comments gain `deletedById`. Database rules: only deleted content names who deleted it; nobody bans themselves; a report has exactly one target and is either open or fully resolved; one open report per person and target (partial unique indexes). Deleting a community removes its bans and reports.
+
+Authority follows role rank, OWNER > MODERATOR > MEMBER, where a former member counts as MEMBER. You act only on people below you: moderators on members, the owner on moderators too.
+
+| Route | Who | Result |
+| --- | --- | --- |
+| `DELETE /api/posts/:id`, `DELETE /api/comments/:id` | author, or a moderator/owner above the author | Deletes and records who; a removed comment's placeholder says `removed: true`. Blocks do not shield content from removal |
+| `GET /api/communities/:slug/bans` | owner, moderators | Up to 500 bans, newest first, with who banned |
+| `PUT` / `DELETE /api/communities/:slug/bans/:username` | owner, moderators (downward) | Ban ends membership (closing its period) and makes joining 403 `BANNED`; works on non-members too. Lift. Both idempotent |
+| `POST /api/posts/:id/report`, `POST /api/comments/:id/report` | anyone who can see it, not the author | `{ reason, note? }` → 204; reporting again while open does nothing |
+| `GET /api/communities/:slug/reports?status=OPEN\|RESOLVED&limit=` | owner, moderators | Open reports oldest first, or resolved newest first (≤ 100), each with reporter and target (text null once deleted) |
+| `PUT /api/reports/:id` | owner, moderators | `{ action: REMOVE \| DISMISS }`: closes every open report on that content; REMOVE also deletes it (rank rule applies). 409 `RESOLVED` if already closed |
+
+Deleting content by any route closes its open reports as `REMOVED`. Posting limits per person over a sliding window, deleted content included: 10 posts an hour, 60 comments an hour and 20 reports a day (429 `RATE_LIMITED`). The person's user row is locked while counting, so parallel requests cannot pass a limit together; a ban locks the community row like a leave, so no post, comment or reaction lands after a ban commits.
 
 ## Community extension
 
