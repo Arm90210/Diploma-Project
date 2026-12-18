@@ -58,7 +58,14 @@ On `synthetic-v3` at the cutoff one week before the reference date: each genre c
 
 Personal results are ranked by score, then member count, then slug; popular ones fill the rest of the list. Discovery participation is the `discoverable` setting, off by default. Weights are the planned defaults; tuning them on validation data is part of 6b.4.
 
-Compare popularity by eligible member count, genre-only cosine, and the full weighted score. Use chronological membership joins as held-out relevance; construct membership, friendship, artist and preference features as of the training cutoff. Tune weights on validation only. Report Precision@K, Recall@K, NDCG@K, coverage and sample counts. Exclude already joined communities; report cold-start and communities created after cutoff separately. A held-out join is an imperfect proxy for satisfaction; later retention/activity can be a secondary outcome. Include ablations removing artist/social terms to show whether added complexity helps.
+**Evaluated (step 6b.4, `src/modules/discovery/evaluate.ts`, results in [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md)).** On `synthetic-v3`, with a cutoff at the start of each week, weeks 3–5 for tuning and weeks 6–8 for the test (K = 3, because only 7 communities exist before the last week):
+- The default score reaches NDCG@3 0.598 against 0.226 for member count. The paired bootstrap interval of the difference is [0.295, 0.449].
+- Genre cosine alone does as well (0.611). The difference from the default, −0.014 [−0.031, 0.002], is within noise. Removing artists changes nothing, because the synthetic catalog has one artist. Removing friends helps slightly, because the generator's follows ignore communities.
+- Tuning on validation picks 0.60 / 0.35 / 0.05, which on this data only means "less weight on friends". **The app keeps the planned defaults.** The gain is not significant, the artist weight cannot be estimated from one artist, and the friend result reflects how the generator was built, not real behaviour.
+- With only 10 % of people taking part, 40 % of pairs still have a centroid. The declared-genre fallback covers 21 % of suggestions, and NDCG@3 drops to 0.453, still double the popularity baseline.
+- The planted newcomer wave (60 listeners of any taste) is unpredictable by design. Without it, NDCG@3 is 0.754.
+
+Planned protocol: compare popularity by eligible member count, genre-only cosine, and the full weighted score. Use chronological membership joins as held-out relevance; construct membership, friendship, artist and preference features as of the training cutoff. Tune weights on validation only. Report Precision@K, Recall@K, NDCG@K, coverage and sample counts. Exclude already joined communities; report cold-start and communities created after cutoff separately. A held-out join is an imperfect proxy for satisfaction; later retention/activity can be a secondary outcome. Include ablations removing artist/social terms to show whether added complexity helps.
 
 ## Community Pulse and geography
 
@@ -78,5 +85,10 @@ A statement such as 'particularly among members in Armenia' needs a defined comp
 - **Tracks:** trending uses the Music Pulse trend score inside the cohort (at least 20 current listeners), and most-listened needs at least 10; top 5 of each.
 
 The same listen may count in several communities, and the API never sums communities. Membership says nothing about location, so there is no community-by-region view yet. On the synthetic data, a planted newcomer wave doubles the Jazz Circle (50 → 112 members), and the members who stayed keep a higher Jazz share (33 % vs 28 %), so the panel separates new members from changed taste. The same wave makes a steady Jazz track "trend" (19 → 43 listeners), a caveat the comparison panel is there to expose. Each seeded breakout leads its genre community's trending list. Small Hours (8 members) stays suppressed.
+
+**Evaluated churn and suppression (step 6b.4).**
+- **Churn:** genre communities lose 1.6–4.5 % of their members a week. Because a few people join or leave every week, the rest of the community is often 1–9 people. So the complement rule hides at least one week of the stayed cohort's figures in 26 of 36 community-weeks. Its single genre shift is still shown in all 36.
+- **Newcomer wave:** it ranks first of 36 by membership growth. The newcomer share alone ranks it third, because it stays high in the week after the founding period. The wave is the only community-week where both are at least 50 %.
+- **Community × country:** a view with the same rules would show only 45 of 649 cells (6.9 %), covering on average 16 % of a community's listeners. So **no community-by-region view is built**. A coarser grouping, such as continents, would be needed first.
 
 The seeded generator includes membership periods, follow graphs, community preferences, newcomers, withdrawals and overlapping memberships (`synthetic-v3`, step 4.4; see PROGRESS.md 2026-12-18). Test centroid weighting, leave-one-out exclusion, empty vectors, hidden membership, temporal leakage, cohort churn, overlapping groups, suppression boundaries and recovery of seeded breakouts.

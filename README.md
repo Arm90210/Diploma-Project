@@ -24,13 +24,15 @@ MusicSphere is a music streaming web application that records **qualified listen
 
 ## Results (synthetic evaluation)
 
-Measured on the deterministic dataset `synthetic-v3` (seed 20261117): 908 listeners in 17 countries, 52 126 counted listens, with planted breakouts, a one-day spike, a tiny-audience track and country-level tastes. It also has communities with membership histories and a follow graph for the community analytics still to come; its listening data is identical to `synthetic-v2`, so these results are unchanged.
+Measured on the deterministic dataset `synthetic-v3` (seed 20261117): 908 listeners in 17 countries, 52 126 counted listens, with planted breakouts, a one-day spike, a tiny-audience track and country-level tastes. It also has 8 communities with membership histories (a planted newcomer wave, a community below the privacy threshold, one created in the last week) and a follow graph; its listening data is identical to `synthetic-v2`, so the listening results are unchanged.
 
 | Question | Result | Report |
 | --- | --- | --- |
 | Does the trend score find the planted breakout tracks? | Precision@3 = **1.00**, versus 0.33 for raw growth (fooled by the tiny-audience track) and 0.33 for popularity (fooled by the one-day spike) | [EVALUATION-PULSE.md](docs/EVALUATION-PULSE.md) |
 | Are country taste differences recovered? | Estimated vs. planted between-country distances correlate **0.905** (136 pairs); smaller countries are noisier | [EVALUATION-PULSE.md](docs/EVALUATION-PULSE.md) |
 | Do recommendations beat popularity? | Chronological 70/10/20 split, 850 test users: NDCG@10 **0.409** vs. 0.294, Precision@10 0.162 vs. 0.125, Recall@10 0.571 vs. 0.445; NDCG difference 95% interval [0.095, 0.133] | [EVALUATION-RECOMMENDATIONS.md](docs/EVALUATION-RECOMMENDATIONS.md) |
+| Do community suggestions predict which communities people join? | Weekly cutoffs, 140 test joins: NDCG@3 **0.598** vs. 0.226 for member count (difference interval [0.295, 0.449]); genre similarity carries it, friends and artists add nothing measurable on this data | [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) |
+| Can Community Pulse tell new members from changed taste? | The planted newcomer wave ranks **1st of 36** community-weeks by membership growth and is the only one with both growth and a newcomer share of at least 50 %; members who stayed keep their genre mix | [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) |
 
 These show that the methods recover patterns deliberately built into simple synthetic data; they are not measurements of real listener behaviour. The formulas and their limitations are in [MATHEMATICS.md](docs/MATHEMATICS.md).
 
@@ -83,6 +85,7 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |
 | `npm run pulse:evaluate` | Re-run the Music Pulse evaluation in memory → `docs/EVALUATION-PULSE.md` |
 | `npm run recommend:evaluate` | Re-run the recommendation evaluation in memory → `docs/EVALUATION-RECOMMENDATIONS.md` |
+| `npm run communities:evaluate` | Re-run the community evaluation in memory → `docs/EVALUATION-COMMUNITIES.md` |
 | `python3 scripts/build-world-map.py <ne_50m_admin_0_countries.geojson>` | Rebuild the map and country list from Natural Earth (only to change map data) |
 | `npm exec -w apps/api -- prisma migrate dev --name descriptive_name` | Create a migration after changing the schema |
 | `docker compose stop` | Stop the database, keeping its data |
@@ -118,7 +121,7 @@ apps/
     src/modules/communities    Communities, membership history, roles, bans
     src/modules/posts          Posts, replies, reactions, reports, moderation, posting limits
     src/modules/feed           Activity feed and per-person activity
-    src/modules/discovery      Community suggestions: signals, match score, fallbacks (evaluation still to come)
+    src/modules/discovery      Community suggestions: signals, match score, fallbacks; community evaluation
     prisma/                    Schema and versioned SQL migrations (with database constraints)
     test/                      *.test.ts (no database) and *.integration.mjs (live PostgreSQL)
 scripts/                       Demo-asset and world-map generators
@@ -132,7 +135,7 @@ compose.yaml                   Local PostgreSQL with persistent storage
 - [PROGRESS.md](docs/PROGRESS.md) — dated log of what was built and exactly how it was verified
 - [DEMO.md](docs/DEMO.md) — demonstration walkthrough
 - [MATHEMATICS.md](docs/MATHEMATICS.md) — every formula, implementation choices and limitations
-- [EVALUATION-PULSE.md](docs/EVALUATION-PULSE.md), [EVALUATION-RECOMMENDATIONS.md](docs/EVALUATION-RECOMMENDATIONS.md) — evaluation results
+- [EVALUATION-PULSE.md](docs/EVALUATION-PULSE.md), [EVALUATION-RECOMMENDATIONS.md](docs/EVALUATION-RECOMMENDATIONS.md), [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) — evaluation results
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, API contracts, privacy rules
 - [AUTHENTICATION.md](docs/AUTHENTICATION.md) — authentication and session contract
 - [ROADMAP.md](docs/ROADMAP.md) — scope, phases, acceptance criteria

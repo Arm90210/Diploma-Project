@@ -243,4 +243,4 @@ The service loads REAL data only: 180 days of counted listens, current membershi
 
 ## Community extension
 
-See [Communities and social discovery](COMMUNITIES.md) for the planned social entities, membership history, community preference vectors, normalized matching score, chronological evaluation and Community Pulse privacy rules. These extend the existing models and arrive in later migrations and feature phases.
+See [Communities and social discovery](COMMUNITIES.md) for the social entities, membership history, community preference vectors, matching score, Community Pulse privacy rules and the evaluation (`npm run communities:evaluate`, results in [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md)).

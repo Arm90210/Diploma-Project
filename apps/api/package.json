@@ -15,6 +15,7 @@
     "db:synthetic": "tsx src/synthetic.ts",
     "pulse:evaluate": "tsx src/evaluate-pulse.ts",
     "recommend:evaluate": "tsx src/evaluate-recommendations.ts",
+    "communities:evaluate": "tsx src/evaluate-communities.ts",
     "test:db": "npm run build && node --test --test-concurrency=1 test/*.integration.mjs"
   },
   "dependencies": {

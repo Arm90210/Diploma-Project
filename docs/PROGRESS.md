@@ -551,3 +551,35 @@ Caveat: in the Jazz Circle the steady track syn-track-13 trends (19 → 43 liste
 | Browser check (dev server; fixture accounts and communities removed afterwards) | The synthetic section renders for every community. Small Hours shows only membership. A real community's Trends tab shows "Not enough members listening yet", as expected, because its fixture listens were from the current, incomplete day |
 
 Not covered: no community-by-region view, because membership says nothing about location. Whether these comparisons hold up beyond the planted data is part of 6b.4.
+
+## 2026-12-19 — Step 6b.4: community evaluation
+
+### Implemented
+
+- `src/modules/discovery/evaluate.ts` (pure, in-memory) and `npm run communities:evaluate`, which writes `docs/EVALUATION-COMMUNITIES.md`. Three parts:
+  - **Matching.** Rolling weekly cutoffs, with every feature rebuilt from data before each one. The relevant items are the communities a user joins that week that existed at the cutoff. Weeks 3–5 tune the weights on a 0.05 grid of all 231 combinations; weeks 6–8 are the test, scored once. The test compares member-count popularity, genre cosine only, the default weights, two ablations and the tuned weights, with a paired bootstrap. A participation analysis varies the share of people who opt in.
+  - **Churn.** Community Pulse for every community and week: churn, how often the stayed cohort can be shown, and whether the planted newcomer wave stands out.
+  - **Community × country.** How many cells a community-by-country view could show at the 10-listener threshold, with secondary suppression of complements (`suppressCells`).
+
+### Results (synthetic-v3)
+
+| Question | Result |
+| --- | --- |
+| Matching against popularity (test, 140 users × weeks) | NDCG@3 0.598 against 0.226; difference [0.295, 0.449] |
+| Genre only, ablations, tuning | Genre only 0.611 (difference from the default within noise). Without artists: identical, since there is one synthetic artist. Without friends: 0.611. Tuned 0.60 / 0.35 / 0.05: 0.610. The app keeps the defaults; see COMMUNITIES.md |
+| Fewer people taking part | 50 %: 0.618; 25 %: 0.498; 10 %: 0.453, with 21 % of suggestions from the declared-genre fallback |
+| Without the planted newcomer wave | 0.754 |
+| Membership churn | 1.6–4.5 % a week in genre communities. The stayed figures are hidden for at least one week in 26 of 36 community-weeks; the stayed shift is shown in all 36 |
+| Newcomer wave | First of 36 by membership growth, third by newcomer share; the only community-week with both at least 50 % |
+| Community × country cells | 45 of 649 cells (6.9 %) shown, about 16 % of listeners. No secondary suppression was needed. Decision: no community-by-region view |
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed (no migration, no API or UI change in this step) |
+| `npm test` | 134 API tests (4 new: hand-worked secondary suppression, the weight grid, no leakage of later data into weekly features plus the join rules, and the synthetic results above) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 14/14 passed (unchanged) |
+| `npm run communities:evaluate` | Writes the same report on every run (fixed seed) |
+
+Not covered: real data. With today's few real users and communities, the evaluation runs on synthetic data only. Its limits are listed in the report.
