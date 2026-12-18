@@ -126,3 +126,10 @@
 .reasons { margin: 8px 0 0; padding-left: 16px; font-size: 12px; color: #b6a2c2; }
 .reasons li + li { margin-top: 2px; }
 @media (max-width: 560px) { .suggestion { grid-template-columns: auto 1fr; } .suggestion .join-button { grid-column: 1 / -1; justify-self: start; } }
+
+/* Community Pulse (step 6b.3) */
+.community-pulse { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
+.community-pulse .analytics-grid { margin-top: 0; }
+.community-pulse-section .section-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.community-pulse-section .community-pulse { margin-top: 4px; }
+@media (max-width: 760px) { .community-pulse .stat-grid, .community-pulse .analytics-grid { grid-template-columns: 1fr; } }

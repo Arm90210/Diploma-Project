@@ -136,7 +136,7 @@ function Suggested({ attempt, join }: { attempt: number; join: (community: Commu
       </div>
       <button className="join-button" onClick={() => join(item.community)}>Join</button>
     </li>)}</ul>
-    <p className="muted small">Match = {Math.round(rules.weights.similarity * 100)}% genre mix, {Math.round(rules.weights.artists * 100)}% artists, {Math.round(rules.weights.friends * 100)}% friends, over what is known; from the last {rules.historyDays} days of listening and only communities with {rules.minimumMembers}+ members who take part. It ranks communities and is not a probability.{!discoverable && <> <a href="#profile">Take part in suggestions</a> to help others find theirs.</>}</p>
+    <p className="muted small">Match = {Math.round(rules.weights.similarity * 100)}% genre mix, {Math.round(rules.weights.artists * 100)}% artists, {Math.round(rules.weights.friends * 100)}% friends, over what is known; from the last {rules.historyDays} days of listening and only communities with {rules.minimumMembers}+ members who take part. It ranks communities and is not a probability.{!discoverable && <> <a href="#profile">Take part in suggestions and trends</a> to help others find theirs.</>}</p>
   </section>;
 }
 

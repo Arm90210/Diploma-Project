@@ -83,7 +83,7 @@ Done when: a reproducible report compares the algorithm against popularity witho
 
 - [x] 6b.1 Build equal-member-weighted community vectors and visibility-safe artist/social signals. (2026-12-18: pure `src/modules/discovery/signals.ts`; no live endpoint yet.)
 - [x] 6b.2 Implement community matching with missing-data fallback and explanations. (2026-12-18: `discoverable` opt-in, match score with metadata/popular fallbacks, `GET /api/discovery/communities`, Explore → Suggested for you.)
-- [ ] 6b.3 Add Community Pulse using historical membership and consistent cohorts.
+- [x] 6b.3 Add Community Pulse using historical membership and consistent cohorts. (2026-12-18: pure `src/modules/analytics/community-pulse.ts`, `GET /api/pulse/communities[/:slug]`, a Trends tab on community pages and a synthetic section in Music Pulse.)
 - [ ] 6b.4 Evaluate matching baselines, cohort churn and community-region suppression.
 
 Done when: users can discover relevant communities and inspect explainable aggregate trends.

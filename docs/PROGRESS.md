@@ -515,3 +515,39 @@ AUC here is the chance that a random member has a higher signal than a random no
 
 Not covered: the weights are untuned defaults (tuning and baselines are 6b.4); with today's few real users, most communities will show the declared-genre or popular fallback, as designed.
 
+
+## 2026-12-18 — Step 6b.3: Community Pulse
+
+### Implemented
+
+- `src/modules/analytics/community-pulse.ts` (pure): `computeCommunityPulse` over two equal 7-day windows.
+  - Membership at the end of each week, plus how many joined and left this week. Periods are `[joinedAt, leftAt)`.
+  - Only listens made while the listener was a member count, and only from eligible members: on real data, people who opted in with `discoverable`, which the profile now labels "Take part in community suggestions and trends".
+  - Listeners and genre shares per week; their change is the total variation distance.
+  - Members who stayed through both weeks are compared separately. A week's figures for them are hidden when they or the rest of that week's listeners number 1–9 (`small` / `complement`). The scalar shift stays visible when both weeks have at least 10 of them.
+  - Trending (Music Pulse trend score, at least 20 current listeners) and most-listened tracks (at least 10), top 5 each.
+  - Under 10 eligible listeners this week, nothing about listening is returned.
+- `GET /api/pulse/communities?origin=SYNTHETIC` and `GET /api/pulse/communities/:slug?origin=REAL|SYNTHETIC`. Real needs a session, synthetic is public, and the two never mix.
+- Web: a **Trends** tab on every community page and a **Community Pulse** section with a community selector in Music Pulse's synthetic view. Both show stat cards, genre bars for all members against those who stayed, a "New members or new taste?" panel, track lists and the privacy rules. The shared formatters moved to `lib/pulseFormat.ts`.
+
+### Synthetic results (reference date 2026-11-16)
+
+| Community | Members (week ago → now) | Listeners | Genre shift: all / stayed | Notes |
+| --- | --- | --- | --- | --- |
+| Jazz Circle | 50 → 112 (65 joined, 3 left) | 50 → 108 | 0.036 / 0.050 | 45 members stayed. Jazz is 28 % of everyone's listening and 33 % among those who stayed: the growth is newcomers, not changed taste |
+| Electronic, Indie and Hip-Hop circles | steady | ≥ 10 | — | The seeded breakouts syn-track-02, -19 and -27 lead their own community's trending list |
+| Small Hours | 8 | — | — | Suppressed; only membership is shown |
+| New Releases | created this week | — | — | No previous week to compare |
+
+Caveat: in the Jazz Circle the steady track syn-track-13 trends (19 → 43 listeners) only because membership doubled. The trend score cannot tell newcomers from changed taste; the comparison with members who stayed is what shows it.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed (no migration in this step) |
+| `npm test` | 130 API tests (5 new: a hand-worked fixture with membership 4/3/1/0, Jazz 2/3 and shift 1/3; the complement rule, including an empty rest and a small cohort; suppression; recovery of the synthetic newcomer wave and of each breakout; the routes' session, origin and slug checks) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 14/14 passed. The new live test checks that the database result equals the in-memory computation for the Jazz Circle. A real fixture community of 13 members gives membership 13/12/1/0 and 12 listeners; a listen from before joining is not counted. Three members opting out drops it to 9 listeners, which is suppressed. It also covers 404s across origins, 400 for a bad slug, and the session rules |
+| Browser check (dev server; fixture accounts and communities removed afterwards) | The synthetic section renders for every community. Small Hours shows only membership. A real community's Trends tab shows "Not enough members listening yet", as expected, because its fixture listens were from the current, incomplete day |
+
+Not covered: no community-by-region view, because membership says nothing about location. Whether these comparisons hold up beyond the planted data is part of 6b.4.

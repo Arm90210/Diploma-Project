@@ -11,6 +11,8 @@ import type { LibraryService } from './modules/library/service.js';
 import { listeningRouter } from './modules/listening/router.js';
 import type { ListeningService } from './modules/listening/service.js';
 import { pulseRouter } from './modules/analytics/router.js';
+import { communityPulseRouter } from './modules/analytics/community-router.js';
+import type { CommunityPulseService } from './modules/analytics/community-service.js';
 import type { PulseService } from './modules/analytics/service.js';
 import { locationRouter } from './modules/location/router.js';
 import type { LocationService } from './modules/location/service.js';
@@ -27,10 +29,10 @@ import type { PostService } from './modules/posts/service.js';
 import { feedRouter } from './modules/feed/router.js';
 import type { FeedService } from './modules/feed/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService };
+type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService ; communityPulse?: CommunityPulseService };
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, communityPulse, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -50,6 +52,7 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   app.use(express.json({ limit: '32kb' }));
   if (sessions && updateProfile) app.use('/api/users', usersRouter(sessions, updateProfile, allowedOrigins, secureCookies));
   if (catalog) app.use('/api/catalog', catalogRouter(catalog));
+  if (communityPulse) app.use('/api/pulse/communities', communityPulseRouter(communityPulse, sessions, secureCookies));
   if (pulse) app.use('/api/pulse', pulseRouter(pulse));
   if (sessions && location) app.use('/api/location', locationRouter(sessions, location, allowedOrigins, secureCookies));
   if (sessions && recommendations) app.use('/api/recommendations', recommendationRouter(sessions, recommendations, secureCookies));

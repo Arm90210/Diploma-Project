@@ -18,6 +18,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | Recommendations | "For you" from listeners with similar genre taste (cosine similarity), with popularity as fallback |
 | Communities and people | Create and join public communities; posts with a linked track, one level of replies, reactions; follow people (mutual follows are friends) and block them; an activity feed of your communities and the people you follow |
 | Community suggestions | "Suggested for you" in Explore: a match score from your genre mix, shared artists and friends against communities' members, with labelled fallbacks; only people who opt in count in others' suggestions |
+| Community Pulse | A community's Trends tab: members joined and left, weekly listeners, genre mix and how far it moved, trending and most-listened tracks among members, and a "New members or new taste?" comparison with the members who stayed; only listens made while a member count, and only from people who opt in |
 | Moderation | Owners and moderators remove content and ban people below their role; anyone can report a post or comment; per-person posting limits |
 | Privacy | Country shared only with explicit consent; withdrawing removes it from past listens; real and synthetic data never mixed |
 
@@ -37,7 +38,7 @@ These show that the methods recover patterns deliberately built into simple synt
 
 | Real (PostgreSQL) | Synthetic (labelled "Synthetic demonstration") | Browser-only | Preview / not built yet |
 | --- | --- | --- | --- |
-| Accounts, catalog, likes and playlists, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports and the feed | Music Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads, ratings and reviews, public playlists, Community Pulse |
+| Accounts, catalog, likes and playlists, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports, the feed, community suggestions and Community Pulse | Music Pulse and Community Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads, ratings and reviews, public playlists |
 
 With few real users, "Our platform" honestly shows "not enough listeners" — that is the privacy threshold working, not an error.
 
@@ -76,7 +77,7 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run typecheck` | Check both TypeScript apps |
 | `npm test` | Unit and HTTP tests (no database needed) |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, library ownership, listening rules, Music Pulse round trip and consent, recommendations (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, library ownership, listening rules, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |
@@ -110,7 +111,7 @@ apps/
     src/modules/catalog        Catalog API and demo seed
     src/modules/library        Likes and playlists
     src/modules/listening      Playback sessions, heartbeats, listen-v1 policy, history
-    src/modules/analytics      Music Pulse formulas, aggregation, synthetic generator, evaluation, countries
+    src/modules/analytics      Music Pulse and Community Pulse formulas, aggregation, synthetic generator, evaluation, countries
     src/modules/location       Country choice with consent and withdrawal
     src/modules/recommend      Taste vectors, cosine neighbours, popularity baseline, evaluation
     src/modules/social         Follows, friends, blocks, sharing settings
@@ -135,7 +136,7 @@ compose.yaml                   Local PostgreSQL with persistent storage
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, API contracts, privacy rules
 - [AUTHENTICATION.md](docs/AUTHENTICATION.md) — authentication and session contract
 - [ROADMAP.md](docs/ROADMAP.md) — scope, phases, acceptance criteria
-- [COMMUNITIES.md](docs/COMMUNITIES.md) — communities, friends, the feed and the planned Community Pulse
+- [COMMUNITIES.md](docs/COMMUNITIES.md) — communities, friends, the feed, suggestions and Community Pulse
 
 ## Principles
 

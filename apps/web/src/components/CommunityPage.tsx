@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type User } from '../lib/api';
 import type { Track } from '../lib/catalog';
 import { REPORT_REASON_LABEL, initial, personHref, timeAgo, type Ban, type Community, type Member, type Post, type Report } from '../lib/social';
+import { CommunityPulseView } from './CommunityPulse';
 import { Icon } from './Icon';
 import { PostCard } from './PostCard';
 
@@ -15,7 +16,7 @@ export function CommunityPage({ slug, user, tracks, signIn, notify }: { slug: st
   const [posts, setPosts] = useState<Post[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
-  const [tab, setTab] = useState<'posts' | 'members' | 'moderation'>('posts');
+  const [tab, setTab] = useState<'posts' | 'members' | 'trends' | 'moderation'>('posts');
   const [version, setVersion] = useState(0);
 
   const reload = useCallback(() => setVersion(value => value + 1), []);
@@ -75,6 +76,7 @@ export function CommunityPage({ slug, user, tracks, signIn, notify }: { slug: st
     <div className="tab-row" role="tablist" aria-label={community.name}>
       <button role="tab" aria-selected={tab === 'posts'} className={tab === 'posts' ? 'active' : ''} onClick={() => setTab('posts')}>Posts</button>
       <button role="tab" aria-selected={tab === 'members'} className={tab === 'members' ? 'active' : ''} onClick={() => setTab('members')}>Members</button>
+      <button role="tab" aria-selected={tab === 'trends'} className={tab === 'trends' ? 'active' : ''} onClick={() => setTab('trends')}>Trends</button>
       {moderator && <button role="tab" aria-selected={tab === 'moderation'} className={tab === 'moderation' ? 'active' : ''} onClick={() => setTab('moderation')}>Moderation</button>}
     </div>
     {tab === 'posts' && <div className="feed">
@@ -84,6 +86,7 @@ export function CommunityPage({ slug, user, tracks, signIn, notify }: { slug: st
       {hasMore && <button className="secondary load-more" onClick={loadMore}>Show older posts</button>}
     </div>}
     {tab === 'members' && <Members slug={slug} members={members} myRole={role} me={user.username} changed={reload} notify={notify} />}
+    {tab === 'trends' && <CommunityPulseView origin="REAL" slug={slug} />}
     {tab === 'moderation' && moderator && <Moderation slug={slug} notify={notify} />}
     {role === 'OWNER' && tab !== 'posts' && <section className="panel danger-zone"><h3>Delete community</h3><p className="muted small">Removes it for everyone, with all posts and membership history. To leave instead, make another member the owner first.</p><button className="secondary danger" onClick={deleteCommunity}>Delete community</button></section>}
   </>;

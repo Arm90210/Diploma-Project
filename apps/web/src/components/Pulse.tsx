@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
+import { GENRE_COLOR, day, percent, span } from '../lib/pulseFormat';
+import { SyntheticCommunityPulse } from './CommunityPulse';
 import { Icon } from './Icon';
 import { HIDDEN_FILL, WorldMap } from './WorldMap';
 
@@ -20,14 +22,9 @@ type PulseData = {
   dataset: { generatorVersion: string; seed: number; referenceDate: string } | null;
 };
 // Fixed colour per genre (identity, not rank), validated for the dark surface; bars are also labelled.
-const GENRE_COLOR: Record<string, string> = { Electronic: '#3987e5', Ambient: '#d95926', Jazz: '#199e70', Indie: '#c98500', 'Hip-Hop': '#d55181', Classical: '#0ca30c' };
 // One-hue sequential ramp for the map (dark → light = low → high), five bins.
 const RAMP = ['#184f95', '#256abf', '#3987e5', '#6da7ec', '#b7d3f6'];
 type MapMode = 'listeners' | 'share' | 'similarity';
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-// Windows are half-open [start, end): the last included day is end − 1 day.
-const span = (window: { start: string; end: string }) => `${day(window.start)} – ${day(new Date(new Date(window.end).getTime() - 86_400_000).toISOString())} (UTC)`;
-const percent = (value: number) => `${(value * 100).toFixed(value < 0.1 ? 1 : 0)}%`;
 
 export function Pulse({ openTrack }: { openTrack?: (slug: string) => void }) {
   const [origin, setOrigin] = useState<Origin>('SYNTHETIC');
@@ -137,6 +134,7 @@ export function Pulse({ openTrack }: { openTrack?: (slug: string) => void }) {
             <ol className="pulse-list">{[...visible].sort((x, y) => (y.listeners ?? 0) - (x.listeners ?? 0)).map(item => <li key={item.code}><span><button className="link-button" onClick={() => setRegion(item.code)}>{item.name}</button><small>{item.listeners!.toLocaleString()} listeners</small></span><strong>{item.distance === null ? '—' : item.distance.toFixed(2)}</strong></li>)}</ol><p className="muted small">{data.regions.length - visible.length} other countries hidden (fewer than {threshold} listeners this week, or none).</p></section>
         </div>
       </>}
+      {data.origin === 'SYNTHETIC' && <SyntheticCommunityPulse />}
       <div className="info-strip"><Icon name="pulse"/><p>{data.origin === 'SYNTHETIC'
         ? <><strong>Synthetic demonstration.</strong> Generated listeners with planted patterns (a breakout, steady hits, a one-day spike, regional tastes), stored separately and never mixed with real data. It shows how the models behave, not how people listen. See docs/EVALUATION-PULSE.md.</>
         : <><strong>Our platform.</strong> Built only from counted listens of real accounts. Regions include only people who chose to share their country (Profile). Groups smaller than {threshold} people are never shown.</>}</p></div>

@@ -62,7 +62,7 @@ export function ProfileSocial({ notify }: { notify: (message: string) => void })
     setSettings(current => current && { ...current, [key]: value });
     try {
       setSettings((await api<{ settings: Settings }>('/social/settings', 'PUT', { [key]: value })).settings);
-      notify(key === 'shareLikes' ? (value ? 'Your likes are now shared with followers.' : 'Your likes are private again.') : (value ? 'Your taste now helps suggest communities to others.' : 'Your taste no longer counts in community suggestions.'));
+      notify(key === 'shareLikes' ? (value ? 'Your likes are now shared with followers.' : 'Your likes are private again.') : (value ? 'Your taste now counts in community suggestions and trends.' : 'Your taste no longer counts in community suggestions and trends.'));
     } catch (e) { setSettings(before); notify(message(e)); }
   }
   const list = (people: Person[], empty: string) => people.length
@@ -79,7 +79,7 @@ export function ProfileSocial({ notify }: { notify: (message: string) => void })
     </section>
     <section className="panel"><p className="eyebrow">SHARING</p><h2>You decide what others see.</h2>
       <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.shareLikes} disabled={!settings} onChange={event => toggle('shareLikes', event.target.checked)} /><span><strong>Share my likes</strong><small>Tracks you like appear in your followers’ feeds and on your profile. Off by default.</small></span></label>
-      <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.discoverable} disabled={!settings} onChange={event => toggle('discoverable', event.target.checked)} /><span><strong>Take part in community suggestions</strong><small>Your genre and artist mix and your memberships count, anonymously, in the communities suggested to others, and your friends can see “some of your friends are here”. Only groups of 10 or more are used. Off by default; your own suggestions work either way.</small></span></label>
+      <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.discoverable} disabled={!settings} onChange={event => toggle('discoverable', event.target.checked)} /><span><strong>Take part in community suggestions and trends</strong><small>Your genre and artist mix, your memberships and (in communities you belong to) your listening count, anonymously, in community suggestions and Community Pulse; your friends can see “some of your friends are here”. Only groups of 10 or more are shown. Off by default; your own suggestions work either way.</small></span></label>
       <p className="muted small">Your posts in public communities are visible to everyone signed in. Listening history is never shared.</p>
     </section>
   </div>;
