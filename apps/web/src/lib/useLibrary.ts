@@ -9,7 +9,7 @@ type ServerLibrary = { likedTrackIds: string[]; playlists: { id: string; title: 
 // 'local': guest, stored in this browser. Otherwise the account library from the API.
 export type LibraryStatus = 'local' | 'loading' | 'ready' | 'error';
 
-const fromServer = (library: ServerLibrary): Collections => ({ liked: library.likedTrackIds, playlists: library.playlists.map(({ id, title, trackIds }) => ({ id, title, trackIds })) });
+const fromServer = (library: ServerLibrary): Collections => ({ liked: library.likedTrackIds, playlists: library.playlists.map(({ id, title, trackIds, isPublic }) => ({ id, title, trackIds, isPublic })) });
 export function useLibrary(user: User | null, catalog: Pick<CatalogState, 'status' | 'tracks'>, notify: (message: string) => void) {
   // Guests: likes and playlists in this browser (as before).
   // Signed in: likes and playlists in PostgreSQL. Communities live in the API (step 3b.5).
@@ -72,7 +72,7 @@ export function useLibrary(user: User | null, catalog: Pick<CatalogState, 'statu
     if (!ready()) return null;
     try {
       const { playlist } = await api<{ playlist: { id: string; title: string; trackIds: string[] } }>('/library/playlists', 'POST', { title });
-      setServer(value => value && { ...value, playlists: [...value.playlists, { id: playlist.id, title: playlist.title, trackIds: playlist.trackIds }] });
+      setServer(value => value && { ...value, playlists: [...value.playlists, { id: playlist.id, title: playlist.title, trackIds: playlist.trackIds, isPublic: false }] });
       return playlist.id;
     } catch (error) { notify(error instanceof Error ? error.message : 'Couldn’t create the playlist.'); return null; }
   }
@@ -95,8 +95,16 @@ export function useLibrary(user: User | null, catalog: Pick<CatalogState, 'statu
     return send(change, `/library/playlists/${playlistId}`, 'DELETE', 'Couldn’t delete the playlist. Please try again.');
   }
 
+  // Account playlists only: guests' playlists live in this browser and cannot be shared.
+  async function setVisibility(playlistId: string, isPublic: boolean) {
+    if (!signedIn || !ready()) return false;
+    setServer(value => value && { ...value, playlists: value.playlists.map(list => list.id === playlistId ? { ...list, isPublic } : list) });
+    try { await api(`/library/playlists/${playlistId}`, 'PATCH', { isPublic }); return true; }
+    catch (error) { notify(error instanceof ApiError && error.status !== 0 && error.status < 500 ? error.message : 'Couldn’t change who can see this playlist. Please try again.'); void refresh(); return false; }
+  }
+
   const collections = signedIn ? server ?? { liked: [], playlists: [] } : local;
   const library: Library = { liked: collections.liked, playlists: collections.playlists, joined: local.joined };
-  return { library, status, signedIn, retry: () => setAttempt(value => value + 1), toggleLike, createPlaylist, addTrack, removeTrack, deletePlaylist };
+  return { library, status, signedIn, retry: () => setAttempt(value => value + 1), toggleLike, createPlaylist, addTrack, removeTrack, deletePlaylist, setVisibility };
 }
 export type LibraryState = ReturnType<typeof useLibrary>;

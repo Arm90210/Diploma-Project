@@ -634,3 +634,25 @@ Not covered: statistics load the window's events into memory, which is fine at d
 | Mutation check | Removing the Origin check from `DELETE /api/location` makes the matrix fail (200 instead of 403); the file was restored |
 
 Not covered: limits are per process and reset on restart, so a multi-instance deployment needs shared storage. Production HTTPS cookies have header-level tests only.
+
+## 2026-12-19 — Step 3.3: public and private playlists
+
+### Implemented
+
+- No migration: `Playlist.isPublic` already existed (default `false`), so every playlist stays private until its owner changes it.
+- `PATCH /api/library/playlists/:playlistId` `{ isPublic }`: owner only, with the same session, Origin and JSON checks as the other library changes.
+- `GET /api/playlists/:playlistId` (no session needed): public playlists for anyone, private ones for their owner only. Missing, private, synthetic-owner and blocked-viewer cases all return the same 404, so a link reveals nothing. Only real tracks are listed, in playlist order, and the owner is shown by username and display name only.
+- Public profiles list the person's public playlists with track counts.
+- Web: a `#playlist/<id>` page with Play, Copy link, the owner's name and an owner-only note on private playlists; a public switch, copy-link button and page link in the library; library tiles say Public or Private; a "Public playlists" section on profiles.
+- Security matrix: 70 routes (2 new).
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 148 API tests (3 new: the visibility body parser, the visibility route's session, Origin, content-type and body checks, and the shared page with and without a session) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 17/17 passed. The new live test checks: private by default; a guest and another account get the same 404 as for a missing playlist; the owner can preview; someone else cannot change visibility; public pages show tracks in order without synthetic tracks; the profile lists only public playlists; a blocked account gets 404 while guests still see it; making it private again closes the link at once; a synthetic account's public playlist is never served |
+| Browser check (dev server; 1 fixture account, removed afterwards) | A guest opening the private link sees "This playlist isn't available". The owner switches it to public in the library; the tile changes to "Public playlist" and the change is saved. The page shows title, owner, 3 tracks, Play (starts the first track) and Copy link; signed out, the page still opens without the edit link. The profile lists the playlist with 3 tracks. The phone layout (375 px) has no overflow. No server errors |
+
+Not covered: the browser pane blocks clipboard access, so Copy link fell back to showing the link in a message; the clipboard path itself is untested. A playlist's link is its ID, so making a playlist private and public again reuses the same link.

@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { MAX_BLOCKS, MAX_FOLLOWING, type PersonSummary, type PublicProfile, type SocialOverview } from './contract.js';
+import { MAX_BLOCKS, MAX_FOLLOWING, MAX_PROFILE_PLAYLISTS, type PersonSummary, type PublicProfile, type SocialOverview } from './contract.js';
 
 export class SocialError extends Error {
   constructor(public code: 'NOT_FOUND' | 'SELF' | 'BLOCKED' | 'LIMIT', message: string) { super(message); }
@@ -73,17 +73,23 @@ export function socialService(database: PrismaClient): SocialService {
     async profile(viewerId, username) {
       const target = await visibleTarget(database, viewerId, username);
       const self = target.id === viewerId;
-      const [followerCount, followingCount, edges, blocks] = await Promise.all([
+      const [followerCount, followingCount, edges, blocks, playlists] = await Promise.all([
         database.userFollow.count({ where: { followedId: target.id, follower: { dataOrigin: 'REAL' } } }),
         database.userFollow.count({ where: { followerId: target.id, followed: { dataOrigin: 'REAL' } } }),
         self ? [] : database.userFollow.findMany({ where: { OR: [{ followerId: viewerId, followedId: target.id }, { followerId: target.id, followedId: viewerId }] }, select: { followerId: true } }),
         self ? { blocking: false } : blockBetween(database, viewerId, target.id),
+        // Public playlists only, even on your own profile: this is how others see you.
+        database.playlist.findMany({
+          where: { ownerId: target.id, isPublic: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: MAX_PROFILE_PLAYLISTS,
+          select: { id: true, title: true, _count: { select: { tracks: { where: { track: { dataOrigin: 'REAL' } } } } } },
+        }),
       ]);
       const following = edges.some(edge => edge.followerId === viewerId);
       const followedBy = edges.some(edge => edge.followerId === target.id);
       return {
         username: target.username, displayName: target.displayName, joinedAt: target.createdAt.toISOString(), followerCount, followingCount,
         relationship: { self, following, followedBy, friends: following && followedBy, blocking: blocks.blocking },
+        playlists: playlists.map(list => ({ id: list.id, title: list.title, trackCount: list._count.tracks })),
       };
     },
     async follow(viewerId, username) {

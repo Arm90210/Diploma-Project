@@ -1,5 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { MAX_PLAYLISTS, MAX_PLAYLIST_TRACKS, isUuid, type ImportSummary, type LibraryImport, type LibraryPlaylist, type LibraryView } from './contract.js';
+import { toCatalogTrack, type CatalogTrack } from '../catalog/contract.js';
+import { trackSelect } from '../catalog/service.js';
+import { MAX_PLAYLISTS, MAX_PLAYLIST_TRACKS, isUuid, type ImportSummary, type LibraryImport, type LibraryPlaylist, type LibraryView, type SharedPlaylist } from './contract.js';
 
 export class LibraryError extends Error {
   constructor(public code: 'NOT_FOUND' | 'TRACK_NOT_FOUND' | 'LIMIT', message: string) { super(message); }
@@ -11,6 +13,9 @@ export type LibraryService = {
   unlike(userId: string, trackId: string): Promise<void>;
   createPlaylist(userId: string, title: string): Promise<LibraryPlaylist>;
   deletePlaylist(userId: string, playlistId: string): Promise<void>;
+  setVisibility(userId: string, playlistId: string, isPublic: boolean): Promise<LibraryPlaylist>;
+  /** Anyone may read a public playlist; a private one only its owner. Hidden, missing and blocked all read as NOT_FOUND. */
+  shared(viewerId: string | null, playlistId: string): Promise<SharedPlaylist<CatalogTrack>>;
   addTrack(userId: string, playlistId: string, trackId: string): Promise<void>;
   removeTrack(userId: string, playlistId: string, trackId: string): Promise<void>;
   importLibrary(userId: string, input: LibraryImport): Promise<{ library: LibraryView; imported: ImportSummary }>;
@@ -70,6 +75,32 @@ export function libraryService(database: PrismaClient): LibraryService {
     async deletePlaylist(userId, playlistId) {
       const result = await database.playlist.deleteMany({ where: { id: playlistId, ownerId: userId } });
       if (!result.count) throw new LibraryError('NOT_FOUND', 'Playlist not found');
+    },
+    async setVisibility(userId, playlistId, isPublic) {
+      const result = await database.playlist.updateMany({ where: { id: playlistId, ownerId: userId }, data: { isPublic } });
+      if (!result.count) throw new LibraryError('NOT_FOUND', 'Playlist not found');
+      const list = await database.playlist.findUniqueOrThrow({
+        where: { id: playlistId },
+        select: { id: true, title: true, isPublic: true, tracks: { where: { track: realTrack }, select: { trackId: true }, orderBy: { position: 'asc' } } },
+      });
+      return { id: list.id, title: list.title, isPublic: list.isPublic, trackIds: list.tracks.map(item => item.trackId) };
+    },
+    async shared(viewerId, playlistId) {
+      const list = await database.playlist.findFirst({
+        where: { id: playlistId, owner: { dataOrigin: 'REAL' } },
+        select: {
+          id: true, title: true, isPublic: true, ownerId: true, owner: { select: { username: true, displayName: true } },
+          tracks: { where: { track: realTrack }, orderBy: { position: 'asc' }, select: { track: { select: trackSelect } } },
+        },
+      });
+      const mine = !!list && list.ownerId === viewerId;
+      // Same rule as profiles: someone the owner blocked cannot open it while signed in.
+      const blocked = !!list && !mine && viewerId !== null && !!(await database.userBlock.findUnique({ where: { blockerId_blockedId: { blockerId: list.ownerId, blockedId: viewerId } }, select: { blockerId: true } }));
+      if (!list || (!list.isPublic && !mine) || blocked) throw new LibraryError('NOT_FOUND', 'Playlist not found');
+      return {
+        id: list.id, title: list.title, isPublic: list.isPublic, mine,
+        owner: list.owner, tracks: list.tracks.map(item => toCatalogTrack(item.track)),
+      };
     },
     async addTrack(userId, playlistId, trackId) {
       await database.$transaction(async tx => {

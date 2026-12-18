@@ -14,7 +14,7 @@ export const mixes = [
   { id: 'sun', title: 'Golden state', subtitle: 'A little warmth for your day.', cover: '/art/cover-0.svg', slugs: ['study-0','study-6','study-4','study-5'] },
   { id: 'blue', title: 'Blue hour club', subtitle: 'For the beautifully unhurried.', cover: '/art/cover-7.svg', slugs: ['study-7','study-3','study-1','study-6'] },
 ];
-export type Playlist = { id: string; title: string; trackIds: string[] };
+export type Playlist = { id: string; title: string; trackIds: string[]; isPublic?: boolean };  // isPublic: account playlists only
 // joined: browser-only community previews from before step 3b.5; kept so older stores still load.
 export type Library = { liked: string[]; playlists: Playlist[]; joined: string[] };
 export function readLibrary(key: string): Library {

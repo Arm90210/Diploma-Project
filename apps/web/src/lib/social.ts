@@ -28,7 +28,7 @@ export type Report = {
   resolution: 'REMOVED' | 'DISMISSED' | null; resolvedAt: string | null; resolvedBy: Person | null;
 };
 export type Relationship = { self: boolean; following: boolean; followedBy: boolean; friends: boolean; blocking: boolean };
-export type PublicProfile = Person & { joinedAt: string; followerCount: number; followingCount: number; relationship: Relationship };
+export type PublicProfile = Person & { joinedAt: string; followerCount: number; followingCount: number; relationship: Relationship; playlists: { id: string; title: string; trackCount: number }[] };
 export type SocialOverview = { following: Person[]; followers: Person[]; friends: Person[]; blocked: Person[] };
 export type FeedEntry =
   | { kind: 'POST'; at: string; key: string; post: Post }

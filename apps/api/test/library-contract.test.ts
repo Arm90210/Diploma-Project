@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IMPORT_LIMITS, isUuid, parseImport, parsePlaylistCreate, parseTitle } from '../src/modules/library/contract.js';
+import { IMPORT_LIMITS, isUuid, parseImport, parsePlaylistCreate, parseTitle, parseVisibility } from '../src/modules/library/contract.js';
 
 const id = '6f3a2c1e-9b7d-4c5e-8a1f-2d3b4c5e6f71';
 test('playlist titles are trimmed, bounded and free of control characters', () => {
@@ -28,4 +28,10 @@ test('import accepts browser references and rejects malformed or oversized bodie
     { playlists: [{ title: 'a', trackIds: many(IMPORT_LIMITS.tracksPerPlaylist + 1) }] },
     { liked: many(1000), playlists: [{ title: 'a', trackIds: many(500) }, { title: 'b', trackIds: many(500) }, { title: 'c', trackIds: many(1) }] },
   ]) assert.equal(parseImport(body), null, JSON.stringify(body).slice(0, 80));
+});
+
+test('visibility accepts exactly { isPublic: boolean }', () => {
+  assert.deepEqual(parseVisibility({ isPublic: true }), { isPublic: true });
+  assert.deepEqual(parseVisibility({ isPublic: false }), { isPublic: false });
+  for (const body of [null, [], {}, { isPublic: 'false' }, { isPublic: 0 }, { isPublic: true, id: 'x' }]) assert.equal(parseVisibility(body), null);
 });

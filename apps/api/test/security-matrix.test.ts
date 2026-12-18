@@ -24,8 +24,10 @@ export const ROUTES: Route[] = [
   ...r('users/router.ts', '/api/users', 'session', [['PATCH', '/me', 'body']]),
   ...r('catalog/router.ts', '/api/catalog', 'public', [['GET', '/tracks'], ['GET', '/tracks/:ref'], ['GET', '/genres']]),
   ...r('library/router.ts', '/api/library', 'session', [
-    ['GET', '/'], ['PUT', '/likes/:trackId'], ['DELETE', '/likes/:trackId'], ['POST', '/playlists', 'body'], ['DELETE', '/playlists/:playlistId'],
+    ['GET', '/'], ['PUT', '/likes/:trackId'], ['DELETE', '/likes/:trackId'], ['POST', '/playlists', 'body'], ['DELETE', '/playlists/:playlistId'], ['PATCH', '/playlists/:playlistId', 'body'],
     ['PUT', '/playlists/:playlistId/tracks/:trackId'], ['DELETE', '/playlists/:playlistId/tracks/:trackId'], ['POST', '/import', 'body']]),
+  // Shared playlist pages: public; a session only lets an owner open their own private playlist.
+  ...r('library/public-router.ts', '/api/playlists', 'public', [['GET', '/:playlistId']]),
   ...r('listening/router.ts', '/api/listening', 'session', [
     ['POST', '/sessions', 'body'], ['POST', '/sessions/:sessionId/heartbeats', 'body'], ['POST', '/sessions/:sessionId/end', 'body'], ['GET', '/history'], ['GET', '/stats']]),
   ...r('listening/router.ts', '/api/listening', 'public', [['GET', '/tracks/:trackId/stats']]), // a session only adds your own count
@@ -105,7 +107,7 @@ test('every route in the source is classified exactly once', () => {
   const listed = ROUTES.map(route => `${route.file} ${route.method} ${route.path}`);
   assert.equal(new Set(listed).size, listed.length, 'a route is listed twice');
   assert.deepEqual([...declared].sort(), [...listed].sort());
-  assert.equal(ROUTES.length, 68);
+  assert.equal(ROUTES.length, 70);
 });
 
 test('session routes refuse missing, malformed, unknown and duplicated session cookies', async () => {

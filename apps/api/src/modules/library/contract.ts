@@ -1,6 +1,13 @@
 // Pure library rules (no Express/Prisma) so they are unit-tested directly.
 
 export type LibraryPlaylist = { id: string; title: string; isPublic: boolean; trackIds: string[] };
+// A playlist as anyone with the link sees it (public), or as its owner sees it (also private).
+// The owner is named by username only; IDs of people are never exposed.
+export type SharedPlaylist<Track> = {
+  id: string; title: string; isPublic: boolean; mine: boolean;
+  owner: { username: string; displayName: string };
+  tracks: Track[];
+};
 export type LibraryView = { likedTrackIds: string[]; playlists: LibraryPlaylist[] };
 export type LibraryImport = { liked: string[]; playlists: { title: string; trackIds: string[] }[] };
 export type ImportSummary = { likesAdded: number; playlistsCreated: number; playlistsMerged: number; tracksAdded: number; skipped: number };
@@ -28,6 +35,10 @@ export function parsePlaylistCreate(body: unknown): { title: string } | null {
   if (!plainObject(body) || !onlyKeys(body, ['title'])) return null;
   const title = parseTitle(body.title);
   return title ? { title } : null;
+}
+
+export function parseVisibility(body: unknown): { isPublic: boolean } | null {
+  return plainObject(body) && onlyKeys(body, ['isPublic']) && typeof body.isPublic === 'boolean' ? { isPublic: body.isPublic } : null;
 }
 
 // Browser collections may contain old preview IDs ("study-0") or removed tracks.

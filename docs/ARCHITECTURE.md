@@ -102,9 +102,12 @@ All routes require a valid session. The owner is always the session user; IDs in
 | `GET /api/library` | 200 `{ library: { likedTrackIds, playlists: [{ id, title, isPublic, trackIds }] } }`, likes in like order, tracks in playlist order |
 | `PUT` / `DELETE /api/library/likes/:trackId` | 204, idempotent |
 | `POST /api/library/playlists` `{ title }` | 201 `{ playlist }`; title trimmed, 1–80 characters, no control characters; at most 200 playlists (409) |
+| `PATCH /api/library/playlists/:playlistId` `{ isPublic }` | 200 `{ playlist }`; owner only (404 otherwise); the body must be exactly `{ isPublic: boolean }` (step 3.3) |
 | `DELETE /api/library/playlists/:playlistId` | 204; memberships cascade |
 | `PUT` / `DELETE /api/library/playlists/:playlistId/tracks/:trackId` | 204, idempotent; appended at the end; at most 500 tracks (409) |
 | `POST /api/library/import` `{ liked, playlists: [{ title, trackIds }] }` | 200 `{ library, imported: { likesAdded, playlistsCreated, playlistsMerged, tracksAdded, skipped } }` |
+
+Shared playlist pages (step 3.3): `GET /api/playlists/:playlistId` needs no session and returns `{ playlist: { id, title, isPublic, mine, owner: { username, displayName }, tracks: [catalog tracks in playlist order] } }` with `Cache-Control: no-store`. Playlists are private by default. A private playlist opens only for its owner (who sees `mine: true` and a preview note); a missing playlist, someone else's private playlist, a playlist by a synthetic account, or one whose owner has blocked the signed-in viewer all return the same 404. Blocking hides a playlist from the blocked account only; anyone holding the link while signed out can still open it, as with any public link. Only real tracks are listed. Public profiles (`GET /api/social/users/:username`) list the person's public playlists (`playlists: [{ id, title, trackCount }]`, up to 50, oldest first). The web app opens shared pages at `#playlist/<id>`; the library has a public switch, a copy-link button and a link to the page.
 
 Concurrency: adding a track locks the playlist row (`FOR NO KEY UPDATE`) before computing the next position, so parallel additions never collide on the unique `(playlistId, position)` key. Positions only define order; removal leaves gaps rather than renumbering (renumbering under a non-deferrable unique key can conflict mid-update). Creating a playlist locks the owner row so the 200-playlist limit cannot be exceeded by parallel requests. The database also rejects blank titles (`Playlist_title_not_blank`).
 
@@ -154,7 +157,7 @@ All routes require a session; mutations also require a trusted `Origin`. The act
 | Route | Result |
 | --- | --- |
 | `GET /api/social/me` | `{ social: { following, followers, friends, blocked } }`, each a list of `{ username, displayName }` sorted by username |
-| `GET /api/social/users/:username` | `{ profile: { username, displayName, joinedAt, followerCount, followingCount, relationship: { self, following, followedBy, friends, blocking } } }` — never email |
+| `GET /api/social/users/:username` | `{ profile: { username, displayName, joinedAt, followerCount, followingCount, relationship: { self, following, followedBy, friends, blocking }, playlists: [{ id, title, trackCount }] } }` — never email; public playlists only (step 3.3) |
 | `PUT` / `DELETE /api/social/follows/:username` | 204, idempotent. 400 `SELF`; 404 unknown, synthetic, or a user who blocked you; 409 `BLOCKED` if you block them; 409 `LIMIT` above 1000 follows |
 | `PUT` / `DELETE /api/social/blocks/:username` | 204, idempotent. Blocking deletes follows in both directions; unblocking does not restore them. 400 `SELF`; 409 `LIMIT` above 1000 blocks |
 

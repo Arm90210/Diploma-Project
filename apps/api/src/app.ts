@@ -7,6 +7,7 @@ import type { SessionService } from './modules/auth/sessions.js';
 import { catalogRouter } from './modules/catalog/router.js';
 import type { CatalogService } from './modules/catalog/service.js';
 import { libraryRouter } from './modules/library/router.js';
+import { playlistsRouter } from './modules/library/public-router.js';
 import type { LibraryService } from './modules/library/service.js';
 import { listeningRouter } from './modules/listening/router.js';
 import type { ListeningService } from './modules/listening/service.js';
@@ -39,6 +40,7 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   if (register || sessions) app.use('/api/auth', authRouter({ register, sessions, allowedOrigins, secureCookies }));
   // Before the global 32 KiB JSON parser: the library router sets its own per-route body limits.
   if (sessions && library) app.use('/api/library', libraryRouter(sessions, library, allowedOrigins, secureCookies));
+  if (sessions && library) app.use('/api/playlists', playlistsRouter(sessions, library));
   if (sessions && listening) app.use('/api/listening', listeningRouter(sessions, listening, allowedOrigins, secureCookies));
   if (sessions && posts) {
     const routers = postRouters(sessions, posts, allowedOrigins, secureCookies);

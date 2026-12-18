@@ -9,7 +9,7 @@ const origin = 'http://localhost:5173';
 const token = 'c'.repeat(64);
 const me = { id: '11111111-1111-4111-8111-111111111111', email: 'me@example.invalid', username: 'me_user', displayName: 'Me', createdAt: new Date() };
 const sessions: SessionService = { login: async () => null, currentUser: async value => value === token ? me : null, logout: async () => {}, removeExpired: async () => ({ count: 0 }) };
-const profile = { username: 'ani', displayName: 'Ani', joinedAt: '2026-12-01T00:00:00.000Z', followerCount: 1, followingCount: 0, relationship: { self: false, following: true, followedBy: false, friends: false, blocking: false } };
+const profile = { username: 'ani', displayName: 'Ani', joinedAt: '2026-12-01T00:00:00.000Z', followerCount: 1, followingCount: 0, relationship: { self: false, following: true, followedBy: false, friends: false, blocking: false }, playlists: [] };
 
 function setup(overrides: Partial<SocialService> = {}) {
   const calls: unknown[][] = [];

@@ -19,11 +19,13 @@ function setup(overrides: Partial<LibraryService> = {}) {
     get: async userId => { calls.push(['get', userId]); return { likedTrackIds: [trackId], playlists: [] }; },
     like: record('like'), unlike: record('unlike'), deletePlaylist: record('deletePlaylist'), addTrack: record('addTrack'), removeTrack: record('removeTrack'),
     createPlaylist: async (userId, title) => { calls.push(['createPlaylist', userId, title]); return { id: playlistId, title, isPublic: false, trackIds: [] }; },
+    setVisibility: async (userId, id, isPublic) => { calls.push(['setVisibility', userId, id, isPublic]); return { id, title: 'Mix', isPublic, trackIds: [] }; },
+    shared: async (viewerId, id) => { calls.push(['shared', viewerId, id]); return { id, title: 'Mix', isPublic: true, mine: viewerId === owner.id, owner: { username: 'owner', displayName: 'Owner' }, tracks: [] }; },
     importLibrary: async (userId, input) => { calls.push(['import', userId, input]); return { library: { likedTrackIds: [], playlists: [] }, imported: { likesAdded: 0, playlistsCreated: 0, playlistsMerged: 0, tracksAdded: 0, skipped: 0 } }; },
     ...overrides,
   };
   const app = createApp({ checkDatabase: async () => {}, sessions, library, allowedOrigins: [origin] });
-  const as = (method: 'get' | 'put' | 'post' | 'delete', path: string) => request(app)[method](`/api/library${path}`).set('Cookie', `musicsphere_session=${token}`).set('Origin', origin);
+  const as = (method: 'get' | 'put' | 'post' | 'patch' | 'delete', path: string) => request(app)[method](`/api/library${path}`).set('Cookie', `musicsphere_session=${token}`).set('Origin', origin);
   return { app, calls, as };
 }
 
@@ -75,4 +77,34 @@ test('service errors map to 404/409 and unexpected errors stay generic', async (
   const original = console.error; console.error = () => {};
   try { assert.doesNotMatch(JSON.stringify((await broken.as('get', '').expect(500)).body), /secret/); }
   finally { console.error = original; }
+});
+
+test('visibility: only the owner changes it, with { isPublic: boolean } as JSON from a trusted origin', async () => {
+  const { app, as, calls } = setup();
+  await request(app).patch(`/api/library/playlists/${playlistId}`).set('Origin', origin).send({ isPublic: true }).expect(401);
+  await as('patch', `/playlists/${playlistId}`).set('Origin', 'https://evil.example').send({ isPublic: true }).expect(403);
+  await as('patch', `/playlists/${playlistId}`).set('Content-Type', 'text/plain').send('{"isPublic":true}').expect(415);
+  for (const body of [{}, { isPublic: 'true' }, { isPublic: 1 }, { isPublic: true, ownerId: owner.id }, { isPublic: true, title: 'x' }]) await as('patch', `/playlists/${playlistId}`).send(body).expect(400);
+  await as('patch', '/playlists/not-a-uuid').send({ isPublic: true }).expect(400);
+  assert.deepEqual(calls, []);
+  assert.deepEqual((await as('patch', `/playlists/${playlistId}`).send({ isPublic: true }).expect(200)).body.playlist.isPublic, true);
+  await as('patch', `/playlists/${playlistId}`).send({ isPublic: false }).expect(200);
+  assert.deepEqual(calls, [['setVisibility', owner.id, playlistId, true], ['setVisibility', owner.id, playlistId, false]]);
+  const missing = setup({ setVisibility: async () => { throw new LibraryError('NOT_FOUND', 'Playlist not found'); } });
+  await missing.as('patch', `/playlists/${playlistId}`).send({ isPublic: true }).expect(404);
+});
+
+test('shared playlist pages are public; a session only identifies the owner', async () => {
+  const { app, calls } = setup();
+  const guest = await request(app).get(`/api/playlists/${playlistId}`).expect(200);
+  assert.equal(guest.body.playlist.mine, false);
+  assert.equal(guest.headers['cache-control'], 'no-store');
+  assert.equal((await request(app).get(`/api/playlists/${playlistId}`).set('Cookie', `musicsphere_session=${token}`).expect(200)).body.playlist.mine, true);
+  // A bad cookie is simply a guest; it is not an error on a public page.
+  await request(app).get(`/api/playlists/${playlistId}`).set('Cookie', 'musicsphere_session=nope').expect(200);
+  await request(app).get('/api/playlists/not-a-uuid').expect(400);
+  await request(app).get(`/api/playlists/${playlistId}?owner=x`).expect(400);
+  assert.deepEqual(calls, [['shared', null, playlistId], ['shared', owner.id, playlistId], ['shared', null, playlistId]]);
+  const hidden = setup({ shared: async () => { throw new LibraryError('NOT_FOUND', 'Playlist not found'); } });
+  assert.deepEqual((await request(hidden.app).get(`/api/playlists/${playlistId}`).expect(404)).body, { error: { code: 'NOT_FOUND', message: 'Playlist not found' } });
 });

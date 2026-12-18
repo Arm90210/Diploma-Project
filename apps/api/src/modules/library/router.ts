@@ -1,7 +1,7 @@
 import express, { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import type { SessionService } from '../auth/sessions.js';
 import { requireSession } from '../auth/session-http.js';
-import { isUuid, parseImport, parsePlaylistCreate } from './contract.js';
+import { isUuid, parseImport, parsePlaylistCreate, parseVisibility } from './contract.js';
 import { LibraryError, type LibraryService } from './service.js';
 
 // Signed-in user's likes and playlists. The owner is always res.locals.user.id
@@ -37,6 +37,11 @@ export function libraryRouter(sessions: SessionService, library: LibraryService,
     res.status(201).json({ playlist: await library.createPlaylist(owner(res), input.title) });
   });
   router.delete('/playlists/:playlistId', trustedOrigin, uuidParams, async (req, res) => { await library.deletePlaylist(owner(res), param(req, 'playlistId')); res.status(204).end(); });
+  router.patch('/playlists/:playlistId', trustedOrigin, uuidParams, jsonOnly, express.json({ limit: '1kb' }), async (req, res) => {
+    const input = parseVisibility(req.body);
+    if (!input) { res.status(400).json(fail('VALIDATION_ERROR', 'Send { isPublic: true } or { isPublic: false }')); return; }
+    res.json({ playlist: await library.setVisibility(owner(res), param(req, 'playlistId'), input.isPublic) });
+  });
   router.put('/playlists/:playlistId/tracks/:trackId', trustedOrigin, uuidParams, async (req, res) => { await library.addTrack(owner(res), param(req, 'playlistId'), param(req, 'trackId')); res.status(204).end(); });
   router.delete('/playlists/:playlistId/tracks/:trackId', trustedOrigin, uuidParams, async (req, res) => { await library.removeTrack(owner(res), param(req, 'playlistId'), param(req, 'trackId')); res.status(204).end(); });
   router.post('/import', trustedOrigin, jsonOnly, express.json({ limit: '128kb' }), async (req, res) => {

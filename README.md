@@ -12,7 +12,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | --- | --- |
 | Accounts | Register, sign in/out, edit display name; hashed passwords, secure session cookies, rate limits |
 | Catalog and player | Eight original demo tracks from PostgreSQL; search, genre filter, track pages; player with queue, shuffle, repeat and seeking |
-| Library | Likes and playlists saved to your account (guests: in the browser only) |
+| Library | Likes and playlists saved to your account (guests: in the browser only); playlists are private until you make them public, then anyone with the link can open and play them, and they appear on your profile |
 | Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history; your own statistics on the profile (listens per day, genre and artist mix, most played, and how close your taste is to everyone else's, shown once 10 others have listened) |
 | Music Pulse | Interactive world map of 236 countries; genre shares per country and total-variation comparisons; daily listeners; explainable trend score; any group under 10 listeners is hidden |
 | Recommendations | "For you" from listeners with similar genre taste (cosine similarity), with popularity as fallback |
@@ -40,7 +40,7 @@ These show that the methods recover patterns deliberately built into simple synt
 
 | Real (PostgreSQL) | Synthetic (labelled "Synthetic demonstration") | Browser-only | Preview / not built yet |
 | --- | --- | --- | --- |
-| Accounts, catalog, likes and playlists, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports, the feed, community suggestions and Community Pulse | Music Pulse and Community Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads, ratings and reviews, public playlists |
+| Accounts, catalog, likes and playlists (public and private), counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports, the feed, community suggestions and Community Pulse | Music Pulse and Community Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads, ratings and reviews |
 
 With few real users, "Our platform" honestly shows "not enough listeners" — that is the privacy threshold working, not an error.
 

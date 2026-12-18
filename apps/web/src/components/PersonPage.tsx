@@ -3,6 +3,7 @@ import { api, ApiError, type User } from '../lib/api';
 import { personHref, type Person, type PublicProfile, type SocialOverview, type Settings } from '../lib/social';
 import { Feed } from './Communities';
 import { Icon } from './Icon';
+import { playlistHref } from './PlaylistPage';
 
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 
@@ -43,6 +44,7 @@ export function PersonPage({ username, user, signIn, notify }: { username: strin
           : act('PUT', 'blocks', `${profile.displayName} is blocked.`, `Block ${profile.displayName}? You stop following each other and won’t see each other’s posts.`)}>{r.blocking ? 'Unblock' : 'Block'}</button>
       </div>}
     </div></div>
+    {!r.blocking && profile.playlists.length > 0 && <><h2 className="section-heading">Public playlists</h2><div className="profile-playlists">{profile.playlists.map(list => <a key={list.id} className="library-tile" href={playlistHref(list.id)}><Icon name="note" size={28} /><div><h2>{list.title}</h2><span>{list.trackCount} {list.trackCount === 1 ? 'track' : 'tracks'}</span></div><Icon name="chevron" size={18} /></a>)}</div></>}
     {r.blocking ? <p className="muted panel-pad">You blocked this person, so their activity is hidden.</p> : <><h2 className="section-heading">Recent activity</h2><Feed username={profile.username} notify={notify} /></>}
   </>;
 }
