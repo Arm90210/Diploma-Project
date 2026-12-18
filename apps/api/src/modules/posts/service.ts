@@ -13,6 +13,8 @@ export class PostError extends Error {
 export type PostService = {
   list(viewerId: string, slug: string, query: PostListQuery): Promise<Post[]>;
   get(viewerId: string, postId: string): Promise<Post>;
+  // Posts by id in the given order, for the feed; the caller has already applied visibility.
+  many(viewerId: string, ids: string[]): Promise<Post[]>;
   create(viewerId: string, slug: string, input: PostCreate): Promise<Post>;
   update(viewerId: string, postId: string, input: PostUpdate): Promise<Post>;
   remove(viewerId: string, postId: string): Promise<void>;
@@ -199,6 +201,11 @@ export function postService(database: PrismaClient): PostService {
     async get(viewerId, postId) {
       await visiblePost(database, viewerId, postId);
       return readPost(viewerId, postId);
+    },
+    async many(viewerId, ids) {
+      const rows = await database.communityPost.findMany({ where: { id: { in: ids } }, select: postSelect });
+      const byId = new Map((await toPosts(database, viewerId, rows)).map(post => [post.id, post]));
+      return ids.flatMap(id => byId.get(id) ?? []);
     },
     async create(viewerId, slug, input) {
       const id = await database.$transaction(async tx => {

@@ -16,6 +16,8 @@ MusicSphere is a music streaming web application that records **qualified listen
 | Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history |
 | Music Pulse | Interactive world map of 236 countries; genre shares per country and total-variation comparisons; daily listeners; explainable trend score; any group under 10 listeners is hidden |
 | Recommendations | "For you" from listeners with similar genre taste (cosine similarity), with popularity as fallback |
+| Communities and people | Create and join public communities; posts with a linked track, one level of replies, reactions; follow people (mutual follows are friends) and block them; an activity feed of your communities and the people you follow |
+| Moderation | Owners and moderators remove content and ban people below their role; anyone can report a post or comment; per-person posting limits |
 | Privacy | Country shared only with explicit consent; withdrawing removes it from past listens; real and synthetic data never mixed |
 
 ## Results (synthetic evaluation)
@@ -34,7 +36,7 @@ These show that the methods recover patterns deliberately built into simple synt
 
 | Real (PostgreSQL) | Synthetic (labelled "Synthetic demonstration") | Browser-only | Preview / not built yet |
 | --- | --- | --- | --- |
-| Accounts, catalog, likes and playlists, counted listens, history, country consent, recommendations, Music Pulse "Our platform" | Music Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, joined communities, opened local audio files | Communities (cards, member counts and posts are illustrative), friends, track uploads, ratings, public playlists |
+| Accounts, catalog, likes and playlists, counted listens, history, country consent, recommendations, Music Pulse "Our platform", communities, posts, follows, blocks, reports and the feed | Music Pulse demonstration data and both evaluations (`npm run db:synthetic`) | Guest library, opened local audio files | Track uploads, ratings and reviews, public playlists, Community Pulse |
 
 With few real users, "Our platform" honestly shows "not enough listeners" — that is the privacy threshold working, not an error.
 
@@ -96,8 +98,8 @@ During development Vite forwards `/api` requests to Express. Express validates i
 ```text
 apps/
   web/                         React 19 + TypeScript + Vite (custom CSS, Tailwind available)
-    src/App.tsx                Pages: Discover, Library, Communities, Music Pulse, Profile, track pages
-    src/components/            Player, TrackList, TrackPage, Pulse, WorldMap, Profile, RegionConsent, …
+    src/App.tsx                Pages: Discover, Library, Communities, Music Pulse, Profile, track, community and person pages
+    src/components/            Player, TrackList, TrackPage, Pulse, WorldMap, Profile, RegionConsent, Communities, CommunityPage, PostCard, PersonPage, …
     src/lib/                   API client and hooks: useCatalog, useLibrary, useListening, usePlayer
     public/audio, public/art   Original demo audio and covers (scripts/generate-demo-assets.py)
     public/geo/countries.json  World map (Natural Earth, public domain; scripts/build-world-map.py)
@@ -110,6 +112,10 @@ apps/
     src/modules/analytics      Music Pulse formulas, aggregation, synthetic generator, evaluation, countries
     src/modules/location       Country choice with consent and withdrawal
     src/modules/recommend      Taste vectors, cosine neighbours, popularity baseline, evaluation
+    src/modules/social         Follows, friends, blocks, sharing settings
+    src/modules/communities    Communities, membership history, roles, bans
+    src/modules/posts          Posts, replies, reactions, reports, moderation, posting limits
+    src/modules/feed           Activity feed and per-person activity
     prisma/                    Schema and versioned SQL migrations (with database constraints)
     test/                      *.test.ts (no database) and *.integration.mjs (live PostgreSQL)
 scripts/                       Demo-asset and world-map generators
@@ -127,7 +133,7 @@ compose.yaml                   Local PostgreSQL with persistent storage
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, API contracts, privacy rules
 - [AUTHENTICATION.md](docs/AUTHENTICATION.md) — authentication and session contract
 - [ROADMAP.md](docs/ROADMAP.md) — scope, phases, acceptance criteria
-- [COMMUNITIES.md](docs/COMMUNITIES.md) — planned communities, friends and Community Pulse
+- [COMMUNITIES.md](docs/COMMUNITIES.md) — communities, friends, the feed and the planned Community Pulse
 
 ## Principles
 

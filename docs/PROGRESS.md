@@ -386,6 +386,26 @@ Not covered: no screens to check in the browser yet; the activity feed (3b.5) is
 
 Not covered: the 60-comment and 20-report limits share the post limit's code path and are not exercised up to their thresholds; no screens to check in the browser yet.
 
+## 2026-12-18 — Step 3b.5: activity feed, sharing setting and social screens
+
+### Implemented
+
+- Migration `202612180005_feed`: `User.shareLikes` (default false) and an index on `Like(userId, createdAt)`. No drift after applying.
+- `GET /api/feed`: posts from your communities and people you follow, plus likes from people you follow who share them; `?user=` for one person's activity. Blocks hide everything both ways; only REAL accounts and tracks. `GET`/`PUT /api/social/settings` for the share-likes switch.
+- Screens replacing the illustrative community preview: Communities (your feed; explore, search, create), community pages (composer with a track picker, reactions, one-level replies, edit/delete, report; members with moderator, ownership and ban actions; Moderation tab with the report queue and bans; owner delete), person pages (follow, block, recent activity) and, on your profile, your people and the share-likes switch. Discover's rail now links to communities and your feed instead of illustrative ones.
+- Removed the illustrative community data and browser-only joining (`joined` is still read from old browser stores so they load).
+
+### Verified (development machine)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` (includes `vite build`) | Passed |
+| `npm test` | 107 API tests (new: feed query and route, sharing settings) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 12/12 passed, including the new live feed test: sources (my communities, people I follow, not strangers elsewhere), likes only when shared and only REAL tracks, profile activity, deleted posts and unfollowing dropping out, blocks both ways (feed and profiles 404), a stable cursor over 9 entries in pages of 3, input checks, sessions, synthetic users |
+| Browser check (dev server, 1280 px, three fixture accounts removed afterwards) | Signed out: sign-in prompt. As an owner: feed with a shared like and posts, opening a thread and replying (count 2 → 3), posting with a linked track, report queue and Remove (queue empties, post gone from the feed), a friend's profile with their shared like, turning on share-likes. As a plain member: no Moderation tab, Report but no Remove on others' posts, reacting (Fire 0 → 1). Explore lists the community. No server errors |
+
+Not covered: phone layout and keyboard-only use were not checked in the browser; feed posts always show reaction buttons, and someone who is not a member gets the API's "join to take part" message when using them.
+
 ## 2026-11-30 — Discover "On the rise" uses real Pulse data
 
 ### Implemented

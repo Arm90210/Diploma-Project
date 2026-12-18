@@ -11,9 +11,9 @@ export type LibraryStatus = 'local' | 'loading' | 'ready' | 'error';
 
 const fromServer = (library: ServerLibrary): Collections => ({ liked: library.likedTrackIds, playlists: library.playlists.map(({ id, title, trackIds }) => ({ id, title, trackIds })) });
 export function useLibrary(user: User | null, catalog: Pick<CatalogState, 'status' | 'tracks'>, notify: (message: string) => void) {
-  // Guests: likes, playlists and joined communities in this browser (as before).
-  // Signed in: likes and playlists in PostgreSQL; joined communities stay browser-local
-  // until the communities step. The browser store is kept per account ID.
+  // Guests: likes and playlists in this browser (as before).
+  // Signed in: likes and playlists in PostgreSQL. Communities live in the API (step 3b.5).
+  // The browser store is kept per account ID.
   const storageKey = `musicsphere-preview-v1:${user?.id ?? 'guest'}`;
   const [local, setLocal] = useState<Library>(() => readLibrary(storageKey));
   const [server, setServer] = useState<Collections | null>(null);
@@ -94,12 +94,9 @@ export function useLibrary(user: User | null, catalog: Pick<CatalogState, 'statu
     if (!ready()) return false;
     return send(change, `/library/playlists/${playlistId}`, 'DELETE', 'Couldn’t delete the playlist. Please try again.');
   }
-  function toggleJoin(communityId: string) {
-    setLocal(value => ({ ...value, joined: value.joined.includes(communityId) ? value.joined.filter(id => id !== communityId) : [...value.joined, communityId] }));
-  }
 
   const collections = signedIn ? server ?? { liked: [], playlists: [] } : local;
   const library: Library = { liked: collections.liked, playlists: collections.playlists, joined: local.joined };
-  return { library, status, signedIn, retry: () => setAttempt(value => value + 1), toggleLike, createPlaylist, addTrack, removeTrack, deletePlaylist, toggleJoin };
+  return { library, status, signedIn, retry: () => setAttempt(value => value + 1), toggleLike, createPlaylist, addTrack, removeTrack, deletePlaylist };
 }
 export type LibraryState = ReturnType<typeof useLibrary>;

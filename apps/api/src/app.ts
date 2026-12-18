@@ -22,11 +22,13 @@ import { communitiesRouter } from './modules/communities/router.js';
 import type { CommunityService } from './modules/communities/service.js';
 import { postRouters } from './modules/posts/router.js';
 import type { PostService } from './modules/posts/service.js';
+import { feedRouter } from './modules/feed/router.js';
+import type { FeedService } from './modules/feed/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService };
+type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService };
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -49,6 +51,7 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   if (pulse) app.use('/api/pulse', pulseRouter(pulse));
   if (sessions && location) app.use('/api/location', locationRouter(sessions, location, allowedOrigins, secureCookies));
   if (sessions && recommendations) app.use('/api/recommendations', recommendationRouter(sessions, recommendations, secureCookies));
+  if (sessions && feed) app.use('/api/feed', feedRouter(sessions, feed, secureCookies));
   if (sessions && social) app.use('/api/social', socialRouter(sessions, social, allowedOrigins, secureCookies));
 
   app.get('/api/health', (_req, res) => {

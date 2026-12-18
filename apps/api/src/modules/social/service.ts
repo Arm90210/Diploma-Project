@@ -6,6 +6,8 @@ export class SocialError extends Error {
 }
 
 export type SocialService = {
+  settings(viewerId: string): Promise<{ shareLikes: boolean }>;
+  updateSettings(viewerId: string, input: { shareLikes: boolean }): Promise<{ shareLikes: boolean }>;
   overview(viewerId: string): Promise<SocialOverview>;
   profile(viewerId: string, username: string): Promise<PublicProfile>;
   follow(viewerId: string, username: string): Promise<void>;
@@ -47,6 +49,12 @@ export function socialService(database: PrismaClient): SocialService {
   }
 
   return {
+    async settings(viewerId) {
+      return database.user.findUniqueOrThrow({ where: { id: viewerId }, select: { shareLikes: true } });
+    },
+    async updateSettings(viewerId, input) {
+      return database.user.update({ where: { id: viewerId }, data: input, select: { shareLikes: true } });
+    },
     async overview(viewerId) {
       const [following, followers, blocked] = await database.$transaction([
         database.userFollow.findMany({ where: { followerId: viewerId, followed: { dataOrigin: 'REAL' } }, select: { followed: { select: summary } } }),

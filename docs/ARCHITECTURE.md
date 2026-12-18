@@ -213,6 +213,19 @@ Authority follows role rank, OWNER > MODERATOR > MEMBER, where a former member c
 
 Deleting content by any route closes its open reports as `REMOVED`. Posting limits per person over a sliding window, deleted content included: 10 posts an hour, 60 comments an hour and 20 reports a day (429 `RATE_LIMITED`). The person's user row is locked while counting, so parallel requests cannot pass a limit together; a ban locks the community row like a leave, so no post, comment or reaction lands after a ban commits.
 
+## Activity feed and sharing settings (implemented 2026-12-18, step 3b.5)
+
+`User.shareLikes` (default false) is the only sharing setting so far; listening activity is never shared. `GET` / `PUT /api/social/settings` read and change it (`{ shareLikes: boolean }`, trusted `Origin`).
+
+| Route | Result |
+| --- | --- |
+| `GET /api/feed?limit=&before=` | Your feed, newest first: live posts in REAL communities you belong to or written by people you follow (anywhere), and likes of REAL tracks by people you follow who share likes. Entries `{ kind: POST, post }` or `{ kind: LIKE, person, track }` with `at` and `key`; `next` is the cursor for the following page |
+| `GET /api/feed?user=<username>` | One person's activity for their profile page: their posts, and their likes only while they share them (yourself: always). 404 for unknown, synthetic or blocked-either-way people |
+
+Blocks hide everything both ways. The cursor is `<ISO time>~<key>`; each source is read up to `limit + 20` rows at or before that time and merged by `(at, key)`, so only more than 20 entries in the same millisecond could be skipped.
+
+Web screens (step 3b.5): `#communities` (your feed, explore/search/create), `#community/<slug>` (posts with track links, replies, reactions, reports; members with role, ownership and ban actions; a Moderation tab for owners and moderators with the report queue and bans; owner delete), `#user/<username>` (follow, block, recent activity) and, on your own profile, friends/following/followers/blocked and the share-likes switch. The illustrative communities and browser-only joining are gone.
+
 ## Community extension
 
 See [Communities and social discovery](COMMUNITIES.md) for the planned social entities, membership history, community preference vectors, normalized matching score, chronological evaluation and Community Pulse privacy rules. These extend the existing models and arrive in later migrations and feature phases.
