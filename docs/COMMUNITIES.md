@@ -44,6 +44,14 @@ For user u and community c:
 
 All available components are in [0,1]. Renormalize weights over available components and show the components used. If no reliable component exists, use a labeled popularity or metadata fallback. Exclude communities already joined, banned communities and inaccessible private communities. Never reveal hidden friendships or membership via explanations. `100*C` is a match score, not a calibrated probability of enjoying a community. The illustrative 87% in the proposal is not a measured result.
 
+**Implemented signals (step 6b.1, `src/modules/discovery/signals.ts`).** A pure function of a cutoff time: listens strictly before it; membership periods with `joinedAt ≤ t < leftAt`; follows and blocks made at or before it. So an evaluation can build every feature at its training cutoff. S, A and F follow the definitions above, with these details:
+- Centroids use members with genre (or artist) history who are eligible. The candidate's own normalized vector is subtracted (leave-one-out), and fewer than 10 remaining members means no centroid (S and A unavailable). The member count is still returned for explanations.
+- A is unavailable when the candidate has no artist history of their own, instead of being 0.
+- F counts mutual follows with no block either way whose friend is eligible; members are counted as of the cutoff.
+- Eligibility is a predicate supplied by the caller (default: everyone). The schema has no discovery-participation setting yet, so a live endpoint must add one, default off, before real users' data feeds these aggregates.
+
+On `synthetic-v3` at the cutoff one week before the reference date: each genre community's centroid peaks at its own genre, and S separates members from non-members with AUC 0.74–0.83. F separates them barely (AUC 0.50–0.57), because the generator's follows depend on country and taste, not on shared communities. The synthetic catalog has one artist, so A is constant there. Both limits should be addressed or reported before the 6b.4 evaluation.
+
 Compare popularity by eligible member count, genre-only cosine, and the full weighted score. Use chronological membership joins as held-out relevance; construct membership, friendship, artist and preference features as of the training cutoff. Tune weights on validation only. Report Precision@K, Recall@K, NDCG@K, coverage and sample counts. Exclude already joined communities; report cold-start and communities created after cutoff separately. A held-out join is an imperfect proxy for satisfaction; later retention/activity can be a secondary outcome. Include ablations removing artist/social terms to show whether added complexity helps.
 
 ## Community Pulse and geography

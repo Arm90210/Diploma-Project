@@ -116,6 +116,7 @@ apps/
     src/modules/communities    Communities, membership history, roles, bans
     src/modules/posts          Posts, replies, reactions, reports, moderation, posting limits
     src/modules/feed           Activity feed and per-person activity
+    src/modules/discovery      Community Discovery signals (pure; matching and evaluation still to come)
     prisma/                    Schema and versioned SQL migrations (with database constraints)
     test/                      *.test.ts (no database) and *.integration.mjs (live PostgreSQL)
 scripts/                       Demo-asset and world-map generators

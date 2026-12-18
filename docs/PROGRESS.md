@@ -457,3 +457,36 @@ Not covered: the panel sits in the right rail, which is hidden on narrow screens
 | `npm run test:db -w apps/api` | 12/12 passed. The dataset round trip now also checks communities, periods, owners, follows and share-likes in the database (whose one-owner and one-open-period rules accepted every row), that real counts are untouched, and that synthetic communities are not listed |
 | `npm run db:synthetic` (run again over the stored dataset) | 908 users, 36 tracks, 52 126 events, 3 298 likes; 8 communities, 625 membership periods, 4 778 follows, 6 blocks |
 
+## 2026-12-18 — Step 6b.1: community vectors and discovery signals
+
+### Implemented
+
+- `src/modules/discovery/signals.ts`, pure and computed as of a cutoff time (details in COMMUNITIES.md):
+  - genre and artist centroids from each eligible member's normalized vector, so every member weighs the same;
+  - leave-one-out, so a member is never compared with themself, and at least 10 other eligible members;
+  - S (genre cosine), A (top-10 artist Jaccard) and F (share of eligible, unblocked mutual friends who are members), each in [0, 1] or unavailable.
+- It reuses the recommender's capped, fractional vectors and cosine (`recommend/model.ts`). No database code, route or screen yet: matching, fallbacks and explanations are 6b.2.
+
+### Results on synthetic-v3 (cutoff 2026-11-09, one week before the reference date)
+
+| Community | Members at cutoff | Centroid's top genre | Mean S members / others | AUC of S | AUC of F |
+| --- | --- | --- | --- | --- | --- |
+| Electronic Circle | 74 | Electronic 0.385 | 0.815 / 0.622 | 0.813 | 0.568 |
+| Ambient Circle | 60 | Ambient 0.295 | 0.772 / 0.658 | 0.736 | 0.505 |
+| Jazz Circle (newcomer wave comes after the cutoff) | 50 | Jazz 0.324 | 0.800 / 0.647 | 0.770 | 0.503 |
+| Indie Circle | 72 | Indie 0.388 | 0.832 / 0.610 | 0.830 | 0.497 |
+| Hip-Hop Circle | 83 | Hip-Hop 0.396 | 0.819 / 0.619 | 0.789 | 0.551 |
+| Classical Circle | 82 | Classical 0.378 | 0.841 / 0.619 | 0.831 | 0.557 |
+| Small Hours | 8 | none (below 10) | — | — | — |
+| New Releases | not created yet | — | — | — | — |
+
+AUC here is the chance that a random member has a higher signal than a random non-member (0.5 is no separation). These are in-sample descriptions of current members, not the held-out evaluation planned for 6b.4. F is weak because the generator's follows depend on country and taste, not on shared communities; the one-artist synthetic catalog makes A constant. All 6 356 user–community pairs take about 60 ms.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 121 API tests (8 new: hand-worked equal-member centroid (.375, .625) and S = 0.5145, daily cap and split genres, leave-one-out, cutoff and membership boundaries, eligibility, unavailable signals, Jaccard and friends with blocks and late follows, synthetic recovery and no leakage) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 12/12 passed (no database changes in this step) |
+

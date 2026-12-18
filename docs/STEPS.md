@@ -81,7 +81,7 @@ Done when: a reproducible report compares the algorithm against popularity witho
 
 ## Phase 6b — Community intelligence
 
-- [ ] 6b.1 Build equal-member-weighted community vectors and visibility-safe artist/social signals.
+- [x] 6b.1 Build equal-member-weighted community vectors and visibility-safe artist/social signals. (2026-12-18: pure `src/modules/discovery/signals.ts`; no live endpoint yet.)
 - [ ] 6b.2 Implement community matching with missing-data fallback and explanations.
 - [ ] 6b.3 Add Community Pulse using historical membership and consistent cohorts.
 - [ ] 6b.4 Evaluate matching baselines, cohort churn and community-region suppression.
