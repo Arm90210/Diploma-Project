@@ -345,6 +345,26 @@ Not checked here: `prisma migrate deploy` itself (the Prisma engine download is 
 | `npm test` | 97 API tests (6 new: input validation, session/origin/body checks, error mapping) and 5 web tests passed |
 | `npm run test:db -w apps/api` | 9/9 passed, including the new live test: owner on create, duplicate slug, genre target and unknown artist, idempotent join/leave with two periods, owner-only actions, roles, transfer before leaving, block-aware member lists, list/search/mine, database refusals (second owner, second open period, bad slug, missing target, period ending before it starts), 10 rounds of parallel join/leave keeping exactly one open period per member, and cascade on delete |
 
+## 2026-12-18 — Step 3b.3: track-linked posts, replies and reactions
+
+### Implemented
+
+- Migration `202612180003_posts`: `CommunityPost`, `PostComment`, `PostReaction` and the enum `ReactionType`. CHECKs for text state (live rows non-blank, deleted rows empty) and time order, and a trigger that keeps replies on their parent's post and one level deep. Generated with `prisma migrate diff` from the live database, so the schema and database match (no drift after applying).
+- `/api/communities/:slug/posts`, `/api/posts` and `/api/comments`: list with a cursor, create, read, edit and delete posts; threaded comments with one reply level; one reaction per person and post. Contract and rules in ARCHITECTURE.md.
+- Rules: anyone signed in reads, only members write; posts link only REAL catalog tracks; authors edit and delete their own content, also after leaving; blocks hide content both ways and return 404; at most 500 comments per post. Writes take a shared lock on the community row so nothing is written after a leave commits.
+- Moderator removal, reporting and posting limits are step 3b.4. No screens yet: they arrive with 3b.5.
+
+### Verified (development machine: PostgreSQL 17 in Docker, `npm run db:migrate`)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 103 API tests (6 new: input validation, session/origin/body/id checks, the acting user from the session, error mapping) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 10/10 passed, including the new live test: members-only writes, REAL tracks only, cursor paging, author-only edits, reaction set/change/remove, one reply level and same-post parents, deleted-comment placeholders, blocks both ways, writing stops after leaving, post deletion, database refusals (two levels, cross-post parent, comment with replies becoming a reply, moving posts, blank text, deleted with text, edit before creation, second reaction), 10 rounds of parallel reactions and comments racing a leave, and cascade on community deletion |
+| Dev API | New routes answer 401 without a session; `/api/ready` 200 |
+
+Not covered: no screens to check in the browser yet; the activity feed (3b.5) is where posts will first appear in the app.
+
 ## 2026-11-30 — Discover "On the rise" uses real Pulse data
 
 ### Implemented

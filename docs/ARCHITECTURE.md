@@ -174,7 +174,27 @@ All routes require a session; changes also require a trusted `Origin`. The actin
 | `PUT /api/communities/:slug/members/:username/role` | owner | `{ role: MODERATOR \| MEMBER }`; 404 `NOT_MEMBER` |
 | `PUT /api/communities/:slug/owner/:username` | owner | Transfer to a member; the old owner becomes a moderator |
 
-Membership changes lock the community row, so joins, leaves and transfers on one community happen one at a time. Bans, removing members and posting arrive with steps 3b.3–3b.4.
+Membership changes lock the community row, so joins, leaves and transfers on one community happen one at a time. Posts arrive with step 3b.3; bans and removing members with 3b.4.
+
+## Community posts, replies and reactions (implemented 2026-12-18, step 3b.3)
+
+Tables: `CommunityPost` (community, author, text ≤ 2000, optional REAL track, `createdAt`, `editedAt`, `deletedAt`), `PostComment` (post, author, optional parent, text ≤ 1000, same timestamps) and `PostReaction` (one row per post and person, type `LIKE`/`LOVE`/`FIRE`/`WOW`). Database rules: live rows have non-blank text and deleted rows none (a deleted post also loses its track); edits and deletions never precede creation; a trigger keeps each reply on its parent's post, only one level deep, and stops a comment from moving to another post. Posts are indexed by community and time, comments by post and time. Deleting a community removes its posts, comments and reactions; deleting an account removes that person's posts, comments (with the replies under them) and reactions.
+
+All routes require a session; changes also require a trusted `Origin`. The acting user comes from the session; slugs and UUIDs in the URL only select what to act on.
+
+| Route | Who | Result |
+| --- | --- | --- |
+| `GET /api/communities/:slug/posts?limit=&before=` | anyone | Up to 50 posts, newest first; `before` is the last post id of the previous page. Each post: `{ id, community, author, body, track, createdAt, editedAt, commentCount, reactions, myReaction, mine }` |
+| `POST /api/communities/:slug/posts` | members | `{ body, trackSlug? }` → 201. 403 `MEMBERS_ONLY`, 404 `TRACK_NOT_FOUND` |
+| `GET` / `PATCH` / `DELETE /api/posts/:id` | anyone / author / author | Read; edit `body` and/or `trackSlug` (null removes it); delete. Others get 403 `FORBIDDEN` |
+| `GET /api/posts/:id/comments` | anyone | Top-level comments in time order, each with `replies` |
+| `POST /api/posts/:id/comments` | members | `{ body, parentId? }` → 201. A reply to a reply is 400 `INVALID`; at most 500 comments per post (409 `LIMIT`) |
+| `PATCH` / `DELETE /api/comments/:id` | author | Edit `{ body }`; delete |
+| `PUT` / `DELETE /api/posts/:id/reaction` | members / anyone | Set or change `{ type }`; remove (idempotent, also after leaving) |
+
+Visibility rules: blocks hide content both ways. You see no post or comment by someone you blocked or who blocked you, nor the replies under such a comment, and replying or reacting to it is 404, so the block is not revealed. A deleted post disappears together with its thread. A deleted comment stays as a placeholder (`deleted: true`, no author or text) only while it has visible replies. Leaving a community stops new posts, comments and reactions, but authors can still edit and delete what they wrote.
+
+Concurrency: writes take a shared lock on the community row, which a leave must wait for, so nothing is written by someone whose leave has already committed. Comments and reactions also lock their post, so the comment limit cannot be raced and nothing is added to a post being deleted. Moderator removal, reporting and posting limits arrive with step 3b.4.
 
 ## Community extension
 

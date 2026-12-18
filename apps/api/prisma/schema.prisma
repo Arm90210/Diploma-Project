@@ -34,30 +34,33 @@ model Region {
 }
 
 model User {
-  id                String           @id @default(uuid()) @db.Uuid
-  email             String           @unique @db.VarChar(254)
-  username          String           @unique @db.VarChar(40)
-  displayName       String           @db.VarChar(100)
+  id                String             @id @default(uuid()) @db.Uuid
+  email             String             @unique @db.VarChar(254)
+  username          String             @unique @db.VarChar(40)
+  displayName       String             @db.VarChar(100)
   sessions          Session[]
   passwordHash      String
-  regionId          String?          @db.Uuid
-  locationConsentAt DateTime?        @db.Timestamptz(3)
-  dataOrigin        DataOrigin       @default(REAL)
-  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
-  region            Region?          @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  regionId          String?            @db.Uuid
+  locationConsentAt DateTime?          @db.Timestamptz(3)
+  dataOrigin        DataOrigin         @default(REAL)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  region            Region?            @relation(fields: [regionId], references: [id], onDelete: SetNull)
   tracks            Track[]
   playlists         Playlist[]
   likes             Like[]
   events            ListeningEvent[]
   playbackSessions  PlaybackSession[]
-  following         UserFollow[]     @relation("Following")
-  followers         UserFollow[]     @relation("Followers")
-  blocking          UserBlock[]      @relation("Blocking")
-  blockedBy         UserBlock[]      @relation("BlockedBy")
+  following         UserFollow[]       @relation("Following")
+  followers         UserFollow[]       @relation("Followers")
+  blocking          UserBlock[]        @relation("Blocking")
+  blockedBy         UserBlock[]        @relation("BlockedBy")
   ownedCommunities  Community[]
   memberships       CommunityMember[]
   membershipPeriods MembershipPeriod[]
+  posts             CommunityPost[]
+  comments          PostComment[]
+  reactions         PostReaction[]
 }
 
 model Artist {
@@ -70,26 +73,27 @@ model Artist {
 }
 
 model Track {
-  id              String           @id @default(uuid()) @db.Uuid
+  id               String            @id @default(uuid()) @db.Uuid
   // Stable public identifier (e.g. "study-0"); UUID stays the primary key.
-  slug            String           @unique @db.VarChar(80)
-  title           String           @db.VarChar(200)
-  artistId        String           @db.Uuid
+  slug             String            @unique @db.VarChar(80)
+  title            String            @db.VarChar(200)
+  artistId         String            @db.Uuid
   // Null for platform-curated catalog tracks (seeded demo studies).
-  uploaderId      String?          @db.Uuid
-  durationMs      Int
-  audioKey        String           @unique
-  coverKey        String?
-  rightsStatement String
-  dataOrigin      DataOrigin       @default(REAL)
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
-  artist          Artist           @relation(fields: [artistId], references: [id], onDelete: Restrict)
-  uploader        User?            @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
-  genres          TrackGenre[]
-  playlists       PlaylistTrack[]
-  likes           Like[]
-  events          ListeningEvent[]
+  uploaderId       String?           @db.Uuid
+  durationMs       Int
+  audioKey         String            @unique
+  coverKey         String?
+  rightsStatement  String
+  dataOrigin       DataOrigin        @default(REAL)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  artist           Artist            @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  uploader         User?             @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  genres           TrackGenre[]
+  playlists        PlaylistTrack[]
+  likes            Like[]
+  events           ListeningEvent[]
   playbackSessions PlaybackSession[]
+  posts            CommunityPost[]
 
   @@index([artistId])
   @@index([uploaderId])
@@ -284,6 +288,7 @@ model Community {
   genre       Genre?             @relation(fields: [genreId], references: [id], onDelete: Restrict)
   members     CommunityMember[]
   periods     MembershipPeriod[]
+  posts       CommunityPost[]
 
   @@index([ownerId])
   @@index([type, createdAt])
@@ -314,5 +319,68 @@ model MembershipPeriod {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([communityId, joinedAt])
+  @@index([userId])
+}
+
+// Step 3b.3: track-linked posts, one level of replies and one reaction per person
+// and post. Deleting removes the text and keeps a placeholder row (deletedAt), so
+// replies keep their place; the database refuses text on deleted rows and blank
+// text on live ones. A trigger (in the migration) keeps a reply on its parent's
+// post and only one level deep.
+enum ReactionType {
+  LIKE
+  LOVE
+  FIRE
+  WOW
+}
+
+model CommunityPost {
+  id          String         @id @default(uuid()) @db.Uuid
+  communityId String         @db.Uuid
+  authorId    String         @db.Uuid
+  body        String         @db.VarChar(2000)
+  trackId     String?        @db.Uuid
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  editedAt    DateTime?      @db.Timestamptz(3)
+  deletedAt   DateTime?      @db.Timestamptz(3)
+  community   Community      @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  track       Track?         @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  comments    PostComment[]
+  reactions   PostReaction[]
+
+  @@index([communityId, createdAt])
+  @@index([authorId])
+  @@index([trackId])
+}
+
+model PostComment {
+  id        String        @id @default(uuid()) @db.Uuid
+  postId    String        @db.Uuid
+  authorId  String        @db.Uuid
+  parentId  String?       @db.Uuid
+  body      String        @db.VarChar(1000)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  editedAt  DateTime?     @db.Timestamptz(3)
+  deletedAt DateTime?     @db.Timestamptz(3)
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    PostComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   PostComment[] @relation("Replies")
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+  @@index([parentId])
+}
+
+model PostReaction {
+  postId    String        @db.Uuid
+  userId    String        @db.Uuid
+  type      ReactionType
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
   @@index([userId])
 }
