@@ -9,6 +9,7 @@ import { listeningService } from './modules/listening/service.js';
 import { pulseService } from './modules/analytics/service.js';
 import { locationService } from './modules/location/service.js';
 import { recommendationService } from './modules/recommend/service.js';
+import { discoveryService } from './modules/discovery/service.js';
 import { socialService } from './modules/social/service.js';
 import { postService } from './modules/posts/service.js';
 import { feedService } from './modules/feed/service.js';
@@ -22,7 +23,7 @@ const allowedOrigins = process.env.NODE_ENV === 'production'
 if (process.env.NODE_ENV === 'production' && (!allowedOrigins.length || allowedOrigins.some(value => { try { const url = new URL(value); return url.protocol !== 'https:' || url.origin !== value; } catch { return true; } }))) throw new Error('APP_ORIGINS must list exact HTTPS origins in production');
 const sessions = sessionService(db);
 const posts = postService(db);
-const app = createApp({ catalog: catalogService(db), library: libraryService(db), listening: listeningService(db), pulse: pulseService(db), location: locationService(db), recommendations: recommendationService(db), social: socialService(db), communities: communityService(db), posts, feed: feedService(db, posts), updateProfile: (id, displayName) => db.user.update({ where: { id }, data: { displayName }, select: accountFields }), sessions, register: registrationService(db), allowedOrigins, checkDatabase: async () => { await db.$queryRaw`SELECT 1`; } });
+const app = createApp({ catalog: catalogService(db), library: libraryService(db), listening: listeningService(db), pulse: pulseService(db), location: locationService(db), recommendations: recommendationService(db), social: socialService(db), communities: communityService(db), posts, feed: feedService(db, posts), discovery: discoveryService(db), updateProfile: (id, displayName) => db.user.update({ where: { id }, data: { displayName }, select: accountFields }), sessions, register: registrationService(db), allowedOrigins, checkDatabase: async () => { await db.$queryRaw`SELECT 1`; } });
 const server = app.listen(port, '127.0.0.1', () => console.log(`API: http://localhost:${port}`));
 // Expiration is enforced on every request; cleanup only reclaims old rows.
 const cleanup = () => { void sessions.removeExpired().catch(() => console.error('Expired-session cleanup failed')); };

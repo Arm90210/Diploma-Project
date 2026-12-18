@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type User } from '../lib/api';
-import { communityHref, personHref, slugify, timeAgo, trackHref, type Community, type FeedEntry, type FeedPage, type Post } from '../lib/social';
+import { communityHref, personHref, slugify, suggestionReasons, timeAgo, trackHref, type Community, type FeedEntry, type FeedPage, type Post, type Suggestions } from '../lib/social';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { PostCard } from './PostCard';
@@ -93,6 +93,7 @@ function Explore({ notify }: { notify: (message: string) => void }) {
     } catch (error) { notify(message(error)); }
   }
   return <>
+    {!query.trim() && !mine && <Suggested attempt={attempt} join={toggle} />}
     <div className="explore-bar">
       <label className="search-box inline-search"><Icon name="search" size={17} /><input aria-label="Search communities" placeholder="Search communities" value={query} onChange={event => setQuery(event.target.value)} maxLength={80} /></label>
       <label className="check-label"><input type="checkbox" checked={mine} onChange={event => setMine(event.target.checked)} />Only mine</label>
@@ -108,6 +109,35 @@ function Explore({ notify }: { notify: (message: string) => void }) {
     </article>)}</div>
     {creating && <CreateCommunity close={() => setCreating(false)} notify={notify} />}
   </>;
+}
+
+// Community suggestions (step 6b.2): a match score from your taste, the members' taste and your
+// friends, with labelled fallbacks. The percentage ranks communities; it is not a probability.
+function Suggested({ attempt, join }: { attempt: number; join: (community: Community) => void }) {
+  const [state, setState] = useState<Load<Suggestions | null>>({ status: 'loading', data: null, message: '' });
+  useEffect(() => {
+    let cancelled = false;
+    api<Suggestions>('/discovery/communities?limit=6')
+      .then(result => { if (!cancelled) setState({ status: 'ready', data: result, message: '' }); })
+      .catch(error => { if (!cancelled) setState({ status: 'error', data: null, message: message(error) }); });
+    return () => { cancelled = true; };
+  }, [attempt]);
+  if (state.status === 'error') return <section className="panel suggestions"><p className="muted small" role="alert">Suggestions are unavailable: {state.message}</p></section>;
+  if (state.status === 'loading' || !state.data?.suggestions.length) return null;
+  const { suggestions, discoverable, rules } = state.data;
+  return <section className="suggestions" aria-labelledby="suggested-heading">
+    <div className="panel-heading"><div><p className="eyebrow">SUGGESTED FOR YOU</p><h2 id="suggested-heading">Communities that fit your listening</h2></div></div>
+    <ul className="suggestion-list">{suggestions.map(item => <li key={item.community.slug} className="suggestion">
+      <div className="suggestion-score" aria-label={item.score === null ? 'Popular' : `${Math.round(item.score * 100)} match`}>{item.score === null ? <Icon name="users" size={18} /> : <><strong>{Math.round(item.score * 100)}</strong><small>match</small></>}</div>
+      <div className="suggestion-body">
+        <h3><a href={communityHref(item.community.slug)}>{item.community.name}</a></h3>
+        <p className="muted small">{item.community.memberCount} member{item.community.memberCount === 1 ? '' : 's'}{item.basis !== 'match' ? ` · ${item.basis === 'metadata' ? 'based on its description' : 'popular'}` : ''}</p>
+        <ul className="reasons">{suggestionReasons(item).map(reason => <li key={reason}>{reason}</li>)}</ul>
+      </div>
+      <button className="join-button" onClick={() => join(item.community)}>Join</button>
+    </li>)}</ul>
+    <p className="muted small">Match = {Math.round(rules.weights.similarity * 100)}% genre mix, {Math.round(rules.weights.artists * 100)}% artists, {Math.round(rules.weights.friends * 100)}% friends, over what is known; from the last {rules.historyDays} days of listening and only communities with {rules.minimumMembers}+ members who take part. It ranks communities and is not a probability.{!discoverable && <> <a href="#profile">Take part in suggestions</a> to help others find theirs.</>}</p>
+  </section>;
 }
 
 function CreateCommunity({ close, notify }: { close: () => void; notify: (message: string) => void }) {

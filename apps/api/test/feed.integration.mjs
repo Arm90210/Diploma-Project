@@ -39,7 +39,7 @@ test('live feed: sources, sharing setting, blocks, profiles, paging and real-onl
     assert.ok(tracks.length === 2, 'needs two catalog tracks');
 
     // Settings: off by default, validated, only your own.
-    assert.deepEqual((await as(friend, 'get', '/social/settings').expect(200)).body.settings, { shareLikes: false });
+    assert.deepEqual((await as(friend, 'get', '/social/settings').expect(200)).body.settings, { shareLikes: false, discoverable: false });
     await as(friend, 'put', '/social/settings').send({ shareLikes: 'yes' }).expect(400);
     await as(friend, 'put', '/social/settings').send({ shareLikes: true, other: 1 }).expect(400);
     await as(friend, 'put', '/social/settings').set('Origin', 'https://evil.invalid').send({ shareLikes: true }).expect(403);
@@ -59,7 +59,7 @@ test('live feed: sources, sharing setting, blocks, profiles, paging and real-onl
     assert.deepEqual(kinds((await feed(me)).entries), ['post:friend elsewhere', 'post:member in my community']);
 
     // Likes appear only once the person shares them, and only REAL tracks.
-    await as(friend, 'put', '/social/settings').send({ shareLikes: true }).expect(200);
+    assert.deepEqual((await as(friend, 'put', '/social/settings').send({ shareLikes: true }).expect(200)).body.settings, { shareLikes: true, discoverable: false }, 'one setting changes, the other stays');
     assert.deepEqual(kinds((await feed(me)).entries), [`like:${friend.name}:${tracks[0].slug}`, 'post:friend elsewhere', 'post:member in my community']);
     // Not to non-followers' feeds; on the profile, only while shared (always to yourself).
     assert.deepEqual(kinds((await feed(stranger)).entries), ['post:friend elsewhere', 'post:stranger elsewhere']);

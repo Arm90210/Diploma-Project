@@ -5,9 +5,13 @@ export class SocialError extends Error {
   constructor(public code: 'NOT_FOUND' | 'SELF' | 'BLOCKED' | 'LIMIT', message: string) { super(message); }
 }
 
+// shareLikes: likes appear to followers (3b.5). discoverable: taste and memberships count in community suggestions (6b.2).
+export type Settings = { shareLikes: boolean; discoverable: boolean };
+export const SETTING_KEYS = ['shareLikes', 'discoverable'] as const;
+const settingsSelect = { shareLikes: true, discoverable: true } as const;
 export type SocialService = {
-  settings(viewerId: string): Promise<{ shareLikes: boolean }>;
-  updateSettings(viewerId: string, input: { shareLikes: boolean }): Promise<{ shareLikes: boolean }>;
+  settings(viewerId: string): Promise<Settings>;
+  updateSettings(viewerId: string, input: Partial<Settings>): Promise<Settings>;
   overview(viewerId: string): Promise<SocialOverview>;
   profile(viewerId: string, username: string): Promise<PublicProfile>;
   follow(viewerId: string, username: string): Promise<void>;
@@ -50,10 +54,10 @@ export function socialService(database: PrismaClient): SocialService {
 
   return {
     async settings(viewerId) {
-      return database.user.findUniqueOrThrow({ where: { id: viewerId }, select: { shareLikes: true } });
+      return database.user.findUniqueOrThrow({ where: { id: viewerId }, select: settingsSelect });
     },
     async updateSettings(viewerId, input) {
-      return database.user.update({ where: { id: viewerId }, data: input, select: { shareLikes: true } });
+      return database.user.update({ where: { id: viewerId }, data: input, select: settingsSelect });
     },
     async overview(viewerId) {
       const [following, followers, blocked] = await database.$transaction([

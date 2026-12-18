@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, type User } from '../lib/api';
-import { personHref, type Person, type PublicProfile, type SocialOverview } from '../lib/social';
+import { personHref, type Person, type PublicProfile, type SocialOverview, type Settings } from '../lib/social';
 import { Feed } from './Communities';
 import { Icon } from './Icon';
 
@@ -47,20 +47,23 @@ export function PersonPage({ username, user, signIn, notify }: { username: strin
   </>;
 }
 
-// Your own profile: who you follow, who follows you, blocks, and whether you share likes.
+// Your own profile: who you follow, who follows you, blocks, and your sharing settings.
 export function ProfileSocial({ notify }: { notify: (message: string) => void }) {
   const [overview, setOverview] = useState<SocialOverview | null>(null);
-  const [shareLikes, setShareLikes] = useState<boolean | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const load = useCallback(() => {
-    Promise.all([api<{ social: SocialOverview }>('/social/me'), api<{ settings: { shareLikes: boolean } }>('/social/settings')])
-      .then(([o, s]) => { setOverview(o.social); setShareLikes(s.settings.shareLikes); })
+    Promise.all([api<{ social: SocialOverview }>('/social/me'), api<{ settings: Settings }>('/social/settings')])
+      .then(([o, s]) => { setOverview(o.social); setSettings(s.settings); })
       .catch(e => notify(message(e)));
   }, [notify]);
   useEffect(load, [load]);
-  async function toggle(value: boolean) {
-    setShareLikes(value);
-    try { setShareLikes((await api<{ settings: { shareLikes: boolean } }>('/social/settings', 'PUT', { shareLikes: value })).settings.shareLikes); notify(value ? 'Your likes are now shared with followers.' : 'Your likes are private again.'); }
-    catch (e) { setShareLikes(!value); notify(message(e)); }
+  async function toggle(key: keyof Settings, value: boolean) {
+    const before = settings;
+    setSettings(current => current && { ...current, [key]: value });
+    try {
+      setSettings((await api<{ settings: Settings }>('/social/settings', 'PUT', { [key]: value })).settings);
+      notify(key === 'shareLikes' ? (value ? 'Your likes are now shared with followers.' : 'Your likes are private again.') : (value ? 'Your taste now helps suggest communities to others.' : 'Your taste no longer counts in community suggestions.'));
+    } catch (e) { setSettings(before); notify(message(e)); }
   }
   const list = (people: Person[], empty: string) => people.length
     ? <ul className="people-chips">{people.map(person => <li key={person.username}><a href={personHref(person.username)}>{person.displayName}<small>@{person.username}</small></a></li>)}</ul>
@@ -75,7 +78,8 @@ export function ProfileSocial({ notify }: { notify: (message: string) => void })
       </> : <p className="muted small">Loading…</p>}
     </section>
     <section className="panel"><p className="eyebrow">SHARING</p><h2>You decide what others see.</h2>
-      <label className="switch-row"><input type="checkbox" role="switch" checked={!!shareLikes} disabled={shareLikes === null} onChange={event => toggle(event.target.checked)} /><span><strong>Share my likes</strong><small>Tracks you like appear in your followers’ feeds and on your profile. Off by default.</small></span></label>
+      <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.shareLikes} disabled={!settings} onChange={event => toggle('shareLikes', event.target.checked)} /><span><strong>Share my likes</strong><small>Tracks you like appear in your followers’ feeds and on your profile. Off by default.</small></span></label>
+      <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.discoverable} disabled={!settings} onChange={event => toggle('discoverable', event.target.checked)} /><span><strong>Take part in community suggestions</strong><small>Your genre and artist mix and your memberships count, anonymously, in the communities suggested to others, and your friends can see “some of your friends are here”. Only groups of 10 or more are used. Off by default; your own suggestions work either way.</small></span></label>
       <p className="muted small">Your posts in public communities are visible to everyone signed in. Listening history is never shared.</p>
     </section>
   </div>;

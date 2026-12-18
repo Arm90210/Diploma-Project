@@ -490,3 +490,28 @@ AUC here is the chance that a random member has a higher signal than a random no
 | `npm test` | 121 API tests (8 new: hand-worked equal-member centroid (.375, .625) and S = 0.5145, daily cap and split genres, leave-one-out, cutoff and membership boundaries, eligibility, unavailable signals, Jaccard and friends with blocks and late follows, synthetic recovery and no leakage) and 5 web tests passed |
 | `npm run test:db -w apps/api` | 12/12 passed (no database changes in this step) |
 
+## 2026-12-18 — Step 6b.2: community suggestions
+
+### Implemented
+
+- Migration `202612180006_discovery`: `User.discoverable` (default false). Only people who opt in contribute their taste and memberships to community aggregates and friend shares; everyone receives suggestions. The settings route accepts either setting alone.
+- `src/modules/discovery/match.ts` (pure):
+  - `C = Σ w·x / Σ w` over available S, A, F with weights 0.60 / 0.25 / 0.15;
+  - labelled fallbacks: a declared genre or artist (`v[g]/‖v‖`), then popularity;
+  - joined and banned communities are excluded, and the order is deterministic.
+- `GET /api/discovery/communities` (REAL data only), plus Explore → "Suggested for you":
+  - each suggestion shows its match score and plain-language reasons; friends appear only as "some of your friends are members";
+  - the rules are stated, including that the score is not a probability;
+  - the profile has a "Take part in community suggestions" switch.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build`; migration applied, no drift | Passed |
+| `npm test` | 125 API tests (4 new: hand-worked combination 0.755 / 0.84, one-hot cosine 0.8, ranking with every fallback and exclusion, the route's session and limit checks; settings tests extended) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 13/13 passed. The new live test covers: an opted-in Jazz community matches a Jazz listener (S > 0.99, friends counted); a community whose members did not opt in is only "popular" until they do; a 3-member genre community falls back to its genre; joined and banned communities are left out; no member is named; turning the setting on through the API; a block removes the friend signal. The 3b.5 feed test was updated for the two-field settings object (and now checks that changing one leaves the other) |
+| Browser check (dev server; 23 fixture accounts and 3 communities, removed afterwards) | Suggestions with scores checked by hand: 94 = 0.6·0.894 + 0.25 + 0.15, and 89 from the declared genre. Joining from a suggestion moves the community to Joined; the profile switch saves `discoverable` without touching `shareLikes`; phone layout (375 px) stacks the cards. No server errors |
+
+Not covered: the weights are untuned defaults (tuning and baselines are 6b.4); with today's few real users, most communities will show the declared-genre or popular fallback, as designed.
+

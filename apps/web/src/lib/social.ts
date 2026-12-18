@@ -51,3 +51,30 @@ export function timeAgo(iso: string): string {
 export const initial = (person: Person | null) => (person?.displayName.trim()[0] ?? '?').toUpperCase();
 // Same rule as the API: 3–60 of a–z, 0–9 and single hyphens.
 export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+
+// Step 6b.2: sharing settings and community suggestions (GET /api/discovery/communities).
+export type Settings = { shareLikes: boolean; discoverable: boolean };
+export type Suggestion = {
+  community: Community;
+  basis: 'match' | 'metadata' | 'popular';
+  score: number | null;
+  used: ('similarity' | 'artists' | 'friends')[];
+  similarity: number | null;
+  artists: number | null;
+  friendsHere: boolean;
+};
+export type Suggestions = { suggestions: Suggestion[]; rules: { historyDays: number; minimumMembers: number; weights: Record<'similarity' | 'artists' | 'friends', number> }; discoverable: boolean };
+/** Plain-language reasons for a suggestion; never names or counts other people. */
+export function suggestionReasons(item: Suggestion): string[] {
+  const reasons: string[] = [];
+  if (item.basis === 'match') {
+    if (item.similarity !== null) reasons.push(`Your genre mix is ${Math.round(item.similarity * 100)}% like its members’`);
+    if (item.artists !== null && item.artists > 0) reasons.push('Its members play artists you play');
+  } else if (item.basis === 'metadata') {
+    reasons.push(`Based on its ${item.community.target?.kind === 'ARTIST' ? 'artist' : 'genre'}, ${item.community.target?.name ?? ''}: too few members share their taste yet`);
+  } else {
+    reasons.push('Popular here: listen to more music for personal suggestions');
+  }
+  if (item.friendsHere) reasons.push('Some of your friends are members');
+  return reasons;
+}

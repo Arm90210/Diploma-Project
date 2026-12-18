@@ -18,8 +18,8 @@ function setup(overrides: Partial<SocialService> = {}) {
     overview: async viewerId => { calls.push(['overview', viewerId]); return { following: [], followers: [], friends: [], blocked: [] }; },
     profile: async (viewerId, username) => { calls.push(['profile', viewerId, username]); return profile; },
     follow: record('follow'), unfollow: record('unfollow'), block: record('block'), unblock: record('unblock'),
-    settings: async viewerId => { calls.push(['settings', viewerId]); return { shareLikes: false }; },
-    updateSettings: async (viewerId, input) => { calls.push(['updateSettings', viewerId, input]); return input; },
+    settings: async viewerId => { calls.push(['settings', viewerId]); return { shareLikes: false, discoverable: false }; },
+    updateSettings: async (viewerId, input) => { calls.push(['updateSettings', viewerId, input]); return { shareLikes: false, discoverable: false, ...input }; },
     ...overrides,
   };
   const app = createApp({ checkDatabase: async () => {}, sessions, social, allowedOrigins: [origin] });

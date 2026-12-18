@@ -15,6 +15,8 @@ import type { PulseService } from './modules/analytics/service.js';
 import { locationRouter } from './modules/location/router.js';
 import type { LocationService } from './modules/location/service.js';
 import { recommendationRouter } from './modules/recommend/router.js';
+import { discoveryRouter } from './modules/discovery/router.js';
+import type { DiscoveryService } from './modules/discovery/service.js';
 import type { RecommendationService } from './modules/recommend/service.js';
 import { socialRouter } from './modules/social/router.js';
 import type { SocialService } from './modules/social/service.js';
@@ -25,10 +27,10 @@ import type { PostService } from './modules/posts/service.js';
 import { feedRouter } from './modules/feed/router.js';
 import type { FeedService } from './modules/feed/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService };
+type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService };
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -51,6 +53,7 @@ export function createApp({ checkDatabase, register, sessions, updateProfile, ca
   if (pulse) app.use('/api/pulse', pulseRouter(pulse));
   if (sessions && location) app.use('/api/location', locationRouter(sessions, location, allowedOrigins, secureCookies));
   if (sessions && recommendations) app.use('/api/recommendations', recommendationRouter(sessions, recommendations, secureCookies));
+  if (sessions && discovery) app.use('/api/discovery', discoveryRouter(sessions, discovery, secureCookies));
   if (sessions && feed) app.use('/api/feed', feedRouter(sessions, feed, secureCookies));
   if (sessions && social) app.use('/api/social', socialRouter(sessions, social, allowedOrigins, secureCookies));
 

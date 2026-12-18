@@ -52,6 +52,12 @@ All available components are in [0,1]. Renormalize weights over available compon
 
 On `synthetic-v3` at the cutoff one week before the reference date: each genre community's centroid peaks at its own genre, and S separates members from non-members with AUC 0.74–0.83. F separates them barely (AUC 0.50–0.57), because the generator's follows depend on country and taste, not on shared communities. The synthetic catalog has one artist, so A is constant there. Both limits should be addressed or reported before the 6b.4 evaluation.
 
+**Implemented matching (step 6b.2, `src/modules/discovery/match.ts`).** `C` renormalizes the weights over the available signals: with S = 0.8, A unavailable and F = 1, C = (0.6·0.8 + 0.15·1)/0.75 = 0.84. A full match needs S or A, since friends alone say nothing about a community's music. Fallbacks are labelled in `basis`:
+- **metadata:** for a genre or artist community without a centroid, the cosine between the user's vector and that one genre or artist, `v[g]/‖v‖`.
+- **popular:** by current member count, when nothing personal is known.
+
+Personal results are ranked by score, then member count, then slug; popular ones fill the rest of the list. Discovery participation is the `discoverable` setting, off by default. Weights are the planned defaults; tuning them on validation data is part of 6b.4.
+
 Compare popularity by eligible member count, genre-only cosine, and the full weighted score. Use chronological membership joins as held-out relevance; construct membership, friendship, artist and preference features as of the training cutoff. Tune weights on validation only. Report Precision@K, Recall@K, NDCG@K, coverage and sample counts. Exclude already joined communities; report cold-start and communities created after cutoff separately. A held-out join is an imperfect proxy for satisfaction; later retention/activity can be a secondary outcome. Include ablations removing artist/social terms to show whether added complexity helps.
 
 ## Community Pulse and geography

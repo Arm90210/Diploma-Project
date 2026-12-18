@@ -17,6 +17,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | Music Pulse | Interactive world map of 236 countries; genre shares per country and total-variation comparisons; daily listeners; explainable trend score; any group under 10 listeners is hidden |
 | Recommendations | "For you" from listeners with similar genre taste (cosine similarity), with popularity as fallback |
 | Communities and people | Create and join public communities; posts with a linked track, one level of replies, reactions; follow people (mutual follows are friends) and block them; an activity feed of your communities and the people you follow |
+| Community suggestions | "Suggested for you" in Explore: a match score from your genre mix, shared artists and friends against communities' members, with labelled fallbacks; only people who opt in count in others' suggestions |
 | Moderation | Owners and moderators remove content and ban people below their role; anyone can report a post or comment; per-person posting limits |
 | Privacy | Country shared only with explicit consent; withdrawing removes it from past listens; real and synthetic data never mixed |
 
@@ -116,7 +117,7 @@ apps/
     src/modules/communities    Communities, membership history, roles, bans
     src/modules/posts          Posts, replies, reactions, reports, moderation, posting limits
     src/modules/feed           Activity feed and per-person activity
-    src/modules/discovery      Community Discovery signals (pure; matching and evaluation still to come)
+    src/modules/discovery      Community suggestions: signals, match score, fallbacks (evaluation still to come)
     prisma/                    Schema and versioned SQL migrations (with database constraints)
     test/                      *.test.ts (no database) and *.integration.mjs (live PostgreSQL)
 scripts/                       Demo-asset and world-map generators

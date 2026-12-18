@@ -44,6 +44,8 @@ model User {
   locationConsentAt DateTime?          @db.Timestamptz(3)
   // Step 3b.5: show your likes to followers in their feed and on your profile. Off by default.
   shareLikes        Boolean            @default(false)
+  // Step 6b.2: let your listening taste and memberships count in community suggestions for others. Off by default.
+  discoverable      Boolean            @default(false)
   dataOrigin        DataOrigin         @default(REAL)
   createdAt         DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime           @updatedAt @db.Timestamptz(3)

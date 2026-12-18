@@ -33,16 +33,18 @@ test('feed route: session required, viewer from the session, errors mapped', asy
   assert.deepEqual(calls.map(call => call[0]), [me.id, me.id]);
 });
 
-test('sharing settings: read, update only a boolean, trusted origin', async () => {
+test('sharing settings: read, update one or both booleans, trusted origin', async () => {
   const calls: unknown[][] = [];
-  const social = { settings: async (viewerId: string) => { calls.push(['settings', viewerId]); return { shareLikes: false }; }, updateSettings: async (viewerId: string, input: { shareLikes: boolean }) => { calls.push(['update', viewerId, input]); return input; } } as unknown as SocialService;
+  const social = { settings: async (viewerId: string) => { calls.push(['settings', viewerId]); return { shareLikes: false, discoverable: false }; }, updateSettings: async (viewerId: string, input: object) => { calls.push(['update', viewerId, input]); return { shareLikes: false, discoverable: false, ...input }; } } as unknown as SocialService;
   const app = createApp({ checkDatabase: async () => {}, sessions, social, allowedOrigins: [origin] });
   const as = (method: 'get' | 'put') => request(app)[method]('/api/social/settings').set('Cookie', `musicsphere_session=${token}`).set('Origin', origin);
-  assert.deepEqual((await as('get').expect(200)).body, { settings: { shareLikes: false } });
-  assert.deepEqual((await as('put').send({ shareLikes: true }).expect(200)).body, { settings: { shareLikes: true } });
-  for (const bad of [{}, { shareLikes: 'true' }, { shareLikes: true, extra: 1 }, [true]]) await as('put').send(bad).expect(400);
+  assert.deepEqual((await as('get').expect(200)).body, { settings: { shareLikes: false, discoverable: false } });
+  assert.deepEqual((await as('put').send({ shareLikes: true }).expect(200)).body, { settings: { shareLikes: true, discoverable: false } });
+  assert.deepEqual((await as('put').send({ discoverable: true }).expect(200)).body, { settings: { shareLikes: false, discoverable: true } });
+  await as('put').send({ shareLikes: false, discoverable: false }).expect(200);
+  for (const bad of [{}, { shareLikes: 'true' }, { discoverable: 1 }, { shareLikes: true, extra: 1 }, { discoverable: null }, [true]]) await as('put').send(bad).expect(400);
   await as('put').set('Content-Type', 'text/plain').send('shareLikes=true').expect(400);
   await as('put').set('Origin', 'https://evil.invalid').send({ shareLikes: true }).expect(403);
   await request(app).put('/api/social/settings').set('Origin', origin).send({ shareLikes: true }).expect(401);
-  assert.deepEqual(calls, [['settings', me.id], ['update', me.id, { shareLikes: true }]]);
+  assert.deepEqual(calls, [['settings', me.id], ['update', me.id, { shareLikes: true }], ['update', me.id, { discoverable: true }], ['update', me.id, { shareLikes: false, discoverable: false }]]);
 });

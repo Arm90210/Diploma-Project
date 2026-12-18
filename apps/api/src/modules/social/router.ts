@@ -2,10 +2,18 @@ import { Router, type ErrorRequestHandler, type RequestHandler, type Response } 
 import type { SessionService } from '../auth/sessions.js';
 import { requireSession } from '../auth/session-http.js';
 import { isUsername } from './contract.js';
-import { SocialError, type SocialService } from './service.js';
+import { SETTING_KEYS, SocialError, type Settings, type SocialService } from './service.js';
 
 // Follows, friends and blocks for the signed-in user. The acting user is always
 // res.locals.user.id from the session; the username in the URL only names the other person.
+/** A JSON object with one or both settings, each a boolean, and nothing else. */
+export function parseSettings(body: unknown): Partial<Settings> | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const entries = Object.entries(body);
+  if (!entries.length || entries.some(([key, value]) => !(SETTING_KEYS as readonly string[]).includes(key) || typeof value !== 'boolean')) return null;
+  return Object.fromEntries(entries) as Partial<Settings>;
+}
+
 export function socialRouter(sessions: SessionService, social: SocialService, allowedOrigins: string[], secureCookies: boolean) {
   const router = Router();
   const fail = (code: string, message: string) => ({ error: { code, message } });
@@ -24,8 +32,9 @@ export function socialRouter(sessions: SessionService, social: SocialService, al
   router.get('/settings', async (_req, res) => { res.json({ settings: await social.settings(viewer(res)) }); });
   router.put('/settings', trustedOrigin, async (req, res) => {
     const body = req.body as unknown;
-    if (!req.is('application/json') || !body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 || typeof (body as { shareLikes?: unknown }).shareLikes !== 'boolean') { res.status(400).json(fail('VALIDATION_ERROR', 'Give shareLikes (true or false)')); return; }
-    res.json({ settings: await social.updateSettings(viewer(res), { shareLikes: (body as { shareLikes: boolean }).shareLikes }) });
+    const settings = parseSettings(req.is('application/json') ? req.body : undefined);
+    if (!settings) { res.status(400).json(fail('VALIDATION_ERROR', 'Give shareLikes and/or discoverable, each true or false')); return; }
+    res.json({ settings: await social.updateSettings(viewer(res), settings) });
   });
   router.get('/me', async (_req, res) => { res.json({ social: await social.overview(viewer(res)) }); });
   router.get('/users/:username', usernameParam, async (req, res) => { res.json({ profile: await social.profile(viewer(res), name(req)) }); });

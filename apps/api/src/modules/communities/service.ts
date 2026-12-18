@@ -23,13 +23,18 @@ export type CommunityService = {
 
 type Tx = Prisma.TransactionClient;
 const real = { dataOrigin: 'REAL' } as const;
-const summarySelect = {
+export const summarySelect = {
   id: true, slug: true, name: true, description: true, type: true, createdAt: true, ownerId: true,
   artist: { select: { id: true, name: true } }, genre: { select: { id: true, name: true } },
   owner: { select: { username: true, displayName: true } },
   _count: { select: { members: true } },
 } satisfies Prisma.CommunitySelect;
 type Row = Prisma.CommunityGetPayload<{ select: typeof summarySelect }>;
+export function toCommunitySummary(row: Row, myRole: Role | null): CommunitySummary {
+  const target = row.artist ? { kind: 'ARTIST' as const, ...row.artist } : row.genre ? { kind: 'GENRE' as const, ...row.genre } : null;
+  return { slug: row.slug, name: row.name, description: row.description, type: row.type, target, memberCount: row._count.members, createdAt: row.createdAt.toISOString(), myRole };
+}
+const toSummary = toCommunitySummary;
 
 // Rules (docs/COMMUNITIES.md):
 // - Only REAL communities are visible. Anyone signed in can join a public community.
@@ -49,10 +54,6 @@ export function communityService(database: PrismaClient): CommunityService {
   async function roleOf(client: Tx | PrismaClient, communityId: string, userId: string): Promise<Role | null> {
     const member = await client.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } }, select: { role: true } });
     return member?.role ?? null;
-  }
-  function toSummary(row: Row, myRole: Role | null): CommunitySummary {
-    const target = row.artist ? { kind: 'ARTIST' as const, ...row.artist } : row.genre ? { kind: 'GENRE' as const, ...row.genre } : null;
-    return { slug: row.slug, name: row.name, description: row.description, type: row.type, target, memberCount: row._count.members, createdAt: row.createdAt.toISOString(), myRole };
   }
   async function detail(client: PrismaClient, viewerId: string, slug: string): Promise<CommunityDetail> {
     const row = await client.community.findFirst({ where: { slug, ...real }, select: summarySelect });

@@ -226,6 +226,19 @@ Blocks hide everything both ways. The cursor is `<ISO time>~<key>`; each source 
 
 Web screens (step 3b.5): `#communities` (your feed, explore/search/create), `#community/<slug>` (posts with track links, replies, reactions, reports; members with role, ownership and ban actions; a Moderation tab for owners and moderators with the report queue and bans; owner delete), `#user/<username>` (follow, block, recent activity) and, on your own profile, friends/following/followers/blocked and the share-likes switch. The illustrative communities and browser-only joining are gone.
 
+## Community suggestions (implemented 2026-12-18, step 6b.2)
+
+`User.discoverable` (default false) is the opt-in for discovery: only those users' listening and memberships count in community centroids and friend shares. Anyone signed in receives suggestions, computed from their own listening. Settings now accept `{ shareLikes?, discoverable? }` (at least one, booleans only).
+
+| Route | Result |
+| --- | --- |
+| `GET /api/discovery/communities?limit=1..20` (default 6) | `{ suggestions, rules, discoverable }`. Each suggestion is `{ community, basis: match \| metadata \| popular, score, used, similarity, artists, friendsHere }` |
+
+The service loads REAL data only: 180 days of counted listens, current memberships, follows, blocks, and opted-in users. It runs the pure `discoverySignals` and `rankCommunities` (`src/modules/discovery`).
+- Communities the viewer belongs to or is banned from are left out.
+- The friend signal is reduced to a yes/no "some of your friends are members": never who, never how many.
+- Explore shows "Suggested for you" with the score, plain-language reasons and the rules. The profile has the opt-in switch.
+
 ## Community extension
 
 See [Communities and social discovery](COMMUNITIES.md) for the planned social entities, membership history, community preference vectors, normalized matching score, chronological evaluation and Community Pulse privacy rules. These extend the existing models and arrive in later migrations and feature phases.
