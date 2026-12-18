@@ -43,7 +43,7 @@ Done when: a user's library persists after reload and private playlists cannot b
 
 ## Phase 3b — Friends and communities
 
-- [ ] 3b.1 Add follows, mutual-follow friends, blocking and profile visibility rules.
+- [x] 3b.1 Add follows, mutual-follow friends, blocking and profile visibility rules. (API and database, 2026-12-18; screens come with 3b.5.)
 - [ ] 3b.2 Add public community creation, joining/leaving, roles and membership history.
 - [ ] 3b.3 Add track-linked posts, replies and reactions.
 - [ ] 3b.4 Add owner/moderator controls, reporting and posting limits.

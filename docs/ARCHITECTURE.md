@@ -142,6 +142,21 @@ Known privacy limitation: with "All regions" selected, global numbers minus visi
 
 `GET /api/recommendations?limit=1..20` (session required, `no-store`) returns `{ recommendations: [{ track, reason }], basis, rules }`. It uses REAL data only: counted listens of real accounts in the last 180 days on REAL catalog tracks. Tracks the user heard in that window or liked are excluded. Personal picks (`reason: neighbours`) use the cosine-neighbour method of MATHEMATICS.md section 1 with 20 neighbours and require at least 5 similar listeners; otherwise platform popularity (`popular`) is used, and a short list is completed with unheard catalog tracks (`catalog`). Explanations are qualitative ("similar listeners play this") and never name or count other people. Plays started from Discover → For you are recorded with source `RECOMMENDATION`. The model is refitted per request, which is adequate for the demonstration's data volume.
 
+## Follows, friends and blocks (implemented 2026-12-18, step 3b.1)
+
+Tables `UserFollow` (follower → followed) and `UserBlock` (blocker → blocked), both with composite primary keys, a reverse index, cascade deletion with the account and a SQL CHECK against self-edges (`UserFollow_not_self`, `UserBlock_not_self`). Friends are mutual follows, computed, not stored.
+
+All routes require a session; mutations also require a trusted `Origin`. The acting user always comes from the session; the URL only names the other person by username (`^[a-z0-9_]{3,40}$`, otherwise 400).
+
+| Route | Result |
+| --- | --- |
+| `GET /api/social/me` | `{ social: { following, followers, friends, blocked } }`, each a list of `{ username, displayName }` sorted by username |
+| `GET /api/social/users/:username` | `{ profile: { username, displayName, joinedAt, followerCount, followingCount, relationship: { self, following, followedBy, friends, blocking } } }` — never email |
+| `PUT` / `DELETE /api/social/follows/:username` | 204, idempotent. 400 `SELF`; 404 unknown, synthetic, or a user who blocked you; 409 `BLOCKED` if you block them; 409 `LIMIT` above 1000 follows |
+| `PUT` / `DELETE /api/social/blocks/:username` | 204, idempotent. Blocking deletes follows in both directions; unblocking does not restore them. 400 `SELF`; 409 `LIMIT` above 1000 blocks |
+
+Visibility rules: only REAL accounts take part (synthetic analytics users never appear). Someone who blocked you does not exist for you (404), so the block is not revealed; other people's follower lists are not exposed, only counts. A follow and a block between the same two people lock both account rows in a fixed order, so no follow can survive a concurrent block.
+
 ## Community extension
 
 See [Communities and social discovery](COMMUNITIES.md) for the planned social entities, membership history, community preference vectors, normalized matching score, chronological evaluation and Community Pulse privacy rules. These extend the existing models and arrive in later migrations and feature phases.

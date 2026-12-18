@@ -307,3 +307,23 @@ Trend precision@3 = 1.00 (raw growth 0.33 — it ranks the tiny-denominator trac
 | Browser check before commit | Music Pulse map (three modes, country selection, Armenia via its dot, Iceland grey) and Profile map picker |
 
 Not covered: no automated test for the map component's pan/zoom; touch dragging and the phone layout depend on a manual check.
+
+## 2026-12-18 — Step 3b.1: follows, friends and blocks
+
+### Implemented
+
+- Migration `202612180001_social`: `UserFollow` and `UserBlock` with composite keys, reverse indexes, cascade on account deletion and CHECK constraints against following or blocking yourself. Written in the same form Prisma generates, so `npm run db:migrate` applies it and the schema stays in sync.
+- `/api/social`: overview of your following/followers/friends/blocked, public profiles by username (counts and your relationship, never email), follow/unfollow and block/unblock. Contract and rules in ARCHITECTURE.md.
+- Rules: friends = mutual follows; only REAL accounts take part; a block removes follows both ways, prevents new ones and hides the blocker (404); unblocking does not restore follows; at most 1000 follows and 1000 blocks. Follow and block lock both accounts in a fixed order so they cannot interleave.
+- No screens yet: profile pages, follow buttons and lists arrive with the activity feed (3b.5).
+
+### Verified (cloud workspace: Node 24.24, npm 11, PostgreSQL 16 with UTC time zone, all migrations applied with psql)
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 91 API tests (4 new social HTTP tests) and 5 web tests passed |
+| `npm run test:db -w apps/api` | 8/8 passed, including the new live social test: idempotency, friends, profile fields, self/unknown/synthetic refusals, block effects and hiding, unblock without restoring follows, database CHECKs, cascade on deletion, and 15 rounds of a concurrent follow/block race with no surviving follow |
+
+Not checked here: `prisma migrate deploy` itself (the Prisma engine download is blocked in the cloud workspace; the migration SQL was applied with psql). Run `npm run db:migrate` on the development machine.
+

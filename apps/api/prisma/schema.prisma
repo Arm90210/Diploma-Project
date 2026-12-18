@@ -51,6 +51,10 @@ model User {
   likes             Like[]
   events            ListeningEvent[]
   playbackSessions  PlaybackSession[]
+  following         UserFollow[]     @relation("Following")
+  followers         UserFollow[]     @relation("Followers")
+  blocking          UserBlock[]      @relation("Blocking")
+  blockedBy         UserBlock[]      @relation("BlockedBy")
 }
 
 model Artist {
@@ -215,4 +219,30 @@ model SyntheticDataset {
   truth            Json
   counts           Json
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
+}
+
+// Directed follow edge. Friends are mutual follows, computed from these rows.
+// SQL CHECK UserFollow_not_self forbids following yourself.
+model UserFollow {
+  followerId String   @db.Uuid
+  followedId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  follower   User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User     @relation("Followers", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+  @@index([followedId, createdAt])
+}
+
+// A block removes follows in both directions and hides the blocker's profile
+// from the blocked user. SQL CHECK UserBlock_not_self forbids blocking yourself.
+model UserBlock {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  blocker   User     @relation("Blocking", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("BlockedBy", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }
