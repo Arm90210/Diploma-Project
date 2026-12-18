@@ -345,3 +345,22 @@ Not checked here: `prisma migrate deploy` itself (the Prisma engine download is 
 | `npm test` | 97 API tests (6 new: input validation, session/origin/body checks, error mapping) and 5 web tests passed |
 | `npm run test:db -w apps/api` | 9/9 passed, including the new live test: owner on create, duplicate slug, genre target and unknown artist, idempotent join/leave with two periods, owner-only actions, roles, transfer before leaving, block-aware member lists, list/search/mine, database refusals (second owner, second open period, bad slug, missing target, period ending before it starts), 10 rounds of parallel join/leave keeping exactly one open period per member, and cascade on delete |
 
+## 2026-11-30 — Discover "On the rise" uses real Pulse data
+
+### Implemented
+
+- The right-rail "On the rise" panel on Discover no longer shows hard-coded percentages (Indie 42 %, Electronic 28 %, Ambient 18 %). The new `RailPulse` component loads `/api/pulse?origin=SYNTHETIC` and shows the top 3 tracks of the real trend ranking with their trend score (0–100), so Discover and Music Pulse show the same numbers.
+- Labelled "Synthetic demonstration · trend score"; loading, error-with-retry, "no demonstration dataset" (404) and "not enough listeners" states. Single lime bar colour (one series, no rank colours). No API, math or dependency changes.
+
+### Checked
+
+| Check | Result |
+| --- | --- |
+| Web typecheck (`tsc --noEmit`) | Passed |
+| Web tests | 5/5 passed |
+| `npm run build` (includes `vite build`) | Passed (2026-12-18) |
+| `npm test` | 97 API tests and 5 web tests passed (2026-12-18) |
+| `npm run test:db -w apps/api` | 9/9 passed (2026-12-18) |
+| Browser check (1600 px wide, signed out) | The panel shows the top 3 of `/api/pulse?origin=SYNTHETIC` with the same scores as Music Pulse (Electronic sample 2 78, Hip-Hop sample 3 77, Indie sample 1 71); with the API down it shows "Couldn’t load trends" and Try again |
+
+Not covered: the panel sits in the right rail, which is hidden on narrow screens, so there is no phone layout to check.

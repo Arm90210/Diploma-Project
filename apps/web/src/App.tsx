@@ -5,6 +5,7 @@ import { Account } from './components/Account';
 import { Player } from './components/Player';
 import { TrackList } from './components/TrackList';
 import { Pulse } from './components/Pulse';
+import { RailPulse } from './components/RailPulse';
 import { TrackPage } from './components/TrackPage';
 import { Profile } from './components/Profile';
 import { api, ApiError, type User } from './lib/api';
@@ -103,7 +104,7 @@ function Workspace({user,authReady,updated,logout,signIn,signUp,notify}:{user:Us
       <div className="page-footer"><span><span className="footer-dot"/> MUSICSPHERE</span><span>Demo music, sample communities & synthetic charts. Real account access.</span></div>
     </main>
     {page==='discover'&&!query&&<aside className="right-rail"><div className="rail-title"><h2>In your sphere</h2><Icon name="globe" size={17}/></div><article className="rail-community"><div className="rail-community-art"><span>FIND YOUR<br/>FREQUENCY.</span><Icon name="users" size={37}/></div><div className="rail-community-body"><span className="eyebrow">COMMUNITY SPOTLIGHT</span><h3>The Indie Collective</h3><p>Your next favorite might be someone else’s best-kept secret.</p><div className="avatar-stack" aria-label="Illustrative members"><span>A</span><span>M</span><span>S</span><span>+</span><small>Preview community</small></div><button className="rail-join" onClick={()=>{setCommunityId('indie');navigate('communities');}}>Explore community<Icon name="arrow" size={15}/></button></div></article>
-      <section className="rail-pulse"><div className="rail-title"><h3>On the rise</h3><Icon name="pulse" size={18}/></div><p className="rail-caption">Synthetic regional preview</p>{[{name:'Indie',value:42,color:'#bda5dc'},{name:'Electronic',value:28,color:'#d8e8a7'},{name:'Ambient',value:18,color:'#e6ada7'}].map((v,i)=><div className="mini-trend" key={v.name}><span className="trend-number">0{i+1}</span><div><strong>{v.name}</strong><div className="mini-bar"><i style={{width:`${v.value*2}%`,background:v.color}}/></div></div><small>{v.value}%</small></div>)}<button className="text-button" onClick={()=>navigate('pulse')}>Explore Music Pulse<Icon name="arrow" size={14}/></button></section>
+      <RailPulse explore={()=>navigate('pulse')}/>
       <section className="friend-empty"><div className="friend-bubbles"><Icon name="users" size={25}/></div><h3>Music is better shared.</h3><p>{user?'Friends and shared listening are on the way. Explore community previews in the meantime.':'Make a little space for your people. Start with a MusicSphere account.'}</p><button className="text-button" onClick={user?()=>navigate('communities'):signUp}>{user?'Explore communities':'Create an account'}<Icon name="arrow" size={14}/></button></section>
     </aside>}</div></div>
     <Player p={p} liked={!!p.current&&library.liked.includes(p.current.id)} like={()=>{if(p.current)like(p.current);}} queueOpen={queueOpen} showQueue={()=>setQueueOpen(!queueOpen)}/>
