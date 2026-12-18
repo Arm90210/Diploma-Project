@@ -22,7 +22,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 
 ## Results (synthetic evaluation)
 
-Measured on the deterministic dataset `synthetic-v2` (seed 20261117): 908 listeners in 17 countries, 52 126 counted listens, with planted breakouts, a one-day spike, a tiny-audience track and country-level tastes.
+Measured on the deterministic dataset `synthetic-v3` (seed 20261117): 908 listeners in 17 countries, 52 126 counted listens, with planted breakouts, a one-day spike, a tiny-audience track and country-level tastes. It also has communities with membership histories and a follow graph for the community analytics still to come; its listening data is identical to `synthetic-v2`, so these results are unchanged.
 
 | Question | Result | Report |
 | --- | --- | --- |

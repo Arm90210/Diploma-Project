@@ -23,8 +23,10 @@ const NO_LOGIN = 'synthetic-account-no-login'; // not a valid scrypt record: the
  */
 export async function replaceSyntheticDataset(database: PrismaClient, data: SyntheticDataset) {
   return database.$transaction(async tx => {
-    // Only the generator's own rows: its accounts (and, by cascade, their events, likes and
-    // sessions) and its tracks. Other SYNTHETIC rows, such as test fixtures, are left alone.
+    // Only the generator's own rows: its communities first (an owner cannot be deleted while
+    // owning one), then its accounts (and, by cascade, their events, likes, sessions, follows,
+    // blocks and memberships) and its tracks. Other SYNTHETIC rows, such as test fixtures, are left alone.
+    await tx.community.deleteMany({ where: { dataOrigin: 'SYNTHETIC', slug: { startsWith: 'syn-' } } });
     await tx.user.deleteMany({ where: { dataOrigin: 'SYNTHETIC', email: { endsWith: '@synthetic.invalid' } } });
     await tx.track.deleteMany({ where: { dataOrigin: 'SYNTHETIC', slug: { startsWith: 'syn-track-' } } }); // cascades track genres
     // The generator's artist (any version) once it has no tracks left.
@@ -42,10 +44,12 @@ export async function replaceSyntheticDataset(database: PrismaClient, data: Synt
       audioKey: `synthetic/${track.slug}`, rightsStatement: 'Synthetic metadata for the analytics demonstration; no audio.', dataOrigin: 'SYNTHETIC' as const,
     })) });
     await tx.trackGenre.createMany({ data: data.tracks.map(track => ({ trackId: track.id, genreId: genreIds.get(track.genre)! })) });
+    const sharing = new Set(data.social.shareLikes);
     const consentAt = new Date(data.meta.referenceDate - data.meta.days * 86_400_000);
     await tx.user.createMany({ data: data.users.map(user => ({
       id: user.id, email: user.email, username: user.username, displayName: `Synthetic listener ${user.username.slice(4)}`,
       passwordHash: NO_LOGIN, regionId: regionIds.get(user.regionCode)!, locationConsentAt: consentAt, dataOrigin: 'SYNTHETIC' as const,
+      shareLikes: sharing.has(user.id),
     })) });
     for (let i = 0; i < data.events.length; i += 5000) {
       await tx.listeningEvent.createMany({ data: data.events.slice(i, i + 5000).map(event => ({
@@ -55,7 +59,21 @@ export async function replaceSyntheticDataset(database: PrismaClient, data: Synt
       })) });
     }
     await tx.like.createMany({ data: data.likes.map(like => ({ userId: like.userId, trackId: like.trackId, createdAt: new Date(like.at) })) });
-    const counts = { users: data.users.length, tracks: data.tracks.length, events: data.events.length, likes: data.likes.length };
+    // Social layer (synthetic-v3): communities, membership history, follows and blocks.
+    const social = data.social;
+    await tx.community.createMany({ data: social.communities.map(community => ({
+      id: community.id, slug: community.slug, name: community.name, description: community.description, type: community.type,
+      genreId: community.genre ? genreIds.get(community.genre)! : null, ownerId: community.ownerId, dataOrigin: 'SYNTHETIC' as const,
+      createdAt: new Date(community.createdAt), updatedAt: new Date(community.createdAt),
+    })) });
+    await tx.communityMember.createMany({ data: social.members.map(member => ({ ...member, joinedAt: new Date(member.joinedAt) })) });
+    await tx.membershipPeriod.createMany({ data: social.periods.map(period => ({ ...period, joinedAt: new Date(period.joinedAt), leftAt: period.leftAt === null ? null : new Date(period.leftAt) })) });
+    await tx.userFollow.createMany({ data: social.follows.map(follow => ({ followerId: follow.followerId, followedId: follow.followedId, createdAt: new Date(follow.at) })) });
+    await tx.userBlock.createMany({ data: social.blocks.map(block => ({ blockerId: block.blockerId, blockedId: block.blockedId, createdAt: new Date(block.at) })) });
+    const counts = {
+      users: data.users.length, tracks: data.tracks.length, events: data.events.length, likes: data.likes.length,
+      communities: social.communities.length, memberships: social.members.length, periods: social.periods.length, follows: social.follows.length, blocks: social.blocks.length,
+    };
     await tx.syntheticDataset.create({ data: {
       generatorVersion: data.meta.generatorVersion, seed: data.meta.seed, referenceDate: new Date(data.meta.referenceDate),
       parameters: { ...data.meta }, truth: data.truth, counts,

@@ -5,10 +5,13 @@
 //   - regional genre preferences (true distributions are returned as `truth`)
 //   - sustained breakout tracks, steady popular tracks, a one-day spike,
 //     a tiny-denominator track, and weekend seasonality.
+// synthetic-v3 adds communities, membership histories and follows (social.ts) on a separate
+// random stream: the listening data is identical to synthetic-v2 (test/pulse.test.ts pins it).
 
 import { COUNTRIES } from './countries.js';
+import { generateSocial, type SocialTruth, type SyntheticSocial } from './social.js';
 
-export const GENERATOR_VERSION = 'synthetic-v2';
+export const GENERATOR_VERSION = 'synthetic-v3';
 export const DAY = 86_400_000;
 export const GENRES = ['Electronic', 'Ambient', 'Jazz', 'Indie', 'Hip-Hop', 'Classical'] as const;
 export type Genre = typeof GENRES[number];
@@ -38,7 +41,8 @@ export type SyntheticDataset = {
   artist: { id: string; name: string };
   regions: { code: string; name: string }[];
   users: SyntheticUser[]; tracks: SyntheticTrack[]; events: SyntheticEvent[]; likes: { userId: string; trackId: string; at: number }[];
-  truth: { regionGenreShares: Record<string, Record<Genre, number>>; roles: Record<Role, string[]>; spikeDay: string };
+  social: SyntheticSocial;
+  truth: { regionGenreShares: Record<string, Record<Genre, number>>; roles: Record<Role, string[]>; spikeDay: string; social: SocialTruth };
 };
 
 /** mulberry32: small, fast, deterministic PRNG (not cryptographic). */
@@ -85,6 +89,7 @@ export function generateSynthetic(config: SyntheticConfig = DEFAULT_CONFIG): Syn
   };
   const users: SyntheticUser[] = [];
   const tasteOf = new Map<string, Record<Genre, number>>();
+  const favouriteOf = new Map<string, Genre>();
   const activity = new Map<string, number>();
   // Seeded Dirichlet(2) genre preferences per country (sum of two exponentials = Gamma(2)).
   const gamma2 = () => -Math.log(1 - random()) - Math.log(1 - random());
@@ -102,6 +107,7 @@ export function generateSynthetic(config: SyntheticConfig = DEFAULT_CONFIG): Syn
       // Personal taste: 70% the region's preferences + 30% one favourite drawn from them, so the
       // expected genre mix across a region's users equals the region's preferences.
       const favourite = pick([...GENRES], GENRES.map(g => region.prefs[g]));
+      favouriteOf.set(user.id, favourite);
       tasteOf.set(user.id, Object.fromEntries(GENRES.map(g => [g, 0.7 * region.prefs[g] + (g === favourite ? 0.3 : 0)])) as Record<Genre, number>);
       activity.set(user.id, 0.4 + 1.6 * random() ** 2); // listens per day, skewed: a few heavy listeners
     }
@@ -151,9 +157,11 @@ export function generateSynthetic(config: SyntheticConfig = DEFAULT_CONFIG): Syn
   }
   const roles = { breakout: [], steady: [], spike: [], tiny: [], normal: [] } as Record<Role, string[]>;
   for (const track of tracks) roles[track.role].push(track.id);
+  // Social layer last, on its own random stream: nothing above depends on it.
+  const { social, truth: socialTruth } = generateSocial({ seed: config.seed, referenceDate: config.referenceDate, days: config.days, genres: GENRES, users, taste: tasteOf, favourite: favouriteOf });
   return {
-    meta: { ...config, generatorVersion: GENERATOR_VERSION }, artist, users, tracks, events: events.sort((a, b) => a.at - b.at), likes,
+    meta: { ...config, generatorVersion: GENERATOR_VERSION }, artist, users, tracks, events: events.sort((a, b) => a.at - b.at), likes, social,
     regions: regions.map(region => ({ code: region.code, name: region.name })),
-    truth: { regionGenreShares: Object.fromEntries(regions.map(region => [region.code, region.prefs])), roles, spikeDay: new Date(day0 + spikeDayIndex * DAY).toISOString().slice(0, 10) },
+    truth: { regionGenreShares: Object.fromEntries(regions.map(region => [region.code, region.prefs])), roles, spikeDay: new Date(day0 + spikeDayIndex * DAY).toISOString().slice(0, 10), social: socialTruth },
   };
 }

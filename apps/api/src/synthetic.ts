@@ -7,7 +7,7 @@ import { DEFAULT_CONFIG, generateSynthetic } from './modules/analytics/synthetic
 try {
   const data = generateSynthetic(DEFAULT_CONFIG);
   const counts = await replaceSyntheticDataset(db, data);
-  console.log(`Synthetic demonstration dataset ${data.meta.generatorVersion} (seed ${data.meta.seed}, reference date ${new Date(data.meta.referenceDate).toISOString().slice(0, 10)}): ${counts.users} users, ${counts.tracks} tracks, ${counts.events} events, ${counts.likes} likes.`);
+  console.log(`Synthetic demonstration dataset ${data.meta.generatorVersion} (seed ${data.meta.seed}, reference date ${new Date(data.meta.referenceDate).toISOString().slice(0, 10)}): ${counts.users} users, ${counts.tracks} tracks, ${counts.events} events, ${counts.likes} likes; ${counts.communities} communities, ${counts.periods} membership periods, ${counts.follows} follows, ${counts.blocks} blocks.`);
 } catch (error) {
   console.error('Generating the synthetic dataset failed. Is PostgreSQL running and are migrations applied (npm run db:migrate)?');
   console.error(error);

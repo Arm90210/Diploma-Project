@@ -11,6 +11,7 @@ import { locationService } from '../dist/modules/location/service.js';
 import { replaceSyntheticDataset, seedRegions } from '../dist/modules/analytics/persist.js';
 import { DEFAULT_CONFIG, GENERATOR_VERSION, generateSynthetic } from '../dist/modules/analytics/synthetic.js';
 import { COUNTRIES } from '../dist/modules/analytics/countries.js';
+import { communityService } from '../dist/modules/communities/service.js';
 import { computePulse } from '../dist/modules/analytics/pulse.js';
 import { pulseInputFrom } from '../dist/modules/analytics/evaluate.js';
 import { seedDemoCatalog } from '../dist/modules/catalog/seed.js';
@@ -23,11 +24,25 @@ test('live pulse: synthetic dataset round trip, real/synthetic isolation, consen
   try {
     await seedDemoCatalog(db); await seedRegions(db);
     assert.equal(await db.region.count({ where: { code: { in: COUNTRIES.map(country => country.code) } } }), COUNTRIES.length, 'every map country is a region');
-    const realCounts = async () => ({ users: await db.user.count({ where: { dataOrigin: 'REAL' } }), tracks: await db.track.count({ where: { dataOrigin: 'REAL' } }), events: await db.listeningEvent.count({ where: { dataOrigin: 'REAL' } }), likes: await db.like.count({ where: { user: { dataOrigin: 'REAL' } } }) });
+    const realCounts = async () => ({ users: await db.user.count({ where: { dataOrigin: 'REAL' } }), tracks: await db.track.count({ where: { dataOrigin: 'REAL' } }), events: await db.listeningEvent.count({ where: { dataOrigin: 'REAL' } }), likes: await db.like.count({ where: { user: { dataOrigin: 'REAL' } } }), communities: await db.community.count({ where: { dataOrigin: 'REAL' } }), members: await db.communityMember.count({ where: { user: { dataOrigin: 'REAL' } } }), follows: await db.userFollow.count({ where: { follower: { dataOrigin: 'REAL' } } }) });
     const before = await realCounts();
     const data = generateSynthetic(DEFAULT_CONFIG);
     const counts = await replaceSyntheticDataset(db, data);
-    assert.deepEqual(counts, { users: data.users.length, tracks: data.tracks.length, events: data.events.length, likes: data.likes.length });
+    assert.deepEqual(counts, { users: data.users.length, tracks: data.tracks.length, events: data.events.length, likes: data.likes.length,
+      communities: data.social.communities.length, memberships: data.social.members.length, periods: data.social.periods.length, follows: data.social.follows.length, blocks: data.social.blocks.length });
+    // Social layer (synthetic-v3): stored as generated; the database's own rules (one owner, one open
+    // period, periods in order) accepted every row; synthetic communities never reach the real screens.
+    const synthetic = { dataOrigin: 'SYNTHETIC', slug: { startsWith: 'syn-' } };
+    assert.equal(await db.community.count({ where: synthetic }), data.social.communities.length);
+    assert.equal(await db.membershipPeriod.count({ where: { community: synthetic } }), data.social.periods.length);
+    assert.equal(await db.membershipPeriod.count({ where: { community: synthetic, leftAt: { not: null } } }), data.social.periods.filter(period => period.leftAt !== null).length);
+    assert.equal(await db.communityMember.count({ where: { community: synthetic, role: 'OWNER' } }), data.social.communities.length);
+    assert.equal(await db.userFollow.count({ where: { follower: { email: { endsWith: '@synthetic.invalid' } } } }), data.social.follows.length);
+    assert.equal(await db.user.count({ where: { email: { endsWith: '@synthetic.invalid' }, shareLikes: true } }), data.social.shareLikes.length);
+    const wave = await db.community.findUniqueOrThrow({ where: { slug: data.truth.social.newcomerWave.communitySlug }, select: { genre: { select: { name: true } } } });
+    assert.equal(wave.genre?.name, 'Jazz');
+    const listed = await communityService(db).list(randomUUID(), { q: 'Circle', type: null, mine: false, limit: 50 });
+    assert.ok(listed.every(community => !community.slug.startsWith('syn-')), 'synthetic communities are not listed');
     assert.deepEqual(await realCounts(), before, 'real data untouched');
     assert.equal(await db.listeningEvent.count({ where: { dataOrigin: 'SYNTHETIC' } }), data.events.length);
     assert.equal(await db.syntheticDataset.count(), 1);

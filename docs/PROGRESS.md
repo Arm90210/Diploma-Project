@@ -425,3 +425,35 @@ Not covered: phone layout and keyboard-only use were not checked in the browser;
 | Browser check (1600 px wide, signed out) | The panel shows the top 3 of `/api/pulse?origin=SYNTHETIC` with the same scores as Music Pulse (Electronic sample 2 78, Hip-Hop sample 3 77, Indie sample 1 71); with the API down it shows "Couldn’t load trends" and Try again |
 
 Not covered: the panel sits in the right rail, which is hidden on narrow screens, so there is no phone layout to check.
+
+## 2026-12-18 — Step 4.4: social and membership histories in the synthetic data
+
+### Implemented
+
+- `src/modules/analytics/social.ts`: a pure, seeded generator for the synthetic listeners' social life, on its own random stream (mulberry32 seeded with `seed XOR 0x5eed50c1`), run after the listening data. Generator version `synthetic-v3`.
+- Planted patterns (parameters in `SOCIAL_PARAMETERS`, ground truth in `truth.social`):
+  - Six genre communities (`syn-<genre>-circle`), joined with probability 0.4 for a listener's favourite genre and 0.3 × taste weight for each other genre. 60% of first joins fall in the first 14 days.
+  - People leave (15% chance per period) and some rejoin (30%), giving several periods per person. The founder (owner) never leaves; the next two current members are moderators.
+  - A newcomer wave: 60 listeners of any taste join the Jazz community in the current week, so membership growth can be told apart from a change in listening.
+  - `syn-small-hours`: 8 Icelandic listeners, never 10 members (suppression). `syn-new-releases`: created in the current week (cold start).
+  - Follows: about 4 per listener (Poisson), weighted 4× toward the same country and by 1 + 3 × taste cosine; 35% returned (friends). 6 blocks between people with no follow either way. 30% of listeners share likes.
+- `replaceSyntheticDataset` deletes the generator's communities before its accounts (owners are protected by a foreign key) and writes communities, members, periods, follows, blocks and the share-likes setting in the same transaction.
+
+### Results (default dataset, seed 20261117)
+
+| | |
+| --- | --- |
+| Communities | 8 (6 genre, tiny, late); 625 membership periods, 543 current members, 23 rejoins |
+| Newcomer wave | Jazz Circle: 65 joins in the current week vs 5 the week before |
+| Follows | 4 778, of which 1 208 mutual pairs; 26.5% within one country vs ≈7% expected for random targets |
+| Listening data | Identical to `synthetic-v2` (same SHA-256 of users, tracks, events and likes); both evaluation reports regenerated with only the version name changed |
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 113 API tests (6 new: listening data pinned, determinism, consistent membership histories, planted patterns, follow graph, empty inputs) and 5 web tests passed. The empty-input test found a crash in the block step with no listeners, now fixed |
+| `npm run test:db -w apps/api` | 12/12 passed. The dataset round trip now also checks communities, periods, owners, follows and share-likes in the database (whose one-owner and one-open-period rules accepted every row), that real counts are untouched, and that synthetic communities are not listed |
+| `npm run db:synthetic` (run again over the stored dataset) | 908 users, 36 tracks, 52 126 events, 3 298 likes; 8 communities, 625 membership periods, 4 778 follows, 6 blocks |
+
