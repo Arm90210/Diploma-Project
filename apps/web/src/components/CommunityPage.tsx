@@ -36,7 +36,7 @@ export function CommunityPage({ slug, user, tracks, signIn, notify }: { slug: st
   }, [slug, user, version]);
 
   if (!user) return <div className="empty-state large"><div className="empty-icon"><Icon name="users" size={35} /></div><h1>Sign in to see this community.</h1><button className="primary" onClick={signIn}>Sign in<Icon name="arrow" size={17} /></button></div>;
-  if (error) return <div className="empty-state large"><h1>{error.status === 404 ? 'This community doesn’t exist.' : 'We couldn’t load this community.'}</h1><p>{error.status === 404 ? 'It may have been deleted, or the address is wrong.' : error.message}</p><a className="secondary" href="#communities">All communities</a></div>;
+  if (error) return <div className="empty-state large" role="alert"><h1>{error.status === 404 ? 'This community doesn’t exist.' : 'We couldn’t load this community.'}</h1><p>{error.status === 404 ? 'It may have been deleted, or the address is wrong.' : error.message}</p><div className="hero-row">{error.status !== 404 && <button className="primary" onClick={reload}>Try again</button>}<a className="secondary" href="#communities">All communities</a></div></div>;
   if (!community) return <p className="muted panel-pad">Loading…</p>;
 
   const role = community.myRole;
@@ -64,7 +64,7 @@ export function CommunityPage({ slug, user, tracks, signIn, notify }: { slug: st
     <a className="text-button back-link" href="#communities"><Icon name="back" size={16} />All communities</a>
     <div className="community-detail-hero" style={{ backgroundImage: 'linear-gradient(90deg,#17151b 20%,transparent),url(/art/cover-4.svg)' }}>
       <p className="eyebrow">{community.target ? `${community.target.kind === 'ARTIST' ? 'ARTIST' : 'GENRE'} · ${community.target.name.toUpperCase()}` : 'COMMUNITY'}</p>
-      <h2>{community.name}</h2>
+      <h1>{community.name}</h1>
       <p>{community.description || 'No description yet.'}</p>
       <div className="hero-row">
         {role === 'OWNER'

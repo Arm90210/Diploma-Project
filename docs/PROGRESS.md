@@ -786,3 +786,44 @@ Not covered: a client that keeps an upload open without sending holds its slot u
 | Proxy stand-in (a Node server serving `apps/web/dist` with the headers from DEPLOYMENT.md, proxying `/api` to an API started with `TRUST_PROXY=loopback`) | All headers present. Sign-ups were limited at the 6th attempt although each forged a different `X-Forwarded-For`. In the browser, a fixture account loaded Discover, Library, Communities, Upload and the Pulse map, and played a demo track. `blob:` images and audio loaded. No CSP violation was reported. Listening POSTs got 403 because the stand-in's address is not an allowed origin in development, which is the origin check working |
 
 Not covered: nginx itself, TLS and HSTS, and systemd (they need the real server; the configuration is marked untested); signed-in actions under the CSP (blocked by the origin allowlist in the stand-in; covered over HTTP by the journey test); performance with more data than the synthetic set or with concurrent visitors.
+
+## 2026-12-19 — Step 7.2: layouts and error, empty and loading states
+
+### How it was checked
+
+- **Fixtures:** two scratch accounts made through the API, both removed afterwards:
+  - a brand-new one with nothing in it;
+  - one with deliberately long content: a 62-character display name and long playlist, track and community titles, an unbroken 90-character word and a 140-character link in a post, a long review, an upload with a cover, a counted listen, follows, a comment and a reaction.
+- **Layout script, run in the page:** visited every screen at 1440, 1024, 768, 375 and 320 px. For each it reported sideways overflow, elements past the screen edge, controls without an accessible name, images without `alt`, a missing `h1`, and (below 768 px) tap targets under 24 px. Screenshots covered what a script cannot judge.
+- **Fault server:** served the web build with `/api` proxied to the dev API, switchable per path between API down (502), connection dropped, server error (500) and a 4-second delay. Failures were tested from the first page load and per page; each retry was checked to recover once the API was back.
+
+### Found and fixed
+
+| Problem | Fix |
+| --- | --- |
+| At 320 px the community page scrolled sideways by 33 px (the Posts/Members/Trends/Moderation tabs did not fit) | The tab row scrolls within itself |
+| Playlists in the sidebar (and the player's empty cover) showed as 150 px blank squares without titles: the playlist page's cover rule from step 3.3 reused the class name of the small covers | Separate `playlist-page-cover` class |
+| Text buttons (Edit, Delete, Block, "1 comment", Pulse country links, "Find your people", "Share your music") were 14–18 px tall on phones | On touch screens and narrow windows an invisible tap area makes them at least 24 px (WCAG 2.2 target size) without moving anything; checked with `elementFromPoint` 4 px outside each |
+| The community page had no `h1` | The community name is the page's `h1` |
+| An uploaded track's page said "TRACK · ORIGINAL DEMO", and "Fresh finds" was labelled demo audio when it listed uploads | One `sourceLabel` rule for the player and the track page (tested); the label says "demo and uploaded audio" when uploads are listed |
+| When the account service could not be reached, a signed-in person was shown the signed-out pages ("Sign in to join communities", a library "saved in this browser") | Unreachable is now told apart from signed out: pages that need an account say "We can't reach your account right now" with Try again, the header offers Reconnect, and a retry signs the person back in without a reload. Likes and playlist changes are refused with a message instead of going to the browser's guest store |
+| While the account check was still running (slow connection), the same signed-out pages flashed, and a like made then would have been saved to the browser | Those pages show "Checking your account…" and the header "Checking…" until it answers |
+| Server errors were shown as the API's raw text, e.g. "We couldn't load this community. Internal server error" | Every 5xx response shows one plain message ("Something went wrong on our side. Please try again in a moment."); 4xx messages written for people are unchanged |
+| The profile's people and sharing section stayed on "Loading…" forever if it failed | It says it didn't load, with Try again |
+| A community page, a person page, community suggestions and a track's listening numbers had no way to retry after an error | Try again on each (not for "doesn't exist") |
+| A track page said "We couldn't find that track. It may have been removed" when the catalog had failed to load | It says the catalog didn't load, with Try again |
+| The toast always showed a check mark, also on error messages | Neutral toast without an icon |
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 169 API tests and 15 web tests passed (1 new: source labels) |
+| `npm run test:db -w apps/api` | 22/22 passed (unchanged; the step changed only the web app) |
+| Layout script after the fixes | Every page clean at 320 px as a guest and as the long-content account; clean at 375, 768, 1024 and 1440 px apart from tap targets the touch rule covers, and inputs whose surrounding label is the tap target |
+| Empty states (new account) | Library, uploads, listening statistics, a person page, the feed ("Your feed is quiet" with a way to Explore), recommendations (popular-while-we-learn, labelled), community suggestions and Our-platform Pulse (privacy threshold explained) each say what is missing and what to do |
+| Errors | 13 endpoints failed one at a time, as a 500 and as a dropped connection, plus the API down from the first load: every page shows what failed and offers a retry, and every retry recovered once the API was back. A failed like reverts and says why |
+| Loading | With every API call delayed 4 s, each page shows a loading message (checking the account, opening the library, reading the pulse, loading the community or profile), never an empty or signed-out state, and then its content |
+
+Not covered: real phones and tablets (emulated viewports only; the touch rule follows `pointer: coarse`); screen readers beyond the roles and names the script checks; keyboard focus order; a person whose session expires while the page is open (the next request returns 401 and shows the API's message).

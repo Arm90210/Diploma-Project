@@ -24,7 +24,7 @@ export function PersonPage({ username, user, signIn, notify }: { username: strin
 
   if (!user) return <div className="empty-state large"><div className="empty-icon"><Icon name="user" size={35} /></div><h1>Sign in to see profiles.</h1><button className="primary" onClick={signIn}>Sign in<Icon name="arrow" size={17} /></button></div>;
   // A person who blocked you looks the same as one who doesn't exist (the API returns 404 for both).
-  if (error) return <div className="empty-state large"><h1>{error.status === 404 || error.status === 400 ? 'This profile isn’t available.' : 'We couldn’t load this profile.'}</h1><p>{error.status === 404 || error.status === 400 ? 'The account may not exist.' : error.message}</p><a className="secondary" href="#communities">Back to communities</a></div>;
+  if (error) return <div className="empty-state large" role="alert"><h1>{error.status === 404 || error.status === 400 ? 'This profile isn’t available.' : 'We couldn’t load this profile.'}</h1><p>{error.status === 404 || error.status === 400 ? 'The account may not exist.' : error.message}</p><div className="hero-row">{error.status !== 404 && error.status !== 400 && <button className="primary" onClick={() => setVersion(value => value + 1)}>Try again</button>}<a className="secondary" href="#communities">Back to communities</a></div></div>;
   if (!profile) return <p className="muted panel-pad">Loading…</p>;
   const r = profile.relationship;
   async function act(method: 'PUT' | 'DELETE', kind: 'follows' | 'blocks', done: string, confirmText?: string) {
@@ -53,11 +53,13 @@ export function PersonPage({ username, user, signIn, notify }: { username: strin
 export function ProfileSocial({ notify }: { notify: (message: string) => void }) {
   const [overview, setOverview] = useState<SocialOverview | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [failed, setFailed] = useState('');
   const load = useCallback(() => {
+    setFailed('');
     Promise.all([api<{ social: SocialOverview }>('/social/me'), api<{ settings: Settings }>('/social/settings')])
       .then(([o, s]) => { setOverview(o.social); setSettings(s.settings); })
-      .catch(e => notify(message(e)));
-  }, [notify]);
+      .catch(e => setFailed(message(e)));
+  }, []);
   useEffect(load, [load]);
   async function toggle(key: keyof Settings, value: boolean) {
     const before = settings;
@@ -70,6 +72,7 @@ export function ProfileSocial({ notify }: { notify: (message: string) => void })
   const list = (people: Person[], empty: string) => people.length
     ? <ul className="people-chips">{people.map(person => <li key={person.username}><a href={personHref(person.username)}>{person.displayName}<small>@{person.username}</small></a></li>)}</ul>
     : <p className="muted small">{empty}</p>;
+  const retryNotice = <div role="alert"><p className="muted small">Your people and sharing settings didn’t load. {failed}</p><button className="text-button" onClick={load}>Try again <Icon name="arrow" size={15} /></button></div>;
   return <div className="profile-grid">
     <section className="panel"><p className="eyebrow">YOUR PEOPLE</p><h2>Friends are mutual follows.</h2>
       {overview ? <>
@@ -77,7 +80,7 @@ export function ProfileSocial({ notify }: { notify: (message: string) => void })
         <h3>Following · {overview.following.length}</h3>{list(overview.following, 'Find people in communities and follow them.')}
         <h3>Followers · {overview.followers.length}</h3>{list(overview.followers, 'Nobody yet.')}
         {overview.blocked.length > 0 && <><h3>Blocked · {overview.blocked.length}</h3>{list(overview.blocked, '')}</>}
-      </> : <p className="muted small">Loading…</p>}
+      </> : failed ? retryNotice : <p className="muted small" role="status">Loading…</p>}
     </section>
     <section className="panel"><p className="eyebrow">SHARING</p><h2>You decide what others see.</h2>
       <label className="switch-row"><input type="checkbox" role="switch" checked={!!settings?.shareLikes} disabled={!settings} onChange={event => toggle('shareLikes', event.target.checked)} /><span><strong>Share my likes</strong><small>Tracks you like appear in your followers’ feeds and on your profile. Off by default.</small></span></label>

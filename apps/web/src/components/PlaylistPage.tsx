@@ -46,7 +46,7 @@ export function PlaylistPage({ id, user, renderTracks, play, notify }: {
   const count = playlist.tracks.length;
   return <>
     <div className="playlist-hero">
-      <div className="playlist-cover"><Icon name="note" size={46} /></div>
+      <div className="playlist-page-cover"><Icon name="note" size={46} /></div>
       <div>
         <p className="eyebrow">{playlist.isPublic ? 'PUBLIC PLAYLIST' : 'PRIVATE PLAYLIST · ONLY YOU CAN SEE IT'}</p>
         <h1>{playlist.title}</h1>

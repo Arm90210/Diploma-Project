@@ -118,14 +118,15 @@ function Explore({ notify }: { notify: (message: string) => void }) {
 // friends, with labelled fallbacks. The percentage ranks communities; it is not a probability.
 function Suggested({ attempt, join }: { attempt: number; join: (community: Community) => void }) {
   const [state, setState] = useState<Load<Suggestions | null>>({ status: 'loading', data: null, message: '' });
+  const [retries, setRetries] = useState(0);
   useEffect(() => {
     let cancelled = false;
     api<Suggestions>('/discovery/communities?limit=6')
       .then(result => { if (!cancelled) setState({ status: 'ready', data: result, message: '' }); })
       .catch(error => { if (!cancelled) setState({ status: 'error', data: null, message: message(error) }); });
     return () => { cancelled = true; };
-  }, [attempt]);
-  if (state.status === 'error') return <section className="panel suggestions"><p className="muted small" role="alert">Suggestions are unavailable: {state.message}</p></section>;
+  }, [attempt, retries]);
+  if (state.status === 'error') return <section className="panel suggestions"><div role="alert"><p className="muted small">Suggestions didn’t load. {state.message}</p><button className="text-button" onClick={() => setRetries(value => value + 1)}>Try again <Icon name="arrow" size={15} /></button></div></section>;
   if (state.status === 'loading' || !state.data?.suggestions.length) return null;
   const { suggestions, discoverable, rules } = state.data;
   return <section className="suggestions" aria-labelledby="suggested-heading">

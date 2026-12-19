@@ -1,7 +1,7 @@
 // Runs with Node's built-in test runner and TypeScript type stripping (Node 24); no extra packages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromApiTrack, migrateLegacyLibrary, FALLBACK_COVER, type Library } from '../src/lib/catalog.ts';
+import { fromApiTrack, migrateLegacyLibrary, sourceLabel, isUploaded, FALLBACK_COVER, type Library } from '../src/lib/catalog.ts';
 
 const catalog = [{ id: 'uuid-0', slug: 'study-0' }, { id: 'uuid-1', slug: 'study-1' }];
 test('legacy preview IDs become database IDs without losing anything', () => {
@@ -32,4 +32,11 @@ test('import payload stays within the server bounds', () => {
   assert.equal(payload.playlists.length, 100);
   assert.ok(payload.playlists.every(list => list.trackIds.length <= 500));
   assert.equal(payload.liked.length + payload.playlists.reduce((sum, list) => sum + list.trackIds.length, 0), 2000);
+});
+
+test('labels say where a track comes from: a member upload, a demo study or a local file', () => {
+  assert.equal(sourceLabel({ src: '/api/media/audio/3f1c2b9e-0000-4000-8000-000000000000' }), 'UPLOADED');
+  assert.equal(sourceLabel({ src: '/audio/study-1.wav' }), 'ORIGINAL DEMO');
+  assert.equal(sourceLabel({ src: 'blob:http://localhost/abc', local: true }), 'LOCAL FILE');
+  assert.equal(isUploaded({ src: '/audio/api/media/x.wav' }), false, 'only the media route counts, not a path that merely contains it');
 });

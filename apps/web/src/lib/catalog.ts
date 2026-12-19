@@ -4,6 +4,9 @@
 export type Track = { id: string; slug: string; title: string; artist: string; genre: string; genres: string[]; cover: string; src: string; duration: number; local?: boolean };
 export type ApiTrack = { id: string; slug: string; title: string; artist: { id: string; name: string }; genres: string[]; durationMs: number; audioUrl: string | null; coverUrl: string | null };
 export const FALLBACK_COVER = '/art/cover-7.svg';
+// Where a track's audio comes from: a file on this device, a member's upload, or the bundled demo studies.
+export const isUploaded = (track: Pick<Track, 'src'>) => track.src.startsWith('/api/media/');
+export const sourceLabel = (track: Pick<Track, 'src' | 'local'>) => track.local ? 'LOCAL FILE' : isUploaded(track) ? 'UPLOADED' : 'ORIGINAL DEMO';
 export function fromApiTrack(track: ApiTrack): Track {
   return { id: track.id, slug: track.slug, title: track.title, artist: track.artist.name, genre: track.genres[0] ?? 'Unsorted', genres: track.genres, cover: track.coverUrl ?? FALLBACK_COVER, src: track.audioUrl ?? '', duration: track.durationMs / 1000 };
 }

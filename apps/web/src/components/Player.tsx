@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatTime } from '../lib/catalog';
+import { formatTime, sourceLabel } from '../lib/catalog';
 import type { PlayerState } from '../lib/usePlayer';
 import { Icon } from './Icon';
 
@@ -12,7 +12,7 @@ export function Player({ p, liked, like, showQueue, queueOpen }: { p:PlayerState
   const length = p.duration || p.current?.duration || 0;
   const shown = scrub ?? p.position;
   const release = () => { if (scrub !== null) { p.seek(scrub); setScrub(null); } };
-  const label = !p.current ? '' : p.current.local ? 'LOCAL FILE' : p.current.src.startsWith('/api/media/') ? 'UPLOADED' : 'ORIGINAL DEMO';
+  const label = p.current ? sourceLabel(p.current) : '';
   return <footer className="player">
     <audio ref={p.audio} loop={p.repeat==='one'} preload="metadata" onPlay={()=>p.setPlaying(true)} onPause={()=>p.setPlaying(false)} onTimeUpdate={()=>p.setPosition(p.audio.current?.currentTime??0)} onLoadedMetadata={()=>p.setDuration(Number.isFinite(p.audio.current?.duration)?p.audio.current!.duration:p.current?.duration??0)} onEnded={p.ended} onError={p.failed}/>
     <div className="now-playing">{p.current?<img src={p.current.cover} alt=""/>:<span className="mini-cover playlist-cover" aria-hidden="true"><Icon name="note" size={18}/></span>}<div><strong>{p.current?.title??'Nothing playing yet'}</strong><span>{p.current?(p.current.local?'Local audio':p.current.artist):'Pick a track to start listening'}</span></div><button className={`icon-button ${liked?'selected':''}`} onClick={like} disabled={!p.current} aria-label={liked?'Unlike current track':'Like current track'} aria-pressed={liked}><Icon name="heart" size={18} filled={liked}/></button></div>
