@@ -857,3 +857,56 @@ Not covered: real phones and tablets (emulated viewports only; the touch rule fo
 | `npm run typecheck`, `npm test`, `npm run build`, `npm run test:db`, `npm run perf:check` (all from the root) | Exit 0; 169 API and 15 web unit tests, 22/22 database tests. The regenerated `PERFORMANCE.md` was discarded, since this step changed no code that it measures |
 
 Not verified: the backup and restore commands in SETUP.md (Docker needs sudo here and the machine has no PostgreSQL client tools; they follow DEPLOYMENT.md's method); a complete installation from a fresh clone on another machine, which is step 7.4; how the diagrams look on GitHub itself (they were rendered with Mermaid 11 in a browser, not on GitHub). `docs/DEMO.md` is still partly out of date (it describes communities as a local preview) and is rewritten in step 7.4.
+
+## 2026-12-20 — Step 7.4: a reproducible demonstration on a clean installation
+
+### How it was rehearsed
+
+- **Clean environment:** the repository was cloned fresh from GitHub into a scratch folder, at commit 1023b51. It was installed with Node 24.22.3 and npm 11.19.1 into a new, empty PostgreSQL database on the same server, following `docs/SETUP.md` step by step. The one deviation: the database name in `.env`, and no `docker compose up`, since the container was already running.
+- **Timings:** `npm ci` 6 s; generate, migrate and seed about 2 s together; `db:synthetic` 8 s; typecheck 4 s; unit tests 4 s; build 6 s; `test:db` 46 s.
+- **Results in the clean clone:** all 169 + 15 unit tests and 22/22 database tests passed, and `perf:check` ran. The three evaluations reproduced the committed reports byte for byte under Node 24, while the reports were generated under another Node version.
+- **Walkthrough:** the whole demonstration was then run in the clean installation's app as a newcomer would. The steps:
+  - play as a guest, register, sign in, see "For you" on an empty database;
+  - upload a track (the repository's test tone and cover) and find it in search;
+  - count listens and check them in the library and on the track page;
+  - like, create a playlist from "Add to playlist", make it public, write a public review;
+  - create a community, post with a linked track, react, open its Trends tab;
+  - in Music Pulse: the map, trending, Armenia with Similarity, Community Pulse, and "Our platform";
+  - on the profile: statistics, then sharing and withdrawing a country.
+
+  Every screen's numbers were compared with the evaluation reports: the breakouts lead with 78.3 / 76.5 / 71.4 and the spike is 7th.
+
+### Found and fixed
+
+| Problem | Fix |
+| --- | --- |
+| Dialogs with a form opened with focus on the close button, so typing a playlist name went nowhere and Enter *closed* the dialog. React's `autoFocus` runs before `showModal()`, which moves focus to the first focusable element. Affected: Create playlist, New community, Sign in / Create an account | `Modal` focuses a field marked `data-autofocus` after opening. The account dialog focuses its first empty field on opening and on switching mode, which is the password after registering, since the email is kept |
+| "New playlist" inside "Add *track* to playlist" created an empty playlist and dropped the track | The track is carried through, and the toast says "Created *name* and added *track*" |
+| Counts such as "1 tracks", "1 counted listens", "1 liked tracks" and "1 playlists" (sidebar, library, search, profile, Community Pulse picker) | A small `count` / `noun` helper (`apps/web/src/lib/text.ts`, unit-tested) used in all ten places |
+| A 12 KB upload showed as "0.0 MB" | `fileSize`: KB below a megabyte |
+| At about 830 px wide the track page's three statistic cards were squeezed to about 110 px each, with "< 10" broken over two lines. The stacking rule went by the viewport, but the column beside the cover is what is narrow | The cards wrap by their own minimum width (150 px). Checked at 1440 (3 across), 1024 (2 + 1), 830, 768 and 375 px (stacked), with no sideways overflow |
+
+### Found and documented
+
+- **Shared uploads folder:** at start and every hour the API deletes uploaded files that its *current* database does not refer to. A second database (a demo or a staging copy) with the same `STORAGE_DIR` would therefore delete the first one's uploads. The rehearsal was safe, because the clone had its own folder. SETUP.md, DEPLOYMENT.md and DEMO.md now say so, and DEMO's "clean database" recipe sets its own folder.
+- **SETUP.md troubleshooting, three new rows:**
+  - a page opened before the API is ready says "Account server unavailable" (press Reconnect);
+  - a `PORT` variable already set in the shell overrides `.env`; the preview tool sets one, so the API started on 5173 until `PORT=3001` was given;
+  - newer npm skips install scripts for `@prisma/engines`, `prisma` and `esbuild`, which is harmless, as the clean install showed.
+- **DEMO.md rewritten as the defense script:** preparation, nine timed parts (about 15 minutes) with what to click and what to say, linked to MATHEMATICS sections and diagrams; likely questions; and how to rehearse again on a separate database. It replaces the old walkthrough, which still described communities as a local preview.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Exit 0 |
+| `npm test` | 169 API and 17 web tests passed (2 new: counted nouns, file sizes) |
+| `npm run test:db` (main database) | 22/22 |
+| Fixes in the browser | Each was seen working in the clean installation, whose web code was identical to this branch; focus was re-checked on the main dev server |
+
+Clean-up: the scratch database was dropped, the clone and its uploads deleted, the temporary launch entry removed, and the usual dev preview restarted.
+
+Not verified:
+- the `docker compose exec db createdb` / `dropdb` commands in DEMO.md (Docker needs sudo here; the same thing was done with SQL);
+- the demonstration on another physical machine, or with a projector and its resolution;
+- real phones.

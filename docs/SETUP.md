@@ -56,7 +56,7 @@ The defaults work as they are for local development. The settings:
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql://music:music_local_only@localhost:5432/music_diploma?schema=public` | Must match `compose.yaml`. The password is for local use only |
 | `PORT` | `3001` | API port. If you change it, change the proxy target in `apps/web/vite.config.ts` too |
-| `STORAGE_DIR` | `apps/api/storage` | Where uploaded audio and covers are kept, outside the web root. Created on start |
+| `STORAGE_DIR` | `apps/api/storage` | Where uploaded audio and covers are kept, outside the web root. Created on start. **One folder per database:** on start and every hour the API deletes uploaded files its database does not refer to, so two databases sharing a folder delete each other's uploads |
 | `TRUST_PROXY` | unset | Only behind a reverse proxy; see [DEPLOYMENT.md](DEPLOYMENT.md) |
 | `APP_ORIGINS` | unset | Production only: the exact HTTPS address of the site. In development the API accepts `http://localhost:5173` and `http://127.0.0.1:5173` |
 
@@ -143,6 +143,9 @@ Production deployment (reverse proxy, TLS, `TRUST_PROXY`, security headers, back
 | `Cannot find module '.prisma/client'`, or type errors about Prisma models | The client is out of date: `npm run db:generate` |
 | `The table … does not exist` | Migrations have not run: `npm run db:migrate` |
 | `Port 5173 is already in use` | An earlier `npm run dev` is still running. Stop it (Ctrl+C in its terminal) |
+| The page says "Account server unavailable" right after `npm run dev` | The page loaded before the API finished starting. Wait for `API: http://localhost:3001` in the terminal, then press **Reconnect** |
+| The terminal shows `API: http://localhost:5173` (or another port) and every page fails | A `PORT` variable is set in your shell, and `.env` never overrides one that is already set. Run `PORT=3001 npm run dev`, or `unset PORT` |
+| `npm ci` warns that packages "have install scripts not yet covered by allowScripts" (`@prisma/engines`, `prisma`, `esbuild`) | Newer npm versions skip install scripts until approved. MusicSphere does not need them: on 2026-12-20 a fresh clone installed this way passed every check. Nothing to do |
 | The app shows "The catalog didn't load" with Try again | The API is not running or cannot reach the database. Open <http://127.0.0.1:3001/api/ready> to see which |
 | Music Pulse shows "not enough listeners" | Expected with few real users: groups under 10 listeners are hidden. Use the *Synthetic demonstration* view (needs `npm run db:synthetic`) |
 | A like or upload fails with "Request origin is not allowed" | The page was opened from an address the API does not accept, such as another port. Use <http://127.0.0.1:5173> or <http://localhost:5173> |

@@ -163,7 +163,7 @@ function CreateCommunity({ close, notify }: { close: () => void; notify: (messag
   return <Modal title="New community" close={close}>
     <p className="eyebrow">START SOMETHING</p><h2>A home for your kind of music.</h2>
     <form className="form-stack" onSubmit={submit}>
-      <label>Name<input value={name} onChange={event => { setName(event.target.value); if (!slugEdited) setSlug(slugify(event.target.value)); }} required maxLength={80} placeholder="Jazz in Yerevan" /></label>
+      <label>Name<input value={name} onChange={event => { setName(event.target.value); if (!slugEdited) setSlug(slugify(event.target.value)); }} required maxLength={80} placeholder="Jazz in Yerevan" data-autofocus /></label>
       <label>Address<input value={slug} onChange={event => { setSlug(event.target.value.toLowerCase()); setSlugEdited(true); }} required minLength={3} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" /><small>3–60 lower-case letters, numbers and single hyphens. It can’t be changed later.</small></label>
       <label>Description (optional)<textarea name="description" maxLength={500} rows={3} placeholder="What brings people here?" /></label>
       {error && <p className="error-message" role="alert">{error}</p>}

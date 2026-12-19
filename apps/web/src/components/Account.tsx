@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type User } from '../lib/api';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -9,6 +9,14 @@ export function Account({ mode: initialMode, close, signedIn }: { mode: 'login'|
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // On opening and on switching between sign-in and registration, start in the first empty field
+  // (the password, when the email is already filled in after registering). Runs after the
+  // dialog's own showModal(), which would otherwise leave focus on the close button.
+  useEffect(() => {
+    const fields = [...(form.current?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+    (fields.find(field => !field.value) ?? fields[0])?.focus();
+  }, [mode]);
   const [visible, setVisible] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const values = new FormData(event.currentTarget); setError(''); setBusy(true);
@@ -25,7 +33,7 @@ export function Account({ mode: initialMode, close, signedIn }: { mode: 'login'|
     <div className="auth-symbol"><Icon name="headphones" size={30}/></div><p className="eyebrow">YOUR MUSIC. YOUR PEOPLE.</p>
     <h2>{mode === 'login' ? 'Welcome to your sphere.' : 'Find where you belong.'}</h2>
     <p className="muted">{mode === 'login' ? 'Sign in and pick up where you left off.' : 'Start with an account. A whole world of music awaits.'}</p>
-    <form onSubmit={submit} className="form-stack">
+    <form ref={form} onSubmit={submit} className="form-stack">
       {notice && <p className="notice" role="status">{notice}</p>}
       {mode === 'register' && <><label>Display name<input name="displayName" autoComplete="name" required maxLength={100} placeholder="What should we call you?" /></label><label>Username<input name="username" autoComplete="username" required pattern="[A-Za-z0-9_]{3,40}" minLength={3} maxLength={40} placeholder="Your unique username"/><small>3–40 letters, numbers, or underscores.</small></label></>}
       <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>

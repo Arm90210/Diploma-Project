@@ -3,13 +3,13 @@ import { api, ApiError, type User } from '../lib/api';
 import { formatTime, fromApiTrack, type ApiTrack } from '../lib/catalog';
 import { trackHref } from '../lib/social';
 import { Icon } from './Icon';
+import { fileSize } from '../lib/text';
 
 // Step 2b.1: publish your own tracks. The server decides what a file really is (from its bytes),
 // so the checks here only save a wasted upload; every message the server sends is shown as is.
 type Uploaded = { track: ApiTrack; audio: { format: string; bytes: number }; cover: { format: string } | null; rightsStatement: string; declaredAt: string };
 const DECLARATION = { version: '1', text: 'I made this recording, or I hold all the rights needed to share it publicly on MusicSphere, and I have the right to use the cover image.' };
 const AUDIO_MAX = 60 * 1024 * 1024, COVER_MAX = 5 * 1024 * 1024;
-const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /** POST with upload progress (fetch cannot report it). Resolves with the parsed body or rejects with ApiError. */
 function send(form: FormData, progress: (share: number) => void): Promise<{ upload: Uploaded }> {
@@ -113,7 +113,7 @@ export function UploadTracks({ user, signIn, notify, catalogChanged }: { user: U
         <div className="upload-files">
           <label className="file-drop"><span className="empty-icon"><Icon name="upload" size={30} /></span>
             <strong>{audio ? audio.name : 'Choose your track'}</strong>
-            <span>{audio ? megabytes(audio.size) : 'WAV, MP3 or FLAC · 5 seconds to 20 minutes · up to 60 MB'}</span>
+            <span>{audio ? fileSize(audio.size) : 'WAV, MP3 or FLAC · 5 seconds to 20 minutes · up to 60 MB'}</span>
             <input type="file" accept=".wav,.mp3,.flac,audio/wav,audio/x-wav,audio/mpeg,audio/flac" aria-label="Choose an audio file" disabled={busy} onChange={event => chooseAudio(event.target.files?.[0] ?? null)} />
           </label>
           <label className="file-drop cover-drop">{preview ? <img src={preview} alt="Cover preview" /> : <span className="empty-icon"><Icon name="note" size={26} /></span>}
@@ -142,7 +142,7 @@ export function UploadTracks({ user, signIn, notify, catalogChanged }: { user: U
         : uploads && !uploads.length ? <p className="muted small">Nothing yet. Your first upload will appear here.</p>
         : uploads && <ul className="upload-list">{uploads.map(item => { const track = fromApiTrack(item.track); return <li key={track.id}>
           <img src={track.cover} alt="" />
-          <div><a href={trackHref(track.slug)}><strong>{track.title}</strong></a><span>{track.artist} · {track.genres.join(', ')} · {formatTime(track.duration)}</span><small>{item.audio.format.toUpperCase()} · {megabytes(item.audio.bytes)} · declared {new Date(item.declaredAt).toLocaleDateString()}</small></div>
+          <div><a href={trackHref(track.slug)}><strong>{track.title}</strong></a><span>{track.artist} · {track.genres.join(', ')} · {formatTime(track.duration)}</span><small>{item.audio.format.toUpperCase()} · {fileSize(item.audio.bytes)} · declared {new Date(item.declaredAt).toLocaleDateString()}</small></div>
           <button className="text-button" onClick={() => void remove(item)}>Delete<Icon name="close" size={13} /></button>
         </li>; })}</ul>}
     </section>

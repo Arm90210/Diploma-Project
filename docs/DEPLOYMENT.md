@@ -29,7 +29,7 @@ Run one API process. The rate limits, the upload slots (4 at a time, 1 per perso
    | `NODE_ENV` | `production`: session cookies get `Secure`, and `APP_ORIGINS` is required |
    | `APP_ORIGINS` | The exact public origin, e.g. `https://music.example.com`. The API refuses to start unless every entry is an exact `https://` origin |
    | `TRUST_PROXY` | `loopback` when nginx runs on the same machine. Without it every visitor shares nginx's address, so 5 failed sign-ups from anyone block sign-up for everyone for 15 minutes |
-   | `STORAGE_DIR` | e.g. `/var/lib/musicsphere/storage`, owned by the service user, mode `700`, **not** inside any folder nginx serves |
+   | `STORAGE_DIR` | e.g. `/var/lib/musicsphere/storage`, owned by the service user, mode `700`, **not** inside any folder nginx serves. Never shared with another database (a staging copy, say): the API deletes uploaded files its own database does not refer to |
    | `PORT` | `3001` unless taken (the API always binds `127.0.0.1`) |
 
 4. `npm ci`, then `npm run build`, then `npm run db:migrate -w apps/api` (applies migrations; never `migrate dev` on a server).

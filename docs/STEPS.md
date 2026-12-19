@@ -93,6 +93,6 @@ Done when: users can discover relevant communities and inspect explainable aggre
 - [x] 7.1 Run full user journeys, query-performance checks and deployment security review.
 - [x] 7.2 Verify desktop/mobile layouts and error/empty/loading states.
 - [x] 7.3 Finish setup guide, architecture diagrams and mathematical results/limitations. (2026-12-20: new `docs/SETUP.md` and `docs/DIAGRAMS.md`; `docs/MATHEMATICS.md` rewritten with worked examples, results and limitations.)
-- [ ] 7.4 Rehearse a reproducible demonstration on a clean environment.
+- [x] 7.4 Rehearse a reproducible demonstration on a clean environment. (2026-12-20: fresh clone from GitHub into an empty database with Node 24; full walkthrough rehearsed; `docs/DEMO.md` rewritten as the defense script.)
 
 Done when: the application can be installed, demonstrated and explained from the documentation.

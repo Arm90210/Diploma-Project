@@ -29,7 +29,8 @@
 .track-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
 .track-detail-actions .primary{font-size:12px;padding:12px 19px;gap:9px}
 .track-detail-actions .secondary.selected{color:var(--lime);border-color:var(--lime)}
-.track-stats{margin-bottom:6px}
+/* The column beside the cover can be narrow (sidebar + cover at mid widths): cards wrap by their own width, not the viewport's. */
+.track-stats{margin-bottom:6px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .track-stats .stat-card>strong{font-size:28px}
 @media(max-width:760px){.track-detail{grid-template-columns:1fr}.track-detail>img{max-width:220px}.track-stats{grid-template-columns:1fr}}
 

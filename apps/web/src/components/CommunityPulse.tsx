@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { GENRE_COLOR, percent, span } from '../lib/pulseFormat';
 import { Icon } from './Icon';
+import { count } from '../lib/text';
 
 // Community Pulse (step 6b.3): this week vs last week among a community's members, from
 // listens made while they were members. Listener growth and membership growth are shown apart,
@@ -93,7 +94,7 @@ export function SyntheticCommunityPulse() {
   if (!communities.length) return null;
   return <section className="panel pulse-section community-pulse-section" aria-labelledby="community-pulse-heading">
     <div className="section-title"><div><h2 id="community-pulse-heading">Community Pulse</h2><p>The same analysis within one community’s members, using their membership history</p></div>
-      <label className="check-label"><span className="sr-only">Community</span><select className="track-select" value={slug} onChange={event => setSlug(event.target.value)}>{communities.map(item => <option key={item.slug} value={item.slug}>{item.name} · {item.memberCount} members</option>)}</select></label></div>
+      <label className="check-label"><span className="sr-only">Community</span><select className="track-select" value={slug} onChange={event => setSlug(event.target.value)}>{communities.map(item => <option key={item.slug} value={item.slug}>{item.name} · {count(item.memberCount,'member')}</option>)}</select></label></div>
     {slug && <CommunityPulseView origin="SYNTHETIC" slug={slug} />}
   </section>;
 }
