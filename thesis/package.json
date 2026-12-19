@@ -1,0 +1,11 @@
+{
+  "name": "musicsphere-thesis",
+  "private": true,
+  "description": "Builds the bachelor's thesis (Word) from the sources in content/.",
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "docx": "9.18.0"
+  }
+}
