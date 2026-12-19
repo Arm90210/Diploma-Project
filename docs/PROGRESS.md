@@ -732,3 +732,26 @@ Not covered: uploads are published at once, with no review queue or takedown pro
 Found and fixed during the check: on phones Shuffle and Repeat could not be reached at all (the player bar hides them), so the drawer now carries them; "Nothing after this track" no longer shows when nothing is playing.
 
 Not covered: the queue is not kept across reloads; the media keys were checked through the page's Media Session state, not with physical keys or a phone lock screen.
+
+## 2026-12-19 — Step 2b.5: upload and playback tests (Phase 2b complete)
+
+### Implemented
+
+- `test/media-playback.integration.mjs` (live API on a real port, temporary storage folder, fixtures removed afterwards):
+  - **Permitted audio:** the ffmpeg-made MP3 and FLAC fixtures upload through the API with a JPEG cover carrying a GPS EXIF block and a WebP cover. Stored lengths are 6084 ms and 6000 ms; the audio is served byte for byte as `audio/mpeg` and `audio/flac` with its SHA-256 as ETag; the served JPEG no longer contains the location and is still a complete JPEG.
+  - **Seeking:** the ranges a player asks for (a 2-byte probe, a jump to the middle, the last 128 bytes, the last byte, an end past the file), 416 past the end, the whole file put back together from 4 KB ranges requested in reverse, 304 on revalidation, If-Range with the current and an older ETag, and HEAD. The bundled demo studies and a SYNTHETIC row with a real file behind it are not served.
+  - **Failed uploads**, sent piece by piece over a raw connection without a Content-Length: a connection dropped during the audio; one dropped during the cover; a 6 MB cover sent slowly (413 while it still arrives); 61 MB of audio (413); a second upload while the first is still arriving (429, then the slot frees); and a cover write that fails after the audio is in place. After each: no temporary file, no stored file, no track, and the person can upload again. A complete upload over the same kind of connection still works afterwards.
+- Fix found by these tests: when the connection dropped during the cover, the upload never finished. Once the request stopped feeding the form parser, the unfinished cover part never ended, so the request hung, kept its temporary file and held the person's upload slot until the server restarted. Every unfinished file part is now destroyed when an upload fails.
+- Fixed a flaky unit test: the storage sweep check could miss files written in the same millisecond, because file times have sub-millisecond precision; it now passes an explicit later "now".
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 168 API and 14 web tests passed; the upload unit tests passed 8 runs out of 8 after the sweep fix |
+| `npm run test:db -w apps/api` | 21/21 passed (2 new). Before the fix, the new failure test timed out at "dropped during the cover: temporary file removed" |
+
+Phase 2b's "done when" (upload a real permitted track, find it and play/seek it in the browser) was shown in the browser checks of steps 2b.1 and 2b.4.
+
+Not covered: a client that keeps an upload open without sending holds its slot until Node's default request timeout (5 minutes) closes it, and that path is not tested; several API processes sharing one storage folder.

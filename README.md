@@ -81,7 +81,7 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run typecheck` | Check both TypeScript apps |
 | `npm test` | Unit and HTTP tests (no database needed), including a security matrix that checks sign-in, Origin (CSRF) and JSON-only bodies on all 78 API routes; audio and image checks against real encoder output |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder: MP3, FLAC and WAV uploads, player-style seeking, dropped and oversized uploads over a real connection), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |

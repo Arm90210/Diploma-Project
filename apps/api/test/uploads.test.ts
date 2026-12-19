@@ -218,7 +218,9 @@ test('storage sweep removes old temporary and unreferenced files only', async ()
     writeFileSync(join(root, keep), 'a'); writeFileSync(join(root, orphan), 'b'); writeFileSync(storage.tempPath(), 'c');
     writeFileSync(join(root, 'uploads/audio/notes.txt'), 'not a storage key');
     assert.equal(await storage.sweep(async () => new Set([keep]), 60 * 60 * 1000), 0, 'new files are left alone');
-    assert.equal(await storage.sweep(async keys => new Set(keys.filter(key => key === keep)), 0), 2);
+    // An explicit later "now": a file's mtime has sub-millisecond precision and can be a fraction of a
+    // millisecond ahead of Date.now() right after writing, which made this check flaky.
+    assert.equal(await storage.sweep(async keys => new Set(keys.filter(key => key === keep)), 0, Date.now() + 1000), 2);
     assert.deepEqual([readdirSync(join(root, 'uploads/audio')).sort(), readdirSync(join(root, 'uploads/covers')), readdirSync(join(root, 'tmp'))], [[keep.split('/')[2]!, 'notes.txt'].sort(), [], []]);
     assert.throws(() => storage.path('uploads/audio/../../secret.wav'), /Invalid storage key/);
   } finally { done(); }

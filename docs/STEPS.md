@@ -28,7 +28,7 @@ Done when: register, log in, reload while signed in, edit your own profile and l
 - [x] 2b.2 Build bounded catalog/search endpoints and track pages. (2026-11-17.)
 - [x] 2b.3 Serve audio with byte-range support and access checks. (2026-12-19.)
 - [x] 2b.4 Build play/pause, seek, skip and queue controls. (2026-12-19.)
-- [ ] 2b.5 Test with authorized audio, invalid uploads, seek requests and failed-upload cleanup.
+- [x] 2b.5 Test with authorized audio, invalid uploads, seek requests and failed-upload cleanup. (2026-12-19. Phase 2b is complete.)
 
 Done when: upload a real permitted track, find it and play/seek it in the browser.
 

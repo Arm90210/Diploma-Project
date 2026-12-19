@@ -1,4 +1,5 @@
 import { createWriteStream, type WriteStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import Busboy from 'busboy';
 import { Router, type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
@@ -34,11 +35,15 @@ function receive(req: Request, tempPath: string): Promise<Received> {
     const fields: Record<string, string[]> = {};
     const pending: Promise<unknown>[] = [];
     let audioTemp: string | null = null, cover: Buffer | null = null, out: WriteStream | null = null;
+    // Every file part still being read. On failure each is destroyed: once the request stops
+    // feeding the parser, an unfinished part would otherwise never end, and this upload (with
+    // its temporary file and the person's upload slot) would wait forever (found in step 2b.5).
+    const parts = new Set<Readable>();
     let failure: ReceiveError | null = null, done = false, seen = 0;
     const finish = async () => {
       if (done) return;
       done = true;
-      if (failure) { req.unpipe(parser); out?.destroy(); req.resume(); }
+      if (failure) { req.unpipe(parser); for (const stream of parts) stream.destroy(); out?.destroy(); req.resume(); }
       await Promise.allSettled(pending);
       if (failure) reject(failure); else resolve({ fields, audioTemp, cover });
     };
@@ -52,6 +57,8 @@ function receive(req: Request, tempPath: string): Promise<Received> {
     });
     parser.on('file', (name, stream) => {
       if (failure) { stream.resume(); return; }
+      parts.add(stream);
+      stream.on('close', () => parts.delete(stream));
       if (name === 'audio' && !audioTemp) {
         audioTemp = tempPath;
         out = createWriteStream(tempPath, { flags: 'wx' });
