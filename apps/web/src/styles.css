@@ -240,3 +240,30 @@
 .upload-list small { font-size: 11px; color: #9187a0; }
 .local-heading { margin-top: 40px; }
 @media (max-width: 700px) { .upload-files { grid-template-columns: 1fr; } .upload-list li { flex-wrap: wrap; } }
+
+/* Player and queue controls (step 2b.4) */
+.repeat-button { position: relative; }
+.repeat-one { position: absolute; top: 3px; right: 2px; font-size: 8px; font-weight: 700; line-height: 1; color: var(--lime); }
+.player .icon-button:disabled, .player .play-main:disabled { opacity: .35; }
+.player .icon-button:disabled:hover { background: none; color: #a4a1aa; }
+.queue-heading { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #9a8aa7; margin: 22px 0 4px; }
+.queue-heading-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.queue-heading-row .text-button { font-size: 11px; }
+.queue-heading-row .text-button:hover { color: white; }
+.queue-list { list-style: none; margin: 0; padding: 0; }
+.queue-track > button:first-child, .queue-now { display: flex; align-items: center; gap: 12px; text-align: left; flex: 1; min-width: 0; }
+.queue-track span > span { min-width: 0; }
+.queue-track strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-controls { display: flex; flex-shrink: 0; }
+.queue-controls .icon-button { width: 26px; }
+.queue-earlier, .queue-shortcuts { margin-top: 22px; }
+.queue-earlier summary, .queue-shortcuts summary { cursor: pointer; font-size: 11px; color: #a99bb6; }
+.queue-earlier .queue-track { opacity: .7; }
+.queue-shortcuts dl { margin: 10px 0 0; display: grid; gap: 6px; }
+.queue-shortcuts dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
+.queue-shortcuts dt { color: #e6e0ea; white-space: nowrap; }
+.queue-shortcuts dd { margin: 0; color: #9a8aa7; text-align: right; }
+.queue-modes { display: none; gap: 8px; margin-top: 14px; }
+.queue-modes .secondary.selected { color: var(--lime); border-color: #6f8250; background: #262820; }
+.queue-modes .secondary { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 7px 11px; }
+@media (max-width: 700px) { .queue-modes { display: flex; } .queue-shortcuts { display: none; } }

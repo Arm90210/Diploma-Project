@@ -136,6 +136,21 @@ Storage and cleanup:
 
 Limits and abuse: one upload at a time per person and four at a time overall (429), ten uploads per person per 24 hours (checked before the body is read), and the same Origin check and SameSite session cookie as every other change. The rights statement stored with the track names the declaration version, the time it was accepted and the uploader's note; it stays server-side (shown only in your uploads).
 
+## Player and queue (implemented 2026-12-19, step 2b.4)
+
+The player is one `<audio>` element in the web app (`usePlayer`), driven by a queue kept as plain data (`lib/queue.ts`, unit-tested without a browser):
+
+- **Entries, not track IDs.** Each queued item has its own key, so the same track can be queued twice and Next, Previous and Remove act on the right copy.
+- **Shuffle you can see.** Turning shuffle on reorders only what is up next; the drawer shows that order and Previous walks back along it. Turning it off restores the earlier order, with tracks added meanwhile at the end.
+- **Previous** restarts the track after 3 seconds of playback, otherwise goes to the previous entry. **Next** is disabled at the end of the queue unless repeat covers the whole queue. Repeat cycles off → whole queue → this track.
+- **Queue drawer:** now playing, up next (play, move up/down, remove, clear) and earlier entries. On phones, where the player bar has no room for them, the drawer also holds the Shuffle and Repeat buttons.
+- **Seeking** while dragging moves only the shown time; the audio seeks once on release, so a streamed upload fetches one byte range instead of one per step. Keyboard use of the slider seeks at once.
+- **Keyboard shortcuts** (`lib/shortcuts.ts`): Space or K, ← / → (5 s), Shift + N / Shift + P, M. They are ignored while typing, on focused buttons, links and sliders (which keep their own keys), in dialogs, and with Ctrl, Alt or Cmd held.
+- **System media controls** (Media Session API, where the browser supports it): title, artist and cover on the lock screen or in the browser's media hub; play, pause, previous, next and seek from there or from media keys.
+- **Errors:** a track that cannot be loaded (for example an upload deleted while queued) stops playback with a message naming it; an interrupted `play()` caused by switching tracks is not reported as an error. Volume is remembered in the browser; mute keeps the level to return to.
+
+The listening rules (step 4.x) are unchanged: seeks, restarts and skips reach the server as heartbeats, which decide what counts.
+
 ## Listening HTTP contract (implemented 2026-11-17)
 
 Formal definition of crediting and qualification: MATHEMATICS.md section 0. Partial progress is stored in `PlaybackSession` (sequence, last position/state/time, accepted milliseconds, merged coverage intervals as JSON); only counted listens become `ListeningEvent` rows (unique `playbackSessionId`, `policyVersion`).

@@ -11,7 +11,7 @@ MusicSphere is a music streaming web application that records **qualified listen
 | Area | What works |
 | --- | --- |
 | Accounts | Register, sign in/out, edit display name; hashed passwords, secure session cookies, rate limits |
-| Catalog and player | Eight original demo tracks from PostgreSQL; search, genre filter, track pages; player with queue, shuffle, repeat and seeking |
+| Catalog and player | Eight original demo tracks from PostgreSQL; search, genre filter, track pages; player with play/pause, seeking, previous/next, an editable queue (reorder, remove, clear), shuffle, repeat one or all, keyboard shortcuts and the system's media keys |
 | Uploads | Publish your own WAV, MP3 or FLAC tracks with an optional cover and a rights declaration. Files are checked from their contents, covers lose hidden location data, and tracks stream with byte ranges so seeking works |
 | Library | Likes and playlists saved to your account (guests: in the browser only); playlists are private until you make them public, then anyone with the link can open and play them, and they appear on your profile |
 | Listening data | A listen counts only after real playback (rule `listen-v1`: ≥ 30 s or half the track; pauses and skipping ahead earn nothing; a replay counts again after 30 min); listening history; your own statistics on the profile (listens per day, genre and artist mix, most played, and how close your taste is to everyone else's, shown once 10 others have listened) |
@@ -107,7 +107,7 @@ apps/
   web/                         React 19 + TypeScript + Vite (custom CSS, Tailwind available)
     src/App.tsx                Pages: Discover, Library, Communities, Music Pulse, Profile, track, community and person pages
     src/components/            Player, TrackList, TrackPage, Pulse, WorldMap, Profile, RegionConsent, Communities, CommunityPage, PostCard, PersonPage, …
-    src/lib/                   API client and hooks: useCatalog, useLibrary, useListening, usePlayer
+    src/lib/                   API client and hooks: useCatalog, useLibrary, useListening, usePlayer; queue and shortcut rules (queue.ts, shortcuts.ts)
     public/audio, public/art   Original demo audio and covers (scripts/generate-demo-assets.py)
     public/geo/countries.json  World map (Natural Earth, public domain; scripts/build-world-map.py)
     test/                      Frontend logic tests

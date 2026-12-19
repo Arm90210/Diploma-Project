@@ -9,7 +9,7 @@ const paths = {
   volume:'m11 5-6 4H2v6h3l6 4ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
   mute:'m11 5-6 4H2v6h3l6 4Zm5 4 6 6m0-6-6 6',
   plus:'M12 5v14M5 12h14', close:'m6 6 12 12M6 18 18 6', arrow:'M5 12h14m-6-6 6 6-6 6',
-  chevron:'m9 5 7 7-7 7', back:'m15 5-7 7 7 7', upload:'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',
+  chevron:'m9 5 7 7-7 7', up:'m6 15 6-6 6 6', down:'m6 9 6 6 6-6', back:'m15 5-7 7 7 7', upload:'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',
   user:'M20 21v-2a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v2M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   queue:'M3 5h18M3 11h12M3 17h8m6-3 5 3-5 3Z', shuffle:'M3 5h3l12 14h3m-4-4 4 4-4 4M3 19h3l4-5m4-4 4-5h3m-4-4 4 4-4 4',
   repeat:'m17 2 4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4m14-1v3a2 2 0 0 1-2 2H3',

@@ -706,3 +706,29 @@ Done together, so that an uploaded track can be found, played and seeked in the 
 | Browser check (dev server; one fixture account, removed afterwards) | A JPEG renamed to `.mp3` was refused with "Upload a WAV, MP3 or FLAC file." and nothing was stored. A 48 s MP3 with a JPEG cover carrying GPS EXIF uploaded with two genres and a note; the served cover no longer contained the location. The track appeared in search, played from `/api/media/audio/…`, and seeking to 30 s fetched a 206 range. Mobile layout had no horizontal overflow. Delete removed it; the first check showed the audio URL still answering 200 from the browser cache, so media responses were switched to `no-cache`, after which a deleted upload answers 404 at once. Storage was empty afterwards |
 
 Not covered: uploads are published at once, with no review queue or takedown process for rights complaints; the declaration is the only rights control. Covers are not re-encoded, so a JPEG's EXIF rotation is dropped with the rest of its metadata. Files are on the API server's disk, so several API servers would need shared storage.
+
+## 2026-12-19 — Step 2b.4: player controls
+
+### Implemented
+
+- `lib/queue.ts`: the queue as plain data. Each entry has its own key, so a track queued twice no longer confuses Next and Previous (before, the player looked the current track up by ID and found the first copy). Shuffle reorders only what is up next and the drawer shows that order, so Previous goes back along it instead of to a random track; turning shuffle off restores the earlier order.
+- Previous restarts the track after 3 seconds; Next is disabled at the end of the queue; repeat cycles off → whole queue → this track (before: this track only).
+- Queue drawer (`QueuePanel`): now playing, up next with play, move up/down, remove and clear, and earlier entries. On phones it also holds Shuffle and Repeat, which the player bar hides there.
+- Seeking: dragging moves only the shown time and the audio seeks once on release; the slider announces "0:12 of 0:24".
+- Keyboard shortcuts (`lib/shortcuts.ts`): Space or K, ← / →, Shift + N / Shift + P, M; ignored in fields, on focused buttons, links and sliders, in dialogs and with Ctrl, Alt or Cmd.
+- System media controls through the Media Session API: title, artist and cover, play/pause, previous/next and seek from the lock screen or media keys.
+- A track that fails to load stops playback with a message naming it; an interrupted `play()` from switching tracks quickly is no longer reported as "Couldn't play". Volume is remembered; unmuting returns to the earlier level.
+- Web only: no API or database changes.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 168 API tests and 14 web tests passed (9 new: playFrom, next/previous with each repeat mode, duplicates, play next/append/remove/move/clear, empty queues, shuffle and its undo including removals, the repeat cycle, and the shortcut rules) |
+| `npm run test:db -w apps/api` | 19/19 passed (unchanged; run because the step touches playback of uploaded files) |
+| Browser check (dev server; demo tracks as a guest, then one fixture account with two uploads, removed afterwards) | Play the mix put the four tracks in order in the drawer. Space paused, → and ← moved exactly 5 s, K resumed, M muted and unmuted back to 65 %, Shift + N skipped, Shift + P went back within 3 s and restarted the track after 4 s. Shuffle reordered only up next, Previous went back along it, and turning it off restored the order. Move up/down (with the end buttons disabled), remove, a duplicate from the queue button, clear, stopping at the end with Next disabled, repeat queue wrapping to the first entry and repeat track looping all behaved as designed. Typing "k m" and arrows in search left playback alone; Space on the focused Pause button paused once. Dragging the seek bar over an uploaded track sent 3 input events but seeked once (one 206 range). Lock-screen metadata showed the uploaded title, artist and "playing". An upload deleted while queued stopped with "“Gone Again” couldn’t be loaded…" and no second message. Phone layout: drawer and player fit with no overflow |
+
+Found and fixed during the check: on phones Shuffle and Repeat could not be reached at all (the player bar hides them), so the drawer now carries them; "Nothing after this track" no longer shows when nothing is playing.
+
+Not covered: the queue is not kept across reloads; the media keys were checked through the page's Media Session state, not with physical keys or a phone lock screen.
