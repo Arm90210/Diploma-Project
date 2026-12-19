@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
+import { createApp, parseTrustProxy, type TrustProxy } from '../src/app.js';
 import { validateRegistration, AccountUnavailable } from '../src/modules/auth/registration.js';
 import { hashPassword, verifyPassword } from '../src/modules/auth/password.js';
 const input = { email: ' TEST@example.com ', username: ' Test_User ', displayName: ' Test ', password: '  a long passphrase  ' };
 const origin = 'http://localhost:5173';
-function app(fail = false) {
-  return createApp({ checkDatabase: async () => {}, allowedOrigins: [origin], register: async data => {
+function app(fail = false, trustProxy: TrustProxy = false) {
+  return createApp({ checkDatabase: async () => {}, allowedOrigins: [origin], trustProxy, register: async data => {
     if (fail) throw new AccountUnavailable();
     return { id: 'test', email: data.email, username: data.username, displayName: data.displayName, createdAt: new Date() };
   } });
@@ -51,4 +51,17 @@ test('registration throttles repeated attempts even with spoofed forwarded IPs',
   for (let i = 0; i < 5; i++) await request(server).post('/api/auth/register').set('Origin', origin).send({}).expect(400);
   const result = await request(server).post('/api/auth/register').set('Origin', origin).set('X-Forwarded-For', '203.0.113.1').send(input).expect(429);
   assert.ok(Number(result.headers['retry-after']) > 0);
+});
+
+test('behind a trusted proxy each visitor has their own limit; the forwarded address is never trusted by default', async () => {
+  // Through a proxy on the same machine every request comes from 127.0.0.1; only X-Forwarded-For tells visitors apart.
+  const proxied = app(false, 'loopback');
+  for (let i = 0; i < 5; i++) await request(proxied).post('/api/auth/register').set('Origin', origin).set('X-Forwarded-For', '198.51.100.7').send({}).expect(400);
+  await request(proxied).post('/api/auth/register').set('Origin', origin).set('X-Forwarded-For', '198.51.100.7').send({}).expect(429);
+  await request(proxied).post('/api/auth/register').set('Origin', origin).set('X-Forwarded-For', '198.51.100.8').send({}).expect(400);
+  // A client can prepend addresses of its own; only the hop the proxy added is used.
+  await request(proxied).post('/api/auth/register').set('Origin', origin).set('X-Forwarded-For', '203.0.113.9, 198.51.100.7').send({}).expect(429);
+  // Without TRUST_PROXY the header changes nothing (covered above: a spoofed address is still limited).
+  assert.deepEqual([parseTrustProxy(undefined), parseTrustProxy(' '), parseTrustProxy('false'), parseTrustProxy('1'), parseTrustProxy('loopback'), parseTrustProxy('10.0.0.0/8, 127.0.0.1')], [false, false, false, 1, 'loopback', '10.0.0.0/8, 127.0.0.1']);
+  for (const bad of ['true', '0', '11', 'loopback; rm -rf', '*']) assert.throws(() => parseTrustProxy(bad), /TRUST_PROXY/, bad);
 });

@@ -90,7 +90,7 @@ Done when: users can discover relevant communities and inspect explainable aggre
 
 ## Phase 7 — Diploma readiness
 
-- [ ] 7.1 Run full user journeys, query-performance checks and deployment security review.
+- [x] 7.1 Run full user journeys, query-performance checks and deployment security review.
 - [ ] 7.2 Verify desktop/mobile layouts and error/empty/loading states.
 - [ ] 7.3 Finish setup guide, architecture diagrams and mathematical results/limitations.
 - [ ] 7.4 Rehearse a reproducible demonstration on a clean environment.

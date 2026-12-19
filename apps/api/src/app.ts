@@ -36,12 +36,29 @@ import type { MediaStorage } from './modules/media/storage.js';
 import { uploadsRouter } from './modules/media/upload-router.js';
 import type { ReviewService } from './modules/reviews/service.js';
 
-type Dependencies = { updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService ; communityPulse?: CommunityPulseService; reviews?: ReviewService; uploads?: UploadService; storage?: MediaStorage };
+type Dependencies = { trustProxy?: TrustProxy; updateProfile?: UpdateProfile; checkDatabase: () => Promise<void>; register?: ReturnType<typeof registrationService>; allowedOrigins?: string[]; sessions?: SessionService; secureCookies?: boolean; catalog?: CatalogService; library?: LibraryService; listening?: ListeningService; pulse?: PulseService; location?: LocationService; recommendations?: RecommendationService; social?: SocialService; communities?: CommunityService; posts?: PostService; feed?: FeedService ; discovery?: DiscoveryService ; communityPulse?: CommunityPulseService; reviews?: ReviewService; uploads?: UploadService; storage?: MediaStorage };
+
+/** Express's trust-proxy setting: false, a hop count, or 'loopback' / addresses / subnets (see parseTrustProxy). */
+export type TrustProxy = false | number | string;
+
+/** Reads TRUST_PROXY: unset or empty = off; a whole number = hops; otherwise comma-separated presets, addresses or subnets. */
+export function parseTrustProxy(value: string | undefined): TrustProxy {
+  const text = (value ?? '').trim();
+  if (!text || text === 'false') return false;
+  if (/^\d+$/.test(text)) { const hops = Number(text); if (hops < 1 || hops > 10) throw new Error('TRUST_PROXY hop count must be 1–10'); return hops; }
+  if (text === 'true') throw new Error('TRUST_PROXY=true would trust any forwarded address; give the hop count or the proxy address instead');
+  if (!/^[\w.:/,\s-]+$/.test(text)) throw new Error('TRUST_PROXY must be a hop count, loopback, or proxy addresses/subnets');
+  return text;
+}
 
 // Inject the database check so HTTP behavior can be tested without PostgreSQL.
-export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, communityPulse, reviews, uploads, storage, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [] }: Dependencies) {
+export function createApp({ checkDatabase, register, sessions, updateProfile, catalog, library, listening, pulse, location, recommendations, social, communities, posts, feed, discovery, communityPulse, reviews, uploads, storage, secureCookies = process.env.NODE_ENV === 'production', allowedOrigins = [], trustProxy = false }: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
+  // Rate limits key on req.ip. Behind a reverse proxy every request arrives from the proxy, so
+  // without this all visitors would share one limit; with it, Express reads X-Forwarded-For, but
+  // only as far as the trusted hops (step 7.1). Off by default, so the header cannot be forged.
+  app.set('trust proxy', trustProxy);
   app.use(helmet());
   if (register || sessions) app.use('/api/auth', authRouter({ register, sessions, allowedOrigins, secureCookies }));
   // Before the global 32 KiB JSON parser: the library router sets its own per-route body limits.

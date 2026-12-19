@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { createApp } from './app.js';
+import { createApp, parseTrustProxy } from './app.js';
 import { db } from './db.js';
 import { sessionService } from './modules/auth/sessions.js';
 import { accountFields, registrationService } from './modules/auth/registration.js';
@@ -26,13 +26,14 @@ const allowedOrigins = process.env.NODE_ENV === 'production'
   ? (process.env.APP_ORIGINS ?? '').split(',').map(value => value.trim()).filter(Boolean)
   : ['http://localhost:5173', 'http://127.0.0.1:5173'];
 if (process.env.NODE_ENV === 'production' && (!allowedOrigins.length || allowedOrigins.some(value => { try { const url = new URL(value); return url.protocol !== 'https:' || url.origin !== value; } catch { return true; } }))) throw new Error('APP_ORIGINS must list exact HTTPS origins in production');
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
 const sessions = sessionService(db);
 // Uploaded files live outside the web root: apps/api/storage unless STORAGE_DIR says otherwise.
 const storage = mediaStorage(process.env.STORAGE_DIR ?? fileURLToPath(new URL('../storage', import.meta.url)));
 await storage.ready();
 const uploads = uploadService(db, storage);
 const posts = postService(db);
-const app = createApp({ catalog: catalogService(db), library: libraryService(db), listening: listeningService(db), pulse: pulseService(db), location: locationService(db), recommendations: recommendationService(db), social: socialService(db), communities: communityService(db), posts, feed: feedService(db, posts), discovery: discoveryService(db), communityPulse: communityPulseService(db), reviews: reviewService(db), uploads, storage, updateProfile: (id, displayName) => db.user.update({ where: { id }, data: { displayName }, select: accountFields }), sessions, register: registrationService(db), allowedOrigins, checkDatabase: async () => { await db.$queryRaw`SELECT 1`; } });
+const app = createApp({ trustProxy, catalog: catalogService(db), library: libraryService(db), listening: listeningService(db), pulse: pulseService(db), location: locationService(db), recommendations: recommendationService(db), social: socialService(db), communities: communityService(db), posts, feed: feedService(db, posts), discovery: discoveryService(db), communityPulse: communityPulseService(db), reviews: reviewService(db), uploads, storage, updateProfile: (id, displayName) => db.user.update({ where: { id }, data: { displayName }, select: accountFields }), sessions, register: registrationService(db), allowedOrigins, checkDatabase: async () => { await db.$queryRaw`SELECT 1`; } });
 const server = app.listen(port, '127.0.0.1', () => console.log(`API: http://localhost:${port}`));
 // Expiration is enforced on every request; cleanup only reclaims old rows.
 // Uploads: temporary and unreferenced files older than an hour (left by failed uploads) are removed.

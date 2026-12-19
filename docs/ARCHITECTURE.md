@@ -47,7 +47,7 @@ Location selection is optional and explicit. Do not use GPS, stored raw IPs, or 
 
 Tag synthetic users, tracks and events with `SYNTHETIC`. Every future query must explicitly select REAL or SYNTHETIC, never blend them by default. Generate from a fixed seed and a fixed reference date with known trends, regional preferences, cold-start cases, retries, and invalid playback examples. The generator is `src/modules/analytics/synthetic.ts` (`npm run db:synthetic`, currently `synthetic-v3`); its social layer (`social.ts`: communities, membership periods, follows, blocks, share-likes) uses a separate random stream, so the listening data stays identical to `synthetic-v2` and a test pins its hash. Synthetic communities and accounts never appear in the community, social or feed APIs. For personal preferences, include only accepted events and avoid exposing user-level records through public aggregate endpoints.
 
-Backups, data retention windows, legal terms, moderation, production TLS, CSRF/session hardening, and upload safety require an explicit deployment checklist in Phase 7. Phase 1 is bound to localhost.
+Backups, retention, production TLS, proxy trust, security headers and the security review are in [DEPLOYMENT.md](DEPLOYMENT.md) (step 7.1). Legal terms, a copyright takedown process and site-wide moderation are listed there as outside this project's scope. Development binds to localhost.
 
 ## Relationship overview
 

@@ -81,18 +81,19 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run typecheck` | Check both TypeScript apps |
 | `npm test` | Unit and HTTP tests (no database needed), including a security matrix that checks sign-in, Origin (CSRF) and JSON-only bodies on all 78 API routes; audio and image checks against real encoder output |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder: MP3, FLAC and WAV uploads, player-style seeking, dropped and oversized uploads over a real connection), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder: MP3, FLAC and WAV uploads, player-style seeking, dropped and oversized uploads over a real connection), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse, and one end-to-end journey across all of them from registration to sign-out (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |
 | `npm run pulse:evaluate` | Re-run the Music Pulse evaluation in memory → `docs/EVALUATION-PULSE.md` |
 | `npm run recommend:evaluate` | Re-run the recommendation evaluation in memory → `docs/EVALUATION-RECOMMENDATIONS.md` |
 | `npm run communities:evaluate` | Re-run the community evaluation in memory → `docs/EVALUATION-COMMUNITIES.md` |
+| `npm run perf:check -w apps/api` | Time the busiest read endpoints against the loaded data and explain their SQL → `docs/PERFORMANCE.md` (needs the synthetic dataset) |
 | `python3 scripts/build-world-map.py <ne_50m_admin_0_countries.geojson>` | Rebuild the map and country list from Natural Earth (only to change map data) |
 | `npm exec -w apps/api -- prisma migrate dev --name descriptive_name` | Create a migration after changing the schema |
 | `docker compose stop` | Stop the database, keeping its data |
 
-Production deployment is a later phase. `npm run start -w apps/api` runs the compiled API; `npm run preview -w apps/web` previews the web build but does not proxy `/api`.
+To put MusicSphere on a server (reverse proxy, TLS, `TRUST_PROXY`, headers, backups), follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), which also records the security review. `npm run start -w apps/api` runs the compiled API; `npm run preview -w apps/web` previews the web build but does not proxy `/api`.
 
 ## How it fits together
 

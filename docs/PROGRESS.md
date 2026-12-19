@@ -755,3 +755,34 @@ Not covered: the queue is not kept across reloads; the media keys were checked t
 Phase 2b's "done when" (upload a real permitted track, find it and play/seek it in the browser) was shown in the browser checks of steps 2b.1 and 2b.4.
 
 Not covered: a client that keeps an upload open without sending holds its slot until Node's default request timeout (5 minutes) closes it, and that path is not tested; several API processes sharing one storage folder.
+
+## 2026-12-19 — Step 7.1: journeys, query performance, deployment security review
+
+### Implemented
+
+- **Deployment checklist and security review:** [DEPLOYMENT.md](DEPLOYMENT.md). It covers environment variables, a systemd unit, an nginx example (66 MB body limit for uploads, unbuffered upload streaming, overwritten `X-Forwarded-For`), a Content-Security-Policy and other headers for the static app, and backups and retention. A table records each security area with its status and evidence.
+- **Fix found by the review:** behind a reverse proxy, every visitor arrives from the proxy's address, so the per-address limits (5 sign-ups per 15 minutes, 30 sign-ins) would have been shared by everyone. The new `TRUST_PROXY` setting (`loopback`, addresses or subnets, or 1–10 hops) makes Express take the visitor's address from the proxy. Values a client adds to `X-Forwarded-For` are ignored. `true` and unparseable values stop the API at start-up.
+- **Dependencies:** `cross-spawn` patched (7.0.6 → 7.1.2). The remaining `npm audit` finding (`effect`, inside the Prisma CLI's config loader, never reached by request data) is recorded as an accepted risk; fixing it would mean going back to Prisma 6.
+- **Query performance:** `npm run perf:check -w apps/api` times 14 read endpoints against the loaded data (5 runs after a warm-up, as the busiest synthetic listener). It then runs `EXPLAIN (ANALYZE, BUFFERS)` on every distinct SELECT they issue and writes [PERFORMANCE.md](PERFORMANCE.md). It adds one temporary session and removes it.
+- **User journey:** `test/journey.integration.mjs` takes two new accounts through the whole API, wired as the server wires it:
+  - registration, sign-in and the cookie flags;
+  - upload, search, ranged streaming and a counted listen;
+  - a like, a shared playlist and a public review;
+  - a community post, a comment and a reaction;
+  - follows, and both feeds with like-sharing off and on;
+  - recommendations, suggestions and a profile;
+  - a block in both directions;
+  - withdrawing the track (gone from the catalog, the playlist, likes and streaming);
+  - signing out.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 169 API tests (1 new: trusted proxy, forged addresses, setting validation) and 14 web tests passed |
+| `npm run test:db -w apps/api` | 22/22 passed (1 new: the journey) |
+| `npm run perf:check -w apps/api` (52,131 listens) | Every endpoint answers in under 100 ms in-process; Music Pulse over all synthetic listens is the slowest at ~80 ms median, most of it in the scoring rather than the database. 69 statements explained. Only Pulse's window read (32,000 rows, 61% of the table) uses a sequential scan, which is the cheaper plan there (8 ms). No index or migration was needed |
+| Proxy stand-in (a Node server serving `apps/web/dist` with the headers from DEPLOYMENT.md, proxying `/api` to an API started with `TRUST_PROXY=loopback`) | All headers present. Sign-ups were limited at the 6th attempt although each forged a different `X-Forwarded-For`. In the browser, a fixture account loaded Discover, Library, Communities, Upload and the Pulse map, and played a demo track. `blob:` images and audio loaded. No CSP violation was reported. Listening POSTs got 403 because the stand-in's address is not an allowed origin in development, which is the origin check working |
+
+Not covered: nginx itself, TLS and HSTS, and systemd (they need the real server; the configuration is marked untested); signed-in actions under the CSP (blocked by the origin allowlist in the stand-in; covered over HTTP by the journey test); performance with more data than the synthetic set or with concurrent visitors.
