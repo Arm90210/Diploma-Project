@@ -1,8 +1,8 @@
-# MusicSphere — Music Preference and Demand Dynamics Analysis System
+# MusicSphere — Music Preference and Trend Analysis System
 
 Bachelor's diploma in Applied Mathematics.
 
-**Official title:** «Երաժշտական նախասիրությունների և պահանջարկի դինամիկայի վերլուծության համակարգի մշակում»
+**Official title:** «Երաժշտական նախասիրությունների և տենդենցների վերլուծության համակարգի մշակում»
 
 MusicSphere is a music streaming web application that records **qualified listens** and analyses them mathematically: how genre preferences differ between countries, which tracks are genuinely trending, and what each listener might like next. Every model is implemented as tested code and evaluated reproducibly on synthetic data with planted, known patterns.
 

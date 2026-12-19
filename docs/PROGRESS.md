@@ -987,3 +987,14 @@ Not verified:
   - confirm the year on the title page (2027 is a guess) and which title is current (the midterm report's «…տենդենցների…» or the README's «…պահանջարկի դինամիկայի…»);
   - apply the department's formatting rules once they are known;
   - read the whole text with the supervisor.
+
+## 2026-12-20 — Thesis title confirmed
+
+- The user confirmed that the official title is «Երաժշտական նախասիրությունների և տենդենցների վերլուծության համակարգի մշակում», as in the midterm report and on the thesis title page. The README's heading and title now match it ("Music Preference and Trend Analysis System").
+
+## 2026-12-20 — Defense slides
+
+- Made a 17-slide defense deck in Armenian (a claude.ai Slides artifact, "MusicSphere defense", private to the owner): cover, relevance, aim and tasks, system, the four models (listen-v1, TV distance, trend score, recommendations), privacy, interface, live-demo plan, synthetic data, results (trend, countries, recommendations, communities), limitations, conclusion, thanks.
+- Every number is taken from the thesis text (Chapters 2–3, Appendix Ա); screenshots are the thesis figures `pulse-map`, `pulse-similarity`, `pulse-trending` and `app-community-pulse`. Each slide has Armenian speaker notes.
+- Checked with a local render of all slides; fixed overflowing cards on the relevance and interface slides.
+- Still to do: rehearse with the deck (about 12–15 minutes), confirm the year on the cover ("Երևան 2027").
