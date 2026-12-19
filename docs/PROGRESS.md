@@ -827,3 +827,33 @@ Not covered: nginx itself, TLS and HSTS, and systemd (they need the real server;
 | Loading | With every API call delayed 4 s, each page shows a loading message (checking the account, opening the library, reading the pulse, loading the community or profile), never an empty or signed-out state, and then its content |
 
 Not covered: real phones and tablets (emulated viewports only; the touch rule follows `pointer: coarse`); screen readers beyond the roles and names the script checks; keyboard focus order; a person whose session expires while the page is open (the next request returns 401 and shows the API's message).
+
+## 2026-12-20 — Step 7.3: setup guide, architecture diagrams, mathematical results and limitations
+
+### What was written
+
+| Document | Contents |
+| --- | --- |
+| `docs/SETUP.md` (new) | Installing from a fresh clone: prerequisites (Node 24 with npm 11, Docker; nothing else), every setting in `.env`, the database, migrations and data, running, checking the installation, everyday operations (stop, update, schema change, backup, restore, full reset) and a troubleshooting table |
+| `docs/DIAGRAMS.md` (new) | Nine Mermaid figures: system context; development and production deployment; one HTTP request through every check; API module dependencies; from Play to a counted listen (sequence diagram); from counted listens to results, with each privacy gate; the reproducible evaluation; the data model in two parts (all 24 models) |
+| `docs/MATHEMATICS.md` (rewritten) | Was a plan in the future tense. Now, for each of the seven models: the definition, a worked example, its properties, the results and the limitations. Also a table of every privacy threshold, a results summary with threats to validity, and how to reproduce every number |
+| README, ARCHITECTURE, COMMUNITIES, DEPLOYMENT | The README's start section is short and points to SETUP.md; documents list updated. ARCHITECTURE's Phase 1 ER diagram (7 of today's 24 models) is replaced by links to Figures 8–9, and its future-tense sentences now describe what exists. COMMUNITIES no longer says only the foundation exists. DEPLOYMENT named `docker-compose.yml`; the file is `compose.yaml` |
+
+### Found and fixed
+
+- `npm run communities:evaluate`, listed in the README, failed from the repository root ("Missing script"): the root `package.json` did not forward it. Added it, plus `perf:check` and `test:db`, so every documented command runs from the root.
+- The old MATHEMATICS.md said playlist additions "will be added". The real reason the signal is omitted: `PlaylistTrack.addedAt` exists, but removing a track deletes its row, so additions in a past window cannot be reconstructed. That is now stated in MATHEMATICS §5 and ARCHITECTURE.
+
+### How it was checked
+
+| Check | Result |
+| --- | --- |
+| Worked examples (listen-v1, recommendation scores, TV, trend score, match score, Jaccard) | Recomputed by a script that imports the project's own functions. Every number in the document matches (e.g. trend scores 44.9 / 28.5 / 10.8, neighbour scores 1 / 0.505 / 0.495) |
+| Results quoted in MATHEMATICS.md | Each traced to the evaluation reports or to code constants. One draft claim was wrong and was corrected before writing: the members who stayed have a *larger* genre shift than all members (0.050 against 0.036); the evidence that they kept their taste is their higher Jazz share (33 % against 28 %) |
+| Diagrams | All nine rendered with Mermaid 11 in a browser. Figure 5 failed first (a semicolon ends a statement in sequence diagrams) and was fixed. Figure 3's decision diamonds were changed to boxes and Figure 4 laid out top to bottom, for readability. Module arrows, response fields, constraints and counts were checked against the code |
+| Troubleshooting messages | The Prisma messages for a missing `DATABASE_URL` and an unreachable database, and the app's catalog-error and rate-limit texts, were produced or read from the code, not guessed |
+| Links | Every relative link and section anchor in the README and `docs/` resolves |
+| Reproducibility | `npm run pulse:evaluate`, `recommend:evaluate` and `communities:evaluate` from the root reproduce the committed reports byte for byte. `npm run db:synthetic` took 9 s |
+| `npm run typecheck`, `npm test`, `npm run build`, `npm run test:db`, `npm run perf:check` (all from the root) | Exit 0; 169 API and 15 web unit tests, 22/22 database tests. The regenerated `PERFORMANCE.md` was discarded, since this step changed no code that it measures |
+
+Not verified: the backup and restore commands in SETUP.md (Docker needs sudo here and the machine has no PostgreSQL client tools; they follow DEPLOYMENT.md's method); a complete installation from a fresh clone on another machine, which is step 7.4; how the diagrams look on GitHub itself (they were rendered with Mermaid 11 in a browser, not on GitHub). `docs/DEMO.md` is still partly out of date (it describes communities as a local preview) and is rewritten in step 7.4.

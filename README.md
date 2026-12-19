@@ -36,7 +36,7 @@ Measured on the deterministic dataset `synthetic-v3` (seed 20261117): 908 listen
 | Do community suggestions predict which communities people join? | Weekly cutoffs, 140 test joins: NDCG@3 **0.598** vs. 0.226 for member count (difference interval [0.295, 0.449]); genre similarity carries it, friends and artists add nothing measurable on this data | [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) |
 | Can Community Pulse tell new members from changed taste? | The planted newcomer wave ranks **1st of 36** community-weeks by membership growth and is the only one with both growth and a newcomer share of at least 50 %; members who stayed keep their genre mix | [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) |
 
-These show that the methods recover patterns deliberately built into simple synthetic data; they are not measurements of real listener behaviour. The formulas and their limitations are in [MATHEMATICS.md](docs/MATHEMATICS.md).
+These show that the methods recover patterns deliberately built into simple synthetic data; they are not measurements of real listener behaviour. The formulas, worked examples, results and limitations are in [MATHEMATICS.md](docs/MATHEMATICS.md).
 
 ## Real, synthetic and preview
 
@@ -48,19 +48,12 @@ With few real users, "Our platform" honestly shows "not enough listeners" — th
 
 ## Start locally
 
-Use **Node.js 24 with its bundled npm 11**, and Docker with the Compose plugin. `.nvmrc` selects Node 24:
+You need **Node.js 24 with its bundled npm 11**, and Docker with the Compose plugin. From the repository root:
 
 ```sh
-source ~/.nvm/nvm.sh
-nvm install
-nvm use
-```
-
-A new terminal may need `nvm use` again. Do not combine the system Node 20 executable with npm 12. Then, from the repository root:
-
-```sh
+nvm use                                  # Node 24, from .nvmrc
 npm ci
-cp apps/api/.env.example apps/api/.env   # skip if .env is already configured
+cp apps/api/.env.example apps/api/.env   # local defaults
 docker compose up -d --wait db           # prefix with sudo if your account lacks Docker access
 npm run db:generate
 npm run db:migrate
@@ -69,9 +62,7 @@ npm run db:synthetic   # synthetic demonstration data; safe to repeat
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173>; the API listens on <http://127.0.0.1:3001>. A guided walkthrough is in [DEMO.md](docs/DEMO.md).
-
-Prisma commands run in `apps/api`, where they load `.env`; the example credentials are for local development only and the database must not be exposed publicly. If PostgreSQL is already installed, create a development database and change `DATABASE_URL` instead of using Docker; if port 5432 is taken, adjust both the Compose port and the URL. If the dev server reports "Port 5173 is already in use", an earlier dev server is still running — stop it first.
+Open <http://127.0.0.1:5173>; the API listens on <http://127.0.0.1:3001>. The full guide, with what each step does, the settings, how to check the installation, backups and troubleshooting, is [docs/SETUP.md](docs/SETUP.md). A guided walkthrough is in [DEMO.md](docs/DEMO.md).
 
 ## Commands
 
@@ -81,14 +72,14 @@ Prisma commands run in `apps/api`, where they load `.env`; the example credentia
 | `npm run typecheck` | Check both TypeScript apps |
 | `npm test` | Unit and HTTP tests (no database needed), including a security matrix that checks sign-in, Origin (CSRF) and JSON-only bodies on all 78 API routes; audio and image checks against real encoder output |
 | `npm run build` | Compile the API and build the web app |
-| `npm run test:db -w apps/api` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder: MP3, FLAC and WAV uploads, player-style seeking, dropped and oversized uploads over a real connection), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse, and one end-to-end journey across all of them from registration to sign-out (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
+| `npm run test:db` | Live PostgreSQL tests: constraints, sessions, catalog, uploads and streaming (in a temporary storage folder: MP3, FLAC and WAV uploads, player-style seeking, dropped and oversized uploads over a real connection), library ownership, public playlists, ratings and reviews, session expiry and cleanup, listening rules, personal statistics, Music Pulse round trip and consent, recommendations, communities, the feed, suggestions and Community Pulse, and one end-to-end journey across all of them from registration to sign-out (fixtures are cleaned up; the demo catalog and synthetic dataset are (re)written) |
 | `npm run db:generate` / `db:validate` / `db:migrate` | Prisma client, schema check, apply migrations |
 | `npm run db:seed` | Insert or update demo tracks and countries (never deletes other data) |
 | `npm run db:synthetic` | Regenerate the synthetic dataset (replaces only the generator's own rows) |
 | `npm run pulse:evaluate` | Re-run the Music Pulse evaluation in memory → `docs/EVALUATION-PULSE.md` |
 | `npm run recommend:evaluate` | Re-run the recommendation evaluation in memory → `docs/EVALUATION-RECOMMENDATIONS.md` |
 | `npm run communities:evaluate` | Re-run the community evaluation in memory → `docs/EVALUATION-COMMUNITIES.md` |
-| `npm run perf:check -w apps/api` | Time the busiest read endpoints against the loaded data and explain their SQL → `docs/PERFORMANCE.md` (needs the synthetic dataset) |
+| `npm run perf:check` | Time the busiest read endpoints against the loaded data and explain their SQL → `docs/PERFORMANCE.md` (needs the synthetic dataset) |
 | `python3 scripts/build-world-map.py <ne_50m_admin_0_countries.geojson>` | Rebuild the map and country list from Natural Earth (only to change map data) |
 | `npm exec -w apps/api -- prisma migrate dev --name descriptive_name` | Create a migration after changing the schema |
 | `docker compose stop` | Stop the database, keeping its data |
@@ -101,7 +92,7 @@ To put MusicSphere on a server (reverse proxy, TLS, `TRUST_PROXY`, headers, back
 Browser (React)  ──/api/...──▶  API (Express)  ──Prisma──▶  PostgreSQL
 ```
 
-During development Vite forwards `/api` requests to Express. Express validates input and checks the session before any database work; the browser never sees database credentials. One repository, one database, no microservices: the mathematics is ordinary, unit-tested TypeScript.
+Nine diagrams, from the whole system down to one request, the path of a listen and the data model, are in [DIAGRAMS.md](docs/DIAGRAMS.md). During development Vite forwards `/api` requests to Express. Express validates input and checks the session before any database work; the browser never sees database credentials. One repository, one database, no microservices: the mathematics is ordinary, unit-tested TypeScript.
 
 ```text
 apps/
@@ -134,10 +125,12 @@ compose.yaml                   Local PostgreSQL with persistent storage
 
 ## Documents
 
+- [SETUP.md](docs/SETUP.md) — installing from scratch, checking the installation, troubleshooting
+- [DIAGRAMS.md](docs/DIAGRAMS.md) — architecture, request, listening, analytics, evaluation and data-model diagrams
 - [STEPS.md](docs/STEPS.md) — build checklist, phase by phase
 - [PROGRESS.md](docs/PROGRESS.md) — dated log of what was built and exactly how it was verified
 - [DEMO.md](docs/DEMO.md) — demonstration walkthrough
-- [MATHEMATICS.md](docs/MATHEMATICS.md) — every formula, implementation choices and limitations
+- [MATHEMATICS.md](docs/MATHEMATICS.md) — every model with a worked example, its results and limitations
 - [EVALUATION-PULSE.md](docs/EVALUATION-PULSE.md), [EVALUATION-RECOMMENDATIONS.md](docs/EVALUATION-RECOMMENDATIONS.md), [EVALUATION-COMMUNITIES.md](docs/EVALUATION-COMMUNITIES.md) — evaluation results
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — data model, API contracts, privacy rules
 - [AUTHENTICATION.md](docs/AUTHENTICATION.md) — authentication and session contract

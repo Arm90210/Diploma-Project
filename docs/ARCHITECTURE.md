@@ -1,12 +1,16 @@
-# Architecture and initial data model
+# Architecture, data model and HTTP contracts
+
+This document states the rules in words: entities, constraints, privacy and each HTTP contract. The diagrams are in [DIAGRAMS.md](DIAGRAMS.md); the formulas are in [MATHEMATICS.md](MATHEMATICS.md).
 
 ## Simple modular monolith
 
 React handles presentation, local player state, and HTTP requests. Express owns authentication, validation, business rules, uploads, and analytics queries. PostgreSQL stores identities, music metadata, interactions, and qualified events; local storage holds the audio bytes and covers. Prisma provides typed queries and versioned migrations. The frontend never imports the database client.
 
-As features arrive, group API code by domain under `src/modules/auth`, `catalog`, `playlists`, `listening`, and `analytics`. Each module can have a router, service, validation functions, and tests. Do not create empty layers now. Share API types in a small package only when actual duplication appears. Client inputs always need runtime validation; TypeScript alone does not validate HTTP traffic.
+API code is grouped by domain under `apps/api/src/modules/` (15 modules, from `auth` to `discovery`; their dependencies are Figure 4 in [DIAGRAMS.md](DIAGRAMS.md)). A module typically has a router, a service, a `contract.ts` with runtime validation, and tests; the mathematics is in pure files with no database access. Client inputs always need runtime validation; TypeScript alone does not validate HTTP traffic.
 
-## Initial entities (implemented in Prisma)
+## Core entities (implemented in Prisma)
+
+The schema has 24 models; the social and community ones are described in their own sections below and in [COMMUNITIES.md](COMMUNITIES.md).
 
 | Entity | Meaning and key constraints |
 | --- | --- |
@@ -19,7 +23,7 @@ As features arrive, group API code by domain under `src/modules/auth`, `catalog`
 | Region | Stable unique code, ISO country code, optional parent for country/region/city hierarchy |
 | ListeningEvent | One qualified event per server-issued playback session; timestamp, duration, completion, region snapshot, discovery source, origin |
 
-All IDs are UUIDs, times are PostgreSQL timestamps with time zone, and analytics use UTC half-open intervals `[start, end)`. Store durations in milliseconds and completion as a fraction in `[0,1]`. The server will derive completion from validated audio duration and measured unique timeline coverage; total repeat playback can exceed track duration. The session rules will be implemented in Phase 4.
+All IDs are UUIDs, times are PostgreSQL timestamps with time zone, and analytics use UTC half-open intervals `[start, end)`. Store durations in milliseconds and completion as a fraction in `[0,1]`. The server derives completion from the track's duration and the unique timeline coverage it measured; total repeat playback can exceed the track duration (rules: policy `listen-v1`, below).
 
 Initial indexes cover track/artist/uploader lookups, user history, regional/time windows, and track/time windows with an explicit origin filter. Compound keys prevent duplicate likes, memberships, and session counting. B-tree title indexes support exact/prefix strategies as query plans allow; they do not make arbitrary case-insensitive substring search efficient. Add trigram/full-text indexes after measuring real catalog queries.
 
@@ -27,9 +31,9 @@ SQL CHECK constraints enforce positive durations, nonnegative playlist positions
 
 ## Deletion and ownership
 
-Deleting a user cascades playlists, likes, and events. Tracks restrict uploader deletion to avoid silently destroying a public catalog; an account deletion service must first remove or explicitly transfer the user's uploads, within a documented workflow. Artists/genres in use cannot be removed accidentally. Track deletion cascades related interactions. Region deletion clears event/user references but a region with children must be reassigned first. Deleting an account is not implemented in Phase 1.
+Deleting a user cascades playlists, likes, and events. Tracks restrict uploader deletion to avoid silently destroying a public catalog; an account deletion service must first remove or explicitly transfer the user's uploads, within a documented workflow. Artists/genres in use cannot be removed accidentally. Track deletion cascades related interactions. Region deletion clears event/user references but a region with children must be reassigned first. Deleting an account is not offered in the app.
 
-Future tables arrive through migrations: sessions in Phase 2; `UserFollow(followerId, followingId)` with no self-follow; `Comment` with owner/moderation fields; `Album`/track ordering; and timestamped playlist-addition events for historical trends. Current playlist membership alone cannot reconstruct additions in a past window.
+Sessions, follows, blocks, communities, posts, comments, reactions, bans, reports and reviews arrived through later migrations (sections below). Not built: albums, and a history of playlist additions. `PlaylistTrack.addedAt` records when a track still in a playlist was added, but removing it deletes the row, so additions in a past window cannot be reconstructed; the trend score therefore omits that signal (MATHEMATICS.md §5).
 
 ## Event validity and duplicates (implemented as policy `listen-v1`, 2026-11-17)
 
@@ -51,23 +55,7 @@ Backups, retention, production TLS, proxy trust, security headers and the securi
 
 ## Relationship overview
 
-```mermaid
-erDiagram
-  User ||--o{ Track : uploads
-  Artist ||--o{ Track : performs
-  Track ||--o{ TrackGenre : has
-  Genre ||--o{ TrackGenre : categorizes
-  User ||--o{ Playlist : owns
-  Playlist ||--o{ PlaylistTrack : contains
-  Track ||--o{ PlaylistTrack : appears_in
-  User ||--o{ Like : gives
-  Track ||--o{ Like : receives
-  User ||--o{ ListeningEvent : generates
-  Track ||--o{ ListeningEvent : played
-  Region o|--o{ ListeningEvent : locates
-  Region o|--o{ User : optionally_selects
-  Region o|--o{ Region : groups
-```
+The full data model, all 24 models, is drawn in two diagrams: [Figure 8](DIAGRAMS.md#figure-8-data-model-music-library-and-listening) (music, library and listening) and [Figure 9](DIAGRAMS.md#figure-9-data-model-people-and-communities) (people and communities). The schema itself is `apps/api/prisma/schema.prisma`.
 
 ## Phase 1 HTTP contract
 

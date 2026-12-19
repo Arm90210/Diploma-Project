@@ -1,6 +1,6 @@
 # MusicSphere: communities and social discovery
 
-Adopted concept, 2026-11-14. The Armenian diploma title remains unchanged. This document specifies planned functionality; Phase 1 currently implements only the foundation.
+Adopted concept, 2026-11-14. The Armenian diploma title remains unchanged. This document began as the specification; the notes marked **Implemented** and **Evaluated** record what was built (Phases 3b and 6b, finished 2026-12-19) and where it differs. The planned `CommunityPlaylist`, private communities and live group listening were not built.
 
 ## Delivery scope
 

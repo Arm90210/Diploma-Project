@@ -20,7 +20,7 @@ Run one API process. The rate limits, the upload slots (4 at a time, 1 per perso
 ### Before the first start
 
 1. **Node 24** (the repository declares `>=24 <25`) and **PostgreSQL 17**.
-2. Create a database user that owns only the MusicSphere database, with a long random password. The `music_local_only` password in `docker-compose.yml` is for local development only.
+2. Create a database user that owns only the MusicSphere database, with a long random password. The `music_local_only` password in `compose.yaml` is for local development only.
 3. Copy `apps/api/.env.example` to `apps/api/.env`, readable only by the service user (`chmod 600`), and set:
 
    | Variable | Production value |
@@ -145,7 +145,7 @@ Terms of use, a privacy notice, a contact for copyright complaints (uploads requ
 | Input and output | Strict validation per route; Prisma parameterises every query (the few raw queries use tagged templates); React escapes all text; no `dangerouslySetInnerHTML` or `eval` in the web app | code search; security matrix |
 | Headers | API: helmet defaults. Static app: the CSP and headers above | checked in the browser below |
 | Privacy | Country only by explicit choice; no GPS, raw IPs or city; regional figures hidden below 10 listeners; real and synthetic data never mixed | `docs/ARCHITECTURE.md`; Pulse and Community Pulse tests |
-| Database exposure | Bound to `127.0.0.1` in `docker-compose.yml`; API pool limited to 10 connections | `docker-compose.yml`, `src/db.ts` |
+| Database exposure | Bound to `127.0.0.1` in `compose.yaml`; API pool limited to 10 connections | `compose.yaml`, `src/db.ts` |
 | Secrets | `.env` is git-ignored; `.env.example` holds no secrets | `.gitignore` |
 | Error output | Clients see a generic message; 500s log the error to the service log. A database error there can include the values of the failing query, so treat the log as sensitive | `src/app.ts` |
 | Dependencies | **Patched in this step:** `cross-spawn` 7.0.6 → 7.1.2 (Windows-only issue, came in through Prisma's tooling). **Accepted:** `effect` ≤ 3.22 (ReDoS in a schema regex), used only by the Prisma CLI's configuration loader, which reads our own `prisma.config.ts` and never handles request data; the fix needs a downgrade to Prisma 6. Re-check when Prisma updates `@prisma/config` | `npm audit --omit=dev` |
