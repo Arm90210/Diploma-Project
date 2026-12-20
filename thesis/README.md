@@ -23,6 +23,8 @@ Word asks to update fields when the file is opened; accepting refreshes the cont
 
 Every worked example in Chapter 2 was recomputed with the application's own functions (`listening/policy.ts`, `analytics/math.ts`, `recommend/model.ts`).
 
-Chapter 3 quotes its numbers from `docs/EVALUATION-PULSE.md`, `docs/EVALUATION-RECOMMENDATIONS.md` and `docs/PERFORMANCE.md`. If the generator or the models change, rerun the evaluations and update the chapter. To redraw the diagrams: `node figures/make-figures.cjs` (needs `rsvg-convert`).
+Chapter 3 quotes its numbers from `docs/EVALUATION-PULSE.md`, `docs/EVALUATION-RECOMMENDATIONS.md`, `docs/PERFORMANCE.md` and, in section 3.4, `docs/EVALUATION-LASTFM.md`. If the generator or the models change, rerun the evaluations and update the chapter. To redraw the diagrams: `node figures/make-figures.cjs` (needs `rsvg-convert`).
+
+`Պաշտպանության ներկայացում.pdf` is a copy of the 18-slide defense deck (the private claude.ai Slides deck "MusicSphere defense"), one 1920×1080 page per slide, without speaker notes. The build does not make it: it was printed from the deck's slides with headless Chrome on 20.12.2026. The four screenshots in it are the files in `figures/` (byte-identical to the deck's copies). The deck's check and lock icons and its arrows are drawn with simple stand-ins, so they can differ slightly from the deck's own PDF export. When the deck changes, export it again.
 
 The sources were checked when cited: every web page and the figures quoted from it (IFPI, Spotify, Last.fm, the Armenian law) on 20.12.2026. The reference format is a common GOST-like style; change it in `bibliography.cjs` if the department asks for another.

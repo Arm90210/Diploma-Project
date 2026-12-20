@@ -1049,3 +1049,11 @@ Not verified:
   - running `npm run lastfm:evaluate` twice gives a byte-identical report;
   - the database tests were not rerun (no database code changed).
 - Limits, also stated in the report and thesis: 2008–2009 data from early Last.fm users, mostly US and UK; scrobbles rather than `listen-v1`; no likes or communities, so the like and community models are not tested here; genres are approximate artist-level families, and 24 % of plays have none.
+
+## 2026-12-20 — Defense slides as PDF
+
+- Saved the 18-slide defense deck as `thesis/Պաշտպանության ներկայացում.pdf` (1.35 MB, 1920×1080 pages, no speaker notes). It was printed from the deck's slide files with headless Chrome. The four screenshots are the matching `thesis/figures/` files (SHA-256 identical to the deck's copies); the deck's check and lock icons and its arrows are drawn with stand-ins. `thesis/README.md` says how it was made.
+- Fixed in the deck while checking the pages:
+  - the system slide still said "API 169" tests; it now says 175, matching the conclusion slide's 214;
+  - on the trend results slide, the "%" of "10,9 %" wrapped onto its own line; the percent signs now stay with their numbers.
+- Checked: all 18 pages rendered and inspected; page numbers 2–17 are right. Glyphs the deck's web fonts lack (≤, ≥, ‖) fall back to system fonts, as they do in the deck itself.
