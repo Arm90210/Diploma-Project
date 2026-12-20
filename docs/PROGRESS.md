@@ -1072,3 +1072,7 @@ Not verified:
   - Checked on GitHub: the pushed PDF has all 18 pages. GitHub's PDF viewer shows five pages at a time, with a "More Pages" button for the next five. GitHub has no preview for Word files, only "View raw" (a download). `thesis/README.md` now says both.
 - Found while checking: the small green labels in the deck (`.tag`) named only Latin fonts, so their Armenian capitals fell back to whatever system font had them (Adwaita Mono here, a different one on other machines). The deck's stylesheet now puts Noto Sans Armenian first for them.
 - Rebuilt the slide PDF with static font files instead of the variable web fonts. Chrome had embedded those as 30 Type 3 fonts, which are slow in browser PDF viewers; now all 15 fonts are ordinary TrueType and the file is 0.9 MB instead of 1.35 MB. Checked with PDF.js (the engine GitHub uses): all 18 pages draw without errors.
+
+## 2026-12-21 — Database tests rerun
+
+- Reran `npm run test:db` against PostgreSQL 17 in Docker after the recommender's `topK` change (2026-12-20): **22 of 22 pass** in 43 s, including "live recommendations" (personal picks from similar listeners, known tracks excluded, real catalog only) and the full user journey. As usual, the run removed what it created and reloaded the demo catalog and synthetic data. No files changed.
