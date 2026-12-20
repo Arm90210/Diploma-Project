@@ -1,4 +1,4 @@
-// Community matching (docs/COMMUNITIES.md "Community Discovery model", step 6b.2). Pure.
+// Community matching (docs/COMMUNITIES.md, «Community Discovery մոդելը», step 6b.2). Pure.
 //   C(u,c) = Σ w_i·x_i / Σ w_i over the available signals x_i ∈ {S, A, F},
 //   with w = 0.60 (S), 0.25 (A), 0.15 (F): renormalised, so a missing signal is neither 0 nor 1.
 // Fallbacks, each labelled in `basis`:

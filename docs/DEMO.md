@@ -1,162 +1,162 @@
-# Demonstration script
+# Ցուցադրության սցենար
 
-A rehearsed walkthrough of MusicSphere for the defense, about 15 minutes. It shows each part of the system working, and links each screen to the mathematics behind it.
+MusicSphere-ի փորձարկված ցուցադրություն պաշտպանության համար՝ մոտ 15 րոպե։ Այն ցույց է տալիս համակարգի յուրաքանչյուր մասի աշխատանքը և յուրաքանչյուր էջ կապում է դրա հիմքում ընկած մաթեմատիկայի հետ։
 
-It was rehearsed end to end on 2026-12-20 on a clean installation. The code was a fresh clone from GitHub, installed with [SETUP.md](SETUP.md) into an empty database, with Node 24.22 and npm 11.19. Every step below was done in that installation, and every number quoted is what the screen showed.
+Սցենարն ամբողջությամբ փորձարկվել է 2026-12-20-ին մաքուր տեղադրման վրա։ Կոդը GitHub-ից թարմ պատճեն էր՝ տեղադրված [SETUP.md](SETUP.md)-ով դատարկ տվյալների բազայում, Node 24.22-ով և npm 11.19-ով։ Ստորև նշված յուրաքանչյուր քայլ կատարվել է այդ տեղադրման մեջ, և բերված յուրաքանչյուր թիվ այն է, ինչ ցույց էր տալիս էկրանը։
 
-## Before the defense
+## Պաշտպանությունից առաջ
 
-**The day before**
-1. Install following [SETUP.md](SETUP.md), including `npm run db:seed` and `npm run db:synthetic`. On an existing installation, `git pull`, `npm ci`, `npm run db:generate` and `npm run db:migrate` bring it up to date.
-2. Run `npm test` and `npm run test:db`. Both should pass.
-3. Prepare a short audio file you made or may share: WAV, MP3 or FLAC, at least 5 seconds. Optionally add a cover of at least 200 × 200 px. If you have nothing else, the repository's own test files `apps/api/test/fixtures/media/tone.mp3` and `cover.jpg` work. They are a 6-second generated tone and a test pattern.
-4. Decide whether to register live (recommended: it takes 30 seconds and shows the account rules) or to use an account made in advance.
+**Նախորդ օրը**
+1. Տեղադրեք [SETUP.md](SETUP.md)-ի համաձայն՝ ներառյալ `npm run db:seed`-ը և `npm run db:synthetic`-ը։ Առկա տեղադրումը թարմացնելու համար՝ `git pull`, `npm ci`, `npm run db:generate` և `npm run db:migrate`։
+2. Գործարկեք `npm test`-ը և `npm run test:db`-ն։ Երկուսն էլ պետք է անցնեն։
+3. Պատրաստեք կարճ աուդիո ֆայլ, որը դուք եք ստեղծել կամ կարող եք կիսել՝ WAV, MP3 կամ FLAC, առնվազն 5 վայրկյան։ Ըստ ցանկության ավելացրեք առնվազն 200 × 200 պքս շապիկ։ Եթե այլ բան չկա, աշխատում են ռեպոզիտորիայի թեստային ֆայլերը՝ `apps/api/test/fixtures/media/tone.mp3` և `cover.jpg`։ Դրանք 6 վայրկյանանոց գեներացված տոն և թեստային պատկեր են։
+4. Որոշեք՝ գրանցվե՞լ կենդանի (խորհուրդ է տրվում. տևում է 30 վայրկյան և ցույց է տալիս հաշվի կանոնները), թե՞ օգտագործել նախապես ստեղծված հաշիվ։
 
-**Ten minutes before**
-1. Start the database (`docker compose up -d --wait db`), then `npm run dev`. Wait until the terminal shows `API: http://localhost:3001` before opening the browser. A page opened earlier says "Account server unavailable"; press **Reconnect**.
-2. Open <http://127.0.0.1:5173> in a browser window at least 1280 px wide, at 100 % zoom.
-3. Keep these open in other tabs: [MATHEMATICS.md](MATHEMATICS.md) §9 (results), [DIAGRAMS.md](DIAGRAMS.md) Figures 1, 5 and 6, and the three evaluation reports.
-4. Turn the volume on: the demo tracks are short original audio studies, 24 seconds each.
+**Տասը րոպե առաջ**
+1. Գործարկեք տվյալների բազան (`docker compose up -d --wait db`), ապա `npm run dev`։ Սպասեք, մինչև տերմինալում երևա `API: http://localhost:3001`, նոր միայն բացեք դիտարկիչը։ Ավելի վաղ բացված էջը գրում է "Account server unavailable". սեղմեք **Reconnect**։
+2. Բացեք <http://127.0.0.1:5173> առնվազն 1280 պքս լայնությամբ դիտարկչի պատուհանում՝ 100 % մասշտաբով։
+3. Այլ ներդիրներում բաց պահեք՝ [MATHEMATICS.md](MATHEMATICS.md)-ի §9-ը (արդյունքներ), [DIAGRAMS.md](DIAGRAMS.md)-ի 1-ին, 5-րդ և 6-րդ նկարները և գնահատման երեք հաշվետվությունները։
+4. Միացրեք ձայնը. ցուցադրական երգերը կարճ ինքնատիպ աուդիո էտյուդներ են՝ յուրաքանչյուրը 24 վայրկյան։
 
-**If something fails on the day,** the mathematics does not depend on the app. `npm run pulse:evaluate`, `recommend:evaluate` and `communities:evaluate` need no database and regenerate the reports in seconds, identically.
+**Եթե պաշտպանության օրը ինչ-որ բան չաշխատի,** մաթեմատիկան կախված չէ հավելվածից։ `npm run pulse:evaluate`-ը, `recommend:evaluate`-ը և `communities:evaluate`-ը տվյալների բազա չեն պահանջում և մի քանի վայրկյանում նույնությամբ վերագեներացնում են հաշվետվությունները։
 
-## The walkthrough
+## Ցուցադրությունը
 
-Times are targets. The **Say** lines are the point to make; the links name where the details are.
+Ժամանակները նպատակային են։ **Ասել** տողերում բերված է հիմնական միտքը, իսկ հղումները ցույց են տալիս, թե որտեղ են մանրամասները։
 
-### 1. What MusicSphere is (1 min)
+### 1. Ինչ է MusicSphere-ը (1 րոպե)
 
-Show [DIAGRAMS.md](DIAGRAMS.md), Figure 1.
+Ցույց տվեք [DIAGRAMS.md](DIAGRAMS.md)-ի 1-ին նկարը։
 
-**Say:** a music platform that records only *qualified* listens and analyses them in three ways:
-- how genre taste differs between countries;
-- which tracks are genuinely trending;
-- what each listener, and each community, might like next.
+**Ասել.** երաժշտական հարթակ, որը գրանցում է միայն *հաշվառված* լսումները և վերլուծում դրանք երեք ձևով՝
+- ինչպես է ժանրային ճաշակը տարբերվում երկրների միջև,
+- որ երգերն են իրապես տենդենցում,
+- ինչ կարող է դուր գալ յուրաքանչյուր լսողին և յուրաքանչյուր համայնքին։
 
-The formulas are ordinary tested TypeScript, and the evaluation uses the same code as the app.
+Բանաձևերը սովորական թեստավորված TypeScript կոդ են, և գնահատումն օգտագործում է նույն կոդը, ինչ հավելվածը։
 
-### 2. Account and first look (1.5 min)
+### 2. Հաշիվ և առաջին ծանոթություն (1.5 րոպե)
 
-1. As a guest, press **Play the mix**. Show pause, seek, next, the queue (list button in the player) and shuffle.
-2. Press **Sign in**, then **Create an account**. Give a display name, a username, an email and a password of at least 15 characters. Then sign in.
-   - **Say:** passwords are hashed with scrypt; the session is an HttpOnly cookie; sign-in is rate limited.
-3. Scroll to **For you**: "Not enough listening yet — here are tracks you haven't heard."
-   - **Say:** personal recommendations need at least 5 listeners with similar taste, so one person's listening can't be read off the list (MATHEMATICS §2). On a new installation, that is the honest answer.
+1. Որպես հյուր սեղմեք **Play the mix**։ Ցույց տվեք դադարը, դիրքի փոփոխությունը, հաջորդ երգը, հերթը (նվագարկչի ցուցակի կոճակը) և խառը նվագարկումը։
+2. Սեղմեք **Sign in**, ապա **Create an account**։ Նշեք ցուցադրվող անուն, օգտանուն, էլ. հասցե և առնվազն 15 նիշից բաղկացած գաղտնաբառ։ Ապա մուտք գործեք։
+   - **Ասել.** գաղտնաբառերը հեշավորվում են scrypt-ով, սեսիան HttpOnly cookie է, իսկ մուտքի փորձերը սահմանափակված են։
+3. Ոլորեք մինչև **For you**՝ "Not enough listening yet — here are tracks you haven't heard."
+   - **Ասել.** անհատական առաջարկությունները պահանջում են առնվազն 5 նման ճաշակով լսող, որպեսզի ցուցակից հնարավոր չլինի կարդալ մեկ մարդու լսումները (MATHEMATICS §2)։ Նոր տեղադրման դեպքում սա է ազնիվ պատասխանը։
 
-### 3. Upload a track (1.5 min)
+### 3. Երգի վերբեռնում (1.5 րոպե)
 
-1. Sidebar → **Share your music**.
-2. Choose the audio file and the cover, give a title and one genre, and tick the rights declaration. Press **Upload to MusicSphere**.
-3. It appears under **Your uploads**, with its format, size and declaration date.
-4. Search for its title in the top bar: it is in the public catalog now.
+1. Կողային վահանակ → **Share your music**։
+2. Ընտրեք աուդիո ֆայլը և շապիկը, նշեք անվանում և մեկ ժանր, նշեք իրավունքների հայտարարությունը։ Սեղմեք **Upload to MusicSphere**։
+3. Երգը հայտնվում է **Your uploads**-ում՝ իր ձևաչափով, չափով և հայտարարության ամսաթվով։
+4. Որոնեք դրա անվանումը վերևի որոնման դաշտում. այն այժմ հրապարակային կատալոգում է։
 
-**Say:** files are checked by their content, not their name, and stored under a generated name. Covers lose hidden data such as location. Streaming supports seeking (byte ranges).
+**Ասել.** ֆայլերը ստուգվում են ըստ բովանդակության, ոչ թե անվան, և պահվում են գեներացված անունով։ Շապիկներից հեռացվում են թաքնված տվյալները, օրինակ՝ տեղորոշումը։ Սթրիմինգը թույլ է տալիս փոխել դիրքը (բայթերի միջակայքեր)։
 
-### 4. A listen that counts (2 min)
+### 4. Հաշվառված լսում (2 րոպե)
 
-1. Play **Blue Room** and let it run for at least 12 seconds without skipping.
-   - **Say:** the threshold is `min(30 s, half the track)`, and these tracks are 24 s.
-2. Watch it disappear from **For you**: that list holds only tracks you haven't heard.
-   - Tip: like tracks from the track page, not from For you, because that list re-orders the moment a listen counts.
-3. **Your library → Recently played** shows the counted listen.
-4. Open the track page (the **•••** button on a row). It shows:
-   - **Your counted listens: 1**;
-   - **Listeners on MusicSphere: < 10**, "Shown from 10 listeners".
+1. Նվագարկեք **Blue Room**-ը և թողեք այն առնվազն 12 վայրկյան՝ առանց առաջ անցնելու։
+   - **Ասել.** շեմն է `min(30 վ, երգի կեսը)`, իսկ այս երգերը 24 վ են։
+2. Տեսեք, թե ինչպես է այն անհետանում **For you**-ից. այդ ցուցակում միայն չլսած երգերն են։
+   - Խորհուրդ. երգերը հավանեք երգի էջից, ոչ թե For you-ից, քանի որ այդ ցուցակը վերադասավորվում է լսումը հաշվառվելու պահին։
+3. **Your library → Recently played**-ը ցույց է տալիս հաշվառված լսումը։
+4. Բացեք երգի էջը (տողի **•••** կոճակը)։ Այն ցույց է տալիս՝
+   - **Your counted listens: 1**,
+   - **Listeners on MusicSphere: < 10**, "Shown from 10 listeners"։
 
-**Say:** the browser only reports where the media is and whether it plays. The server credits time and decides (MATHEMATICS §1; DIAGRAMS Figure 5). Pausing and skipping ahead earn nothing, and a replay counts again only after 30 minutes. Groups under 10 are never shown.
+**Ասել.** դիտարկիչը միայն հաղորդում է, թե որտեղ է մեդիան և արդյոք այն նվագարկվում է։ Ժամանակը հաշվառում և որոշումը կայացնում է սերվերը (MATHEMATICS §1; DIAGRAMS, 5-րդ նկար)։ Դադարը և առաջ անցնելը ոչինչ չեն տալիս, իսկ կրկնակի լսումը կրկին հաշվվում է միայն 30 րոպե անց։ 10-ից փոքր խմբերը երբեք չեն ցուցադրվում։
 
-### 5. Library, playlist and review (1.5 min)
+### 5. Գրադարան, երգացանկ և կարծիք (1.5 րոպե)
 
-1. On the Blue Room page press **Like**.
-2. On your uploaded track press **+** (Add to playlist), then **New playlist**. Type a name and press Enter. The new playlist already contains the track.
-3. In the library, switch **Public playlist** on: "Anyone with the link can see it". **Open its page**.
-4. On a track page, **Rate this track**: 4 stars, a sentence, and switch **Public review** on. The page shows "1 public rating".
+1. Blue Room-ի էջում սեղմեք **Like**։
+2. Ձեր վերբեռնած երգի վրա սեղմեք **+** (Add to playlist), ապա **New playlist**։ Մուտքագրեք անուն և սեղմեք Enter։ Նոր երգացանկում արդեն կա այդ երգը։
+3. Գրադարանում միացրեք **Public playlist**-ը՝ "Anyone with the link can see it"։ Սեղմեք **Open its page**։
+4. Երգի էջում՝ **Rate this track**. 4 աստղ, մեկ նախադասություն, և միացրեք **Public review**-ն։ Էջը ցույց է տալիս "1 public rating"։
 
-**Say:** everything is private by default. Private reviews never count in the average.
+**Ասել.** լռելյայն ամեն ինչ անձնական է։ Անձնական կարծիքները երբեք չեն հաշվվում միջինում։
 
-### 6. Communities (1.5 min)
+### 6. Համայնքներ (1.5 րոպե)
 
-1. **Communities → Explore communities → New community**. Type a name and press Enter; the address is filled in automatically.
-2. Write a post, link a track in the **No track** menu, and press **Post**. React with 🔥.
-3. Open the **Trends** tab: "Not enough members listening yet."
-   - **Say:** Community Pulse needs 10 members who opted in.
-   - It shows **Members 0** although the header says 1 member. Trends counts complete UTC days only, so a community made today appears tomorrow.
+1. **Communities → Explore communities → New community**։ Մուտքագրեք անուն և սեղմեք Enter. հասցեն լրացվում է ավտոմատ։
+2. Գրեք գրառում, **No track** ընտրացանկում կապեք երգ և սեղմեք **Post**։ Արձագանքեք 🔥-ով։
+3. Բացեք **Trends** ներդիրը՝ "Not enough members listening yet."
+   - **Ասել.** Community Pulse-ին անհրաժեշտ է համաձայնություն տված 10 անդամ։
+   - Այն ցույց է տալիս **Members 0**, թեև վերնագրում գրված է 1 անդամ։ Trends-ը հաշվում է միայն ամբողջական UTC օրերը, ուստի այսօր ստեղծված համայնքը կերևա վաղը։
 
-### 7. Music Pulse: the mathematics (4 min)
+### 7. Music Pulse. մաթեմատիկան (4 րոպե)
 
-Open **Music Pulse**; it starts on **Synthetic demonstration**.
+Բացեք **Music Pulse**-ը. այն բացվում է **Synthetic demonstration** դիտումով։
 
-**Say first:** this is a generated dataset with *planted* patterns, labelled as such everywhere, and never mixed with real data. It has 908 listeners in 17 countries and 52 126 counted listens, from seed 20261117 (DIAGRAMS Figure 7).
+**Նախ ասել.** սա գեներացված տվյալներ են՝ *դրված* օրինաչափություններով, որոնք ամենուր նշված են որպես այդպիսին և երբեք չեն խառնվում իրական տվյալների հետ։ Դրանում կա 908 լսող 17 երկրում և 52 126 հաշվառված լսում՝ 20261117 սերմից (DIAGRAMS, 7-րդ նկար)։
 
-1. **The map** (Listeners): countries coloured by listeners this week. Iceland stays grey: it has only 8 listeners, under the threshold.
-2. **Trending now:**
-   - The three planted breakouts are on top: Electronic sample 2 (78.3), Hip-Hop sample 3 (76.5) and Indie sample 1 (71.4). Each row shows U₀ → U₁, the growth g, the like and repeat rates and the score.
-   - The one-day spike, Ambient sample 1, has the largest raw growth (+330 %) yet ranks 7th.
-   - **Say:** walk through the formula on the screen and the worked example in MATHEMATICS §5. Precision@3 is 1.00, against 0.33 for raw growth and for popularity.
-3. **Countries:** choose **Armenia** in the region menu, then the map's **Similarity** view, then the **globe** button to see the whole world.
-   - **Say:** similarity is 1 − total variation distance between genre mixes (MATHEMATICS §4). Estimated and planted distances correlate at 0.905.
-4. **Community Pulse** (further down), **Jazz Circle**:
-   - Members 112, +124 %, from a planted newcomer wave.
-   - "New members or new taste?": Jazz is 28 % of everyone's listening but 33 % among those who stayed.
-   - **Say:** so the change is new people, not changed taste (MATHEMATICS §7). Small Hours (8 members) stays hidden.
-5. Switch to **Our platform**: "No country has 10 or more listeners this week yet, so the whole map stays grey."
-   - **Say:** this is the privacy threshold working on real data, not an error.
+1. **Քարտեզը** (Listeners). երկրները գունավորված են ըստ այս շաբաթվա լսողների։ Իսլանդիան մնում է մոխրագույն. այն ունի ընդամենը 8 լսող՝ շեմից ցածր։
+2. **Trending now**.
+   - Վերևում երեք դրված «բեկումնային» երգերն են՝ Electronic sample 2 (78.3), Hip-Hop sample 3 (76.5) և Indie sample 1 (71.4)։ Յուրաքանչյուր տող ցույց է տալիս U₀ → U₁-ը, g աճը, հավանումների և կրկնակի լսումների բաժինները և գնահատականը։
+   - Միօրյա պոռթկումը՝ Ambient sample 1-ը, ունի ամենամեծ հարաբերական աճը (+330 %), բայց զբաղեցնում է 7-րդ տեղը։
+   - **Ասել.** բացատրեք էկրանի բանաձևը և MATHEMATICS §5-ի մշակված օրինակը։ Precision@3-ը 1.00 է՝ հարաբերական աճի և հայտնիության 0.33-ի դիմաց։
+3. **Երկրներ.** տարածաշրջանի ընտրացանկում ընտրեք **Armenia**, ապա քարտեզի **Similarity** դիտումը, ապա **globe** կոճակը՝ ամբողջ աշխարհը տեսնելու համար։
+   - **Ասել.** նմանությունը 1 − ժանրային բաշխումների ընդհանուր վարիացիայի հեռավորությունն է (MATHEMATICS §4)։ Գնահատված և դրված հեռավորությունների կոռելյացիան 0.905 է։
+4. **Community Pulse** (ավելի ներքև), **Jazz Circle**.
+   - Members 112, +124 %՝ նոր անդամների դրված ալիքից։
+   - "New members or new taste?". Jazz-ը բոլորի լսումների 28 %-ն է, իսկ մնացած անդամների մեջ՝ 33 %-ը։
+   - **Ասել.** ուրեմն փոփոխությունը նոր մարդիկ են, ոչ թե փոխված ճաշակ (MATHEMATICS §7)։ Small Hours-ը (8 անդամ) մնում է թաքցված։
+5. Անցեք **Our platform**-ին՝ "No country has 10 or more listeners this week yet, so the whole map stays grey."
+   - **Ասել.** սա իրական տվյալների վրա աշխատող գաղտնիության շեմն է, ոչ թե սխալ։
 
-### 8. Profile and consent (1 min)
+### 8. Պրոֆիլ և համաձայնություն (1 րոպե)
 
-1. **Profile → What you've been playing:** counted listens, listening time, genre mix.
-   - "Compared with others" waits for 10 other listeners.
-2. **Your country in Music Pulse:** choose Armenia (or click it on the map), tick the consent box, then **Share country**.
-   - The page shows "Sharing: Armenia since …".
-   - Then **Withdraw and remove from past listens**.
-   - **Say:** a country is used only with explicit consent, and withdrawing also removes it from past listens. No GPS or IP address is used.
-3. **Sharing:** "Take part in community suggestions and trends" is off by default.
+1. **Profile → What you've been playing.** հաշվառված լսումներ, լսելու ժամանակ, ժանրային խառնուրդ։
+   - "Compared with others"-ը սպասում է 10 այլ լսողի։
+2. **Your country in Music Pulse.** ընտրեք Armenia (կամ սեղմեք քարտեզի վրա), նշեք համաձայնության վանդակը, ապա **Share country**։
+   - Էջը ցույց է տալիս "Sharing: Armenia since …"։
+   - Ապա **Withdraw and remove from past listens**։
+   - **Ասել.** երկիրն օգտագործվում է միայն հստակ համաձայնությամբ, իսկ հետկանչը այն հեռացնում է նաև անցյալ լսումներից։ GPS կամ IP հասցե չի օգտագործվում։
+3. **Sharing.** "Take part in community suggestions and trends"-ը լռելյայն անջատված է։
 
-### 9. Results and limits (2 min)
+### 9. Արդյունքներ և սահմանափակումներ (2 րոպե)
 
-Show [MATHEMATICS.md](MATHEMATICS.md) §9.
+Ցույց տվեք [MATHEMATICS.md](MATHEMATICS.md)-ի §9-ը։
 
-| Question | Result | Baseline |
+| Հարց | Արդյունք | Բազային մեթոդ |
 | --- | --- | --- |
-| Trend score finds the planted breakouts | Precision@3 = 1.00 | 0.33 |
-| Recommendations | NDCG@10 = 0.409 | 0.294 (popularity) |
-| Community suggestions | NDCG@3 = 0.598 | 0.226 (member count) |
+| Տենդենցի գնահատականը գտնում է դրված «բեկումները» | Precision@3 = 1.00 | 0.33 |
+| Առաջարկություններ | NDCG@10 = 0.409 | 0.294 (հայտնիություն) |
+| Համայնքների առաջարկներ | NDCG@3 = 0.598 | 0.226 (անդամների թիվ) |
 
-**Say the main limitation plainly:** the generator plants the very patterns the models look for. So the results show the implementation recovers known structure, not how real listeners behave; that needs real, consented data.
+**Հիմնական սահմանափակումը ասել պարզ.** գեներատորը դնում է հենց այն օրինաչափությունները, որոնք փնտրում են մոդելները։ Ուստի արդյունքները ցույց են տալիս, որ իրականացումը գտնում է հայտնի կառուցվածքը, այլ ոչ թե այն, թե ինչպես են վարվում իրական լսողները. դրա համար անհրաժեշտ են համաձայնությամբ հավաքված իրական տվյալներ։
 
-## Questions to expect
+## Սպասվող հարցեր
 
-| Question | Short answer | Details |
+| Հարց | Կարճ պատասխան | Մանրամասներ |
 | --- | --- | --- |
-| Can someone fake listens? | A modified client can report plausible positions. The server bounds credit by real time and sequence numbers, and applies a 30-minute cooldown and a cap of 3 per day; it cannot prove audio played | MATHEMATICS §1 |
-| Why cosine similarity? | It compares the proportions of taste, not how much someone listens | MATHEMATICS §2 |
-| Why percentile ranks in the trend score? | They put growth and rates on one scale, and a single extreme value can't dominate | MATHEMATICS §5 |
-| Why total variation? | A metric in [0, 1], readable as the largest share difference any set of genres can have | MATHEMATICS §4 |
-| Are the weights learned? | No. They are declared and shown; the evaluation tests sensitivity, and only the neighbour count was tuned, on validation data | MATHEMATICS §5–6 |
-| Is the privacy threshold anonymity? | No. It is a project safeguard, not differential privacy | MATHEMATICS §8 |
-| Why no personal picks in the demo? | They need 5 similar real listeners; the evaluation shows the method on synthetic data | EVALUATION-RECOMMENDATIONS.md |
+| Կարո՞ղ է որևէ մեկը կեղծել լսումները | Փոփոխված կլիենտը կարող է հաղորդել հավանական դիրքեր։ Սերվերը սահմանափակում է հաշվառումը իրական ժամանակով և հերթական համարներով, կիրառում է 30 րոպեանոց դադար և օրական 3 լսումի սահման. այն չի կարող ապացուցել, որ աուդիոն իրապես նվագարկվել է | MATHEMATICS §1 |
+| Ինչու՞ կոսինուսային նմանություն | Այն համեմատում է ճաշակի համամասնությունները, ոչ թե լսումների քանակը | MATHEMATICS §2 |
+| Ինչու՞ պերցենտիլային ռանգեր տենդենցի գնահատականում | Դրանք աճը և բաժինները բերում են մեկ սանդղակի, և մեկ ծայրահեղ արժեք չի կարող գերակայել | MATHEMATICS §5 |
+| Ինչու՞ ընդհանուր վարիացիա | Մետրիկա է [0, 1]-ում, որը մեկնաբանվում է որպես ժանրերի ցանկացած խմբի բաժնի ամենամեծ տարբերություն | MATHEMATICS §4 |
+| Կշիռները ուսուցանվա՞ծ են | Ոչ։ Դրանք հայտարարված և ցուցադրված են. գնահատումը ստուգում է զգայունությունը, և միայն հարևանների թիվն է ընտրվել՝ վավերացման տվյալներով | MATHEMATICS §5–6 |
+| Գաղտնիության շեմը անանունությո՞ւն է | Ոչ։ Այն նախագծի պաշտպանական միջոց է, ոչ թե դիֆերենցիալ գաղտնիություն | MATHEMATICS §8 |
+| Ինչու՞ ցուցադրությունում անհատական առաջարկներ չկան | Դրանց անհրաժեշտ է 5 նման իրական լսող. գնահատումը մեթոդը ցույց է տալիս սինթետիկ տվյալներով | EVALUATION-RECOMMENDATIONS.md |
 
-## Rehearsing again on a clean database
+## Կրկին փորձարկում մաքուր տվյալների բազայով
 
-The rehearsal leaves an account, an upload, a playlist and a community behind. The app cannot delete accounts. To rehearse on a fresh database without touching your main one, use a second database in the same PostgreSQL:
+Փորձարկումից հետո մնում են հաշիվ, վերբեռնում, երգացանկ և համայնք։ Հավելվածը չի կարող ջնջել հաշիվները։ Հիմնական տվյալների բազային չդիպչելով թարմ բազայով փորձարկելու համար օգտագործեք երկրորդ տվյալների բազա նույն PostgreSQL-ում՝
 
 ```sh
-docker compose exec db createdb -U music music_demo     # prefix with sudo if needed
+docker compose exec db createdb -U music music_demo     # անհրաժեշտության դեպքում՝ sudo-ով
 ```
 
-Then edit `apps/api/.env`:
-1. Change the database name at the end of `DATABASE_URL` from `music_diploma` to `music_demo`.
-2. Give the demo **its own uploads folder**, for example `STORAGE_DIR="/tmp/musicsphere-demo-storage"`. This is not optional: when the API starts, and every hour, it deletes uploaded files that its current database does not refer to. Pointed at `music_demo` with the default folder, it would delete the uploads of `music_diploma`.
+Ապա խմբագրեք `apps/api/.env`-ը.
+1. `DATABASE_URL`-ի վերջում տվյալների բազայի անունը `music_diploma`-ից փոխեք `music_demo`-ի։
+2. Ցուցադրությանը տվեք **սեփական վերբեռնումների թղթապանակ**, օրինակ՝ `STORAGE_DIR="/tmp/musicsphere-demo-storage"`։ Սա պարտադիր է. գործարկման ժամանակ և ամեն ժամ API-ն ջնջում է այն վերբեռնված ֆայլերը, որոնց ընթացիկ տվյալների բազան չի հղվում։ `music_demo`-ին ուղղված և լռելյայն թղթապանակով այն կջնջեր `music_diploma`-ի վերբեռնումները։
 
-Run `npm run db:migrate`, `npm run db:seed` and `npm run db:synthetic`, then `npm run dev`. Afterwards, restore both lines in `.env`, delete the demo storage folder, and remove the database:
+Գործարկեք `npm run db:migrate`, `npm run db:seed` և `npm run db:synthetic`, ապա `npm run dev`։ Դրանից հետո վերականգնեք `.env`-ի երկու տողերը, ջնջեք ցուցադրության պահման թղթապանակը և հեռացրեք տվյալների բազան՝
 
 ```sh
 docker compose exec db dropdb -U music music_demo
 ```
 
-The 2026-12-20 rehearsal used exactly this layout: a separate empty database on the same server, with a separate uploads folder (the clone's own `apps/api/storage`). The database was created with SQL (`CREATE DATABASE`), since Docker needed `sudo` on that machine.
+2026-12-20-ի փորձարկումն օգտագործել է ճիշտ այս կառուցվածքը՝ առանձին դատարկ տվյալների բազա նույն սերվերում՝ առանձին վերբեռնումների թղթապանակով (պատճենի սեփական `apps/api/storage`-ը)։ Տվյալների բազան ստեղծվել է SQL-ով (`CREATE DATABASE`), քանի որ այդ համակարգչում Docker-ը պահանջում էր `sudo`։
 
-## Notes
+## Նշումներ
 
-- The interface is responsive, with bottom navigation on phones. The walkthrough is designed for a desktop window.
-- Audio, covers and map: the demo audio and covers are original, generated by `scripts/generate-demo-assets.py`. The map is Natural Earth (public domain), converted by `scripts/build-world-map.py`. No third-party recordings or album art are included.
+- Ինտերֆեյսը հարմարվող է՝ հեռախոսներում ներքևի նավիգացիայով։ Ցուցադրությունը նախատեսված է համակարգչի պատուհանի համար։
+- Աուդիո, շապիկներ և քարտեզ. ցուցադրական աուդիոն և շապիկները ինքնատիպ են և գեներացված են `scripts/generate-demo-assets.py`-ով։ Քարտեզը Natural Earth-ից է (հանրային սեփականություն)՝ փոխարկված `scripts/build-world-map.py`-ով։ Երրորդ կողմի ձայնագրություններ կամ ալբոմների շապիկներ ներառված չեն։

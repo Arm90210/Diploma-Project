@@ -1,4 +1,4 @@
-// Music Pulse formulas (docs/MATHEMATICS.md sections 2–3). Pure and unit-tested:
+// Music Pulse formulas (docs/MATHEMATICS.md sections 4–5). Pure and unit-tested:
 // no database, clock or HTTP. Times are UTC milliseconds; windows are half-open [start, end).
 
 export const DAY_MS = 86_400_000;

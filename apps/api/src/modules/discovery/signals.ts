@@ -1,4 +1,4 @@
-// Community Discovery signals (docs/COMMUNITIES.md "Community Discovery model", step 6b.1).
+// Community Discovery signals (docs/COMMUNITIES.md, «Community Discovery մոդելը», step 6b.1).
 // Pure: no database, clock or HTTP. Everything is computed "as of" a cutoff time, from listens
 // before it and membership, follows and blocks in force at it, so an evaluation can build
 // features at a training cutoff without seeing later data. For one user u and community c:

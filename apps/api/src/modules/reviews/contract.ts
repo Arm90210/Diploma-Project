@@ -1,6 +1,6 @@
 import type { PersonSummary } from '../social/contract.js';
 
-// Step 3.4: track ratings and reviews (docs/ARCHITECTURE.md, "Ratings and reviews").
+// Step 3.4: track ratings and reviews (docs/ARCHITECTURE.md, «Գնահատականներ և կարծիքներ»).
 export const REVIEW_MAX = 1000;
 export const REVIEWS_SHOWN = 50;
 export type ReviewInput = { rating: number; body: string; isPublic: boolean };

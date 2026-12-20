@@ -1,4 +1,4 @@
-// Song recommendations (docs/MATHEMATICS.md section 1). Pure: no database, clock or HTTP.
+// Song recommendations (docs/MATHEMATICS.md section 2). Pure: no database, clock or HTTP.
 import { capDaily, type EventRow } from '../analytics/math.js';
 
 export const DEFAULT_NEIGHBOURS = 20;

@@ -1,5 +1,5 @@
 // Deterministic synthetic dataset for the "Synthetic demonstration" mode and for
-// evaluating the Pulse models (MATHEMATICS.md, ARCHITECTURE.md "Privacy and reproducibility").
+// evaluating the Pulse models (MATHEMATICS.md, ARCHITECTURE.md, «Գաղտնիություն և վերարտադրելիություն»).
 // Pure: the same config always yields identical users, tracks, events and IDs. Known
 // patterns are planted so the models can be checked against ground truth:
 //   - regional genre preferences (true distributions are returned as `truth`)

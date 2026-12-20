@@ -1,338 +1,338 @@
-# Mathematical methods, results and limitations
+# Մաթեմատիկական մեթոդներ, արդյունքներ և սահմանափակումներ
 
-This document defines every model MusicSphere uses and gives a worked example for each. It reports what the models achieve on the synthetic dataset and states what that does and does not show. Everything described here is implemented, tested and used by the running application.
+Այս փաստաթուղթը սահմանում է MusicSphere-ում օգտագործվող յուրաքանչյուր մոդել և յուրաքանչյուրի համար բերում մշակված օրինակ։ Այն ներկայացնում է, թե ինչի են հասնում մոդելները սինթետիկ տվյալների վրա, և նշում, թե դա ինչ է ցույց տալիս և ինչ՝ ոչ։ Այստեղ նկարագրված ամեն ինչ իրականացված է, թեստավորված և օգտագործվում է աշխատող հավելվածում։
 
-Each worked example was recomputed with the project's own functions (the code that serves the app), not by hand. The numbers in the results sections come from the three evaluation reports, which any machine regenerates identically from a fixed seed (section 10):
-- [EVALUATION-PULSE.md](EVALUATION-PULSE.md);
-- [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md);
-- [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md).
+Յուրաքանչյուր մշակված օրինակ վերահաշվարկվել է նախագծի սեփական ֆունկցիաներով (այն կոդով, որը սպասարկում է հավելվածը), ոչ թե ձեռքով։ Արդյունքների բաժինների թվերը վերցված են գնահատման երեք հաշվետվություններից, որոնք ցանկացած համակարգիչ ֆիքսված սերմից վերագեներացնում է նույնությամբ (բաժին 10).
+- [EVALUATION-PULSE.md](EVALUATION-PULSE.md).
+- [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md).
+- [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md)։
 
-How the models fit into the system: [DIAGRAMS.md](DIAGRAMS.md), Figures 5–7.
+Ինչպես են մոդելները տեղավորվում համակարգում՝ [DIAGRAMS.md](DIAGRAMS.md), նկարներ 5–7։
 
-| § | Question | Method | Code (`apps/api/src/modules/`) |
+| § | Հարց | Մեթոդ | Կոդ (`apps/api/src/modules/`) |
 | --- | --- | --- | --- |
-| 1 | Which plays count as a listen? | Policy `listen-v1`: credited time from sequenced heartbeats | `listening/policy.ts` |
-| 2 | What might this person like next? | Genre taste vectors, cosine nearest neighbours, popularity fallback | `recommend/model.ts` |
-| 3 | How does my taste compare with everyone's? | Genre shares and total variation | `listening/stats.ts` |
-| 4 | How do countries differ in taste? | Genre distributions per country, total variation distance | `analytics/math.ts`, `analytics/pulse.ts` |
-| 5 | Which tracks are genuinely trending? | Trend score: smoothed growth and engagement, percentile ranks, audience shrinkage | `analytics/math.ts` |
-| 6 | Which communities suit this person? | Weighted match of genre cosine, artist Jaccard and friends | `discovery/signals.ts`, `discovery/match.ts` |
-| 7 | Is a community changing, or just gaining people? | Community Pulse: membership windows, genre shift, members who stayed | `analytics/community-pulse.ts` |
+| 1 | Ո՞ր նվագարկումներն են հաշվվում որպես լսում | `listen-v1` կանոն. հաշվառված ժամանակ՝ համարակալված ազդանշաններից | `listening/policy.ts` |
+| 2 | Ի՞նչ կարող է դուր գալ այս մարդուն | Ժանրային ճաշակի վեկտորներ, կոսինուսային մոտակա հարևաններ, հայտնիությունը՝ որպես պահուստային տարբերակ | `recommend/model.ts` |
+| 3 | Ինչպե՞ս է իմ ճաշակը համեմատվում բոլորինի հետ | Ժանրերի բաժիններ և ընդհանուր վարիացիա | `listening/stats.ts` |
+| 4 | Ինչպե՞ս են երկրները տարբերվում ճաշակով | Ժանրային բաշխումներ ըստ երկրների, ընդհանուր վարիացիայի հեռավորություն | `analytics/math.ts`, `analytics/pulse.ts` |
+| 5 | Ո՞ր երգերն են իրապես տենդենցում | Տենդենցի գնահատական. հարթեցված աճ և ներգրավվածություն, պերցենտիլային ռանգեր, լսարանի սեղմում | `analytics/math.ts` |
+| 6 | Ո՞ր համայնքներն են համապատասխանում այս մարդուն | Ժանրային կոսինուսի, կատարողների Ժակարի և ընկերների կշռված համընկնում | `discovery/signals.ts`, `discovery/match.ts` |
+| 7 | Համայնքը փոխվու՞մ է, թե՞ պարզապես մարդիկ են ավելանում | Community Pulse. անդամակցության պատուհաններ, ժանրային շեղում, մնացած անդամներ | `analytics/community-pulse.ts` |
 
-## 0. Notation and shared rules
+## 0. Նշանակումներ և ընդհանուր կանոններ
 
-- A **counted listen** is an event `e = (u, t, τ)`: person `u` played track `t`, counted at server time `τ`. Only events produced by section 1 enter any model.
-- Every event, person, track and community is tagged **REAL** or **SYNTHETIC**. Every query selects exactly one; the two are never mixed.
-- Times are UTC. Windows are half-open, `[start, end)`. "The last 7 days" means the 7 complete UTC days before the most recent UTC midnight.
-- **Genre allocation.** A track `t` with genre set `G(t)` gives `a(t, g) = 1/|G(t)|` to each of its genres, so a two-genre track does not count twice. Tracks without a genre are left out of genre statistics and reported separately.
-- **Daily cap.** Before any genre statistic, at most 3 events per person, track and UTC day are kept (the earliest). One heavy listener on repeat therefore cannot dominate.
-- **Privacy threshold.** Any group of fewer than **10** distinct people is hidden (section 8).
+- **Հաշվառված լսումը** `e = (u, t, τ)` իրադարձություն է. `u` մարդը նվագարկել է `t` երգը, որը հաշվառվել է սերվերի `τ` ժամանակին։ Ցանկացած մոդել ստանում է միայն 1-ին բաժնում ստացված իրադարձությունները։
+- Յուրաքանչյուր իրադարձություն, մարդ, երգ և համայնք նշված է **REAL** կամ **SYNTHETIC**։ Յուրաքանչյուր հարցում ընտրում է ճիշտ մեկը. երկուսը երբեք չեն խառնվում։
+- Ժամանակները UTC են։ Պատուհանները կիսաբաց են՝ `[start, end)`։ «Վերջին 7 օրը» նշանակում է վերջին UTC կեսգիշերից առաջ եղած 7 ամբողջական UTC օրը։
+- **Ժանրային բաշխում։** `G(t)` ժանրերի բազմությամբ `t` երգը իր ժանրերից յուրաքանչյուրին տալիս է `a(t, g) = 1/|G(t)|`, ուստի երկու ժանրով երգը երկու անգամ չի հաշվվում։ Առանց ժանրի երգերը բացառվում են ժանրային վիճակագրությունից և ներկայացվում առանձին։
+- **Օրական սահմանափակում։** Ցանկացած ժանրային վիճակագրությունից առաջ յուրաքանչյուր մարդու, երգի և UTC օրվա համար պահվում է առավելագույնը 3 իրադարձություն (ամենավաղը)։ Այսպիսով կրկնությամբ լսող մեկ ակտիվ լսողը չի կարող գերիշխել։
+- **Գաղտնիության շեմ։** **10**-ից քիչ տարբեր մարդկանցից բաղկացած ցանկացած խումբ թաքցվում է (բաժին 8)։
 
-## 1. Qualified listens: policy `listen-v1`
+## 1. Հաշվառված լսումներ. `listen-v1` կանոն
 
-All later models consume counted listens, so their definition comes first.
+Բոլոր հետագա մոդելներն օգտագործում են հաշվառված լսումները, ուստի դրանց սահմանումը առաջինն է։
 
-**Definition.** The server issues a playback session for one person and one track, of duration `D`. While the track plays, the browser sends heartbeats `(s_i, p_i, π_i)`: a sequence number, the media position in milliseconds and whether it is playing. The server stamps each heartbeat with its own time `τ_i`.
+**Սահմանում։** Սերվերը թողարկում է նվագարկման սեսիա մեկ մարդու և `D` տևողությամբ մեկ երգի համար։ Երգի նվագարկման ընթացքում դիտարկիչն ուղարկում է `(s_i, p_i, π_i)` ազդանշաններ՝ հերթական համար, մեդիայի դիրքը միլիվայրկյաններով և արդյոք այն նվագում է։ Սերվերը յուրաքանչյուր ազդանշանի վրա դնում է իր սեփական `τ_i` ժամանակը։
 
-A heartbeat with `s_i ≤ s_{i−1}` is ignored, which makes retries harmless. For consecutive accepted heartbeats, let `Δτ = τ_i − τ_{i−1}` be the wall time and `Δp = p_i − p_{i−1}` the media advance. The credited time is
+`s_i ≤ s_{i−1}` ազդանշանն անտեսվում է, ինչը կրկնակի փորձերը դարձնում է անվնաս։ Հաջորդական ընդունված ազդանշանների համար `Δτ = τ_i − τ_{i−1}`-ը իրական ժամանակն է, իսկ `Δp = p_i − p_{i−1}`-ը՝ մեդիայի առաջընթացը։ Հաշվառված ժամանակն է՝
 
 ```text
-c_i = min(Δp, C)   if π_{i−1} is true (it was playing) and 0 ≤ Δp ≤ Δτ + ε
-c_i = 0            otherwise
+c_i = min(Δp, C)   եթե π_{i−1}-ը ճշմարիտ է (նվագում էր) և 0 ≤ Δp ≤ Δτ + ε
+c_i = 0            հակառակ դեպքում
 ```
 
-with tolerance `ε = 2 s` and cap `C = 60 s`. Each credited interval `[p_{i−1}, p_{i−1} + c_i)` is merged into a set `I` of disjoint intervals of the track.
+`ε = 2 վ` թույլատրելի շեղմամբ և `C = 60 վ` սահմանով։ Յուրաքանչյուր հաշվառված `[p_{i−1}, p_{i−1} + c_i)` միջակայք միավորվում է երգի չհատվող միջակայքերի `I` բազմության մեջ։
 
-- **Accepted time:** `A = Σ c_i`.
-- **Completion:** `|I| / D`, the share of the track actually covered.
-- **Qualification:** the session *qualifies* when `A ≥ min(30 s, D/2)`.
-- **Counting:** a qualifying session becomes one `ListeningEvent`, unless the same person has a counted listen of the same track in the previous **30 minutes**.
+- **Ընդունված ժամանակ.** `A = Σ c_i`։
+- **Ավարտվածություն.** `|I| / D`՝ երգի իրականում ծածկված բաժինը։
+- **Որակավորում.** սեսիան *որակավորվում է*, երբ `A ≥ min(30 վ, D/2)`։
+- **Հաշվառում.** որակավորված սեսիան դառնում է մեկ `ListeningEvent`, եթե նույն մարդը նախորդ **30 րոպեում** նույն երգի հաշվառված լսում չունի։
 
-**Worked example.** A 24-second demo track (threshold `min(30, 12) = 12 s`). The listener plays from 0 s, pauses at 10 s for ten seconds, resumes, jumps ahead to 20 s and plays to the end. Then the browser retries the last heartbeat.
+**Մշակված օրինակ։** 24 վայրկյանանոց ցուցադրական երգ (շեմ՝ `min(30, 12) = 12 վ`)։ Լսողը նվագարկում է 0 վ-ից, 10 վ-ին դադար է տալիս տասը վայրկյանով, շարունակում է, անցնում է 20 վ-ի և նվագարկում մինչև վերջ։ Այնուհետև դիտարկիչը կրկնում է վերջին ազդանշանը։
 
-| Heartbeat | Server time | Position | Playing | Credited | Why |
+| Ազդանշան | Սերվերի ժամանակ | Դիրք | Նվագում է | Հաշվառված | Պատճառ |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 0 s | 0 s | yes | 0 | First heartbeat |
-| 2 | 10 s | 10 s | no (paused) | 10 s | Was playing, advanced 10 s in 10 s |
-| 3 | 20 s | 10 s | yes | 0 | Was paused |
-| 4 | 21 s | 20 s | yes | 0 | Advanced 10 s in 1 s: a seek |
-| 5 | 25 s | 24 s | yes | 4 s | Advanced 4 s in 4 s |
-| 5 (retry) | 26 s | 24 s | yes | — | Same sequence number: ignored |
+| 1 | 0 վ | 0 վ | այո | 0 | Առաջին ազդանշանը |
+| 2 | 10 վ | 10 վ | ոչ (դադար) | 10 վ | Նվագում էր, 10 վ-ում առաջ է գնացել 10 վ |
+| 3 | 20 վ | 10 վ | այո | 0 | Դադարի մեջ էր |
+| 4 | 21 վ | 20 վ | այո | 0 | 1 վ-ում առաջ է գնացել 10 վ. դիրքի փոփոխություն |
+| 5 | 25 վ | 24 վ | այո | 4 վ | 4 վ-ում առաջ է գնացել 4 վ |
+| 5 (կրկնություն) | 26 վ | 24 վ | այո | — | Նույն հերթական համարը. անտեսվում է |
 
-`A = 14 s ≥ 12 s`, so the session counts. Completion is `(10 + 4)/24 = 0.58`, because the skipped 10–20 s stretch is not covered.
+`A = 14 վ ≥ 12 վ`, ուստի սեսիան հաշվվում է։ Ավարտվածությունը `(10 + 4)/24 = 0.58` է, քանի որ բաց թողնված 10–20 վ հատվածը ծածկված չէ։
 
-**Properties.**
-- Each interval earns at most `Δτ + ε`, so a session never earns more than its wall time plus 2 s per heartbeat. With 10-second heartbeats that is at most 20 % above real time, and never more than 60 s per heartbeat.
-- Pauses, seeks in either direction and "faster than real time" claims earn nothing.
-- Completion uses unique coverage: seeking to the end is not completion, and replays do not raise it.
+**Հատկություններ։**
+- Յուրաքանչյուր միջակայք տալիս է առավելագույնը `Δτ + ε`, ուստի սեսիան երբեք չի ստանում ավելին, քան իր իրական ժամանակը՝ գումարած 2 վ յուրաքանչյուր ազդանշանի համար։ 10 վայրկյանանոց ազդանշանների դեպքում սա իրական ժամանակից առավելագույնը 20 %-ով ավելի է և երբեք 60 վ-ից ավելի մեկ ազդանշանի համար։
+- Դադարները, դիրքի փոփոխություններն ըստ երկու ուղղությունների և «իրական ժամանակից արագ» պնդումները ոչինչ չեն տալիս։
+- Ավարտվածությունն օգտագործում է եզակի ծածկույթ. մինչև վերջ անցնելը ավարտ չէ, և կրկնակի նվագարկումները այն չեն մեծացնում։
 
-**Limitations.**
-- The server cannot know that audio really played. A modified client can report plausible positions. The rules bound inflation by real time, sequence numbers and the cooldown; they do not prove authenticity.
-- Up to one heartbeat interval (about 10 s) is lost when a track is switched mid-play.
-- The 30-second and 30-minute values are design choices, not measured optima.
+**Սահմանափակումներ։**
+- Սերվերը չի կարող իմանալ, որ աուդիոն իրականում նվագել է։ Փոփոխված կլիենտը կարող է հաղորդել հավանական դիրքեր։ Կանոնները սահմանափակում են ուռճացումը իրական ժամանակով, հերթական համարներով և սառեցման ժամանակով. դրանք իսկությունը չեն ապացուցում։
+- Երգը նվագարկման կեսին փոխելիս կարող է կորչել մինչև մեկ ազդանշանի միջակայք (մոտ 10 վ)։
+- 30 վայրկյան և 30 րոպե արժեքները նախագծային ընտրություններ են, ոչ թե չափված օպտիմումներ։
 
-## 2. Genre taste and cosine recommendations
+## 2. Ժանրային ճաշակ և կոսինուսային առաջարկություններ
 
-**Taste vector.** For person `u` and genre `g`, over the person's capped counted listens in a history window:
+**Ճաշակի վեկտոր։** `u` մարդու և `g` ժանրի համար՝ պատմության պատուհանում մարդու սահմանափակված հաշվառված լսումների վրա.
 
 ```text
 v[u, g] = Σ_e a(track(e), g)
 ```
 
-**Similarity.** `sim(u, w) = (v[u] · v[w]) / (‖v[u]‖ ‖v[w]‖)`, and 0 when either vector is zero. Since vectors are nonnegative, `sim ∈ [0, 1]`. It is scale-invariant: `sim(u, λw) = sim(u, w)` for `λ > 0`. So it compares the *proportions* of taste, not how much someone listens. For example, `(3, 4)` and `(4, 3)` give `24/25 = 0.96`.
+**Նմանություն։** `sim(u, w) = (v[u] · v[w]) / (‖v[u]‖ ‖v[w]‖)`, և 0, երբ վեկտորներից որևէ մեկը զրոյական է։ Քանի որ վեկտորները ոչ բացասական են, `sim ∈ [0, 1]`։ Այն անփոփոխ է մասշտաբի նկատմամբ՝ `sim(u, λw) = sim(u, w)` `λ > 0`-ի դեպքում։ Այսպիսով այն համեմատում է ճաշակի *համամասնությունները*, ոչ թե թե որքան է մարդը լսում։ Օրինակ՝ `(3, 4)`-ը և `(4, 3)`-ը տալիս են `24/25 = 0.96`։
 
-**Neighbour score.** Take the `k` people most similar to `u`, using only positive similarities (ties broken by ID). This set is `N(u)`. For a track `t` that `u` has not heard:
+**Հարևանների գնահատական։** Վերցնել `u`-ին ամենանման `k` մարդկանց՝ օգտագործելով միայն դրական նմանությունները (հավասարության դեպքում որոշում է ID-ն)։ Այս բազմությունը `N(u)`-ն է։ `u`-ի չլսած `t` երգի համար՝
 
 ```text
-score(u, t) = Σ_{w ∈ N(u)} sim(u, w) · [w heard t]  /  Σ_{w ∈ N(u)} sim(u, w)
+score(u, t) = Σ_{w ∈ N(u)} sim(u, w) · [w-ն լսել է t-ն]  /  Σ_{w ∈ N(u)} sim(u, w)
 ```
 
-The score lies in `[0, 1]`: the similarity-weighted share of neighbours who listened to `t`. Ties are broken by the number of distinct listeners, then by track ID, so results are deterministic.
+Գնահատականը `[0, 1]`-ում է՝ `t`-ն լսած հարևանների նմանությամբ կշռված բաժինը։ Հավասարությունները լուծվում են ըստ տարբեր լսողների թվի, ապա ըստ երգի ID-ի, ուստի արդյունքները դետերմինացված են։
 
-**Fallback.** If there are too few useful neighbours, or no personal candidates, the list is the most popular unheard tracks by distinct listeners. Popularity is also the evaluation's baseline.
+**Պահուստային տարբերակ։** Եթե օգտակար հարևանները չափազանց քիչ են կամ անհատական թեկնածուներ չկան, ցուցակը կազմվում է ամենահայտնի չլսված երգերից՝ ըստ տարբեր լսողների։ Հայտնիությունը նաև գնահատման բազային մեթոդն է։
 
-**Worked example.** Four listeners and the genres Jazz and Rock. Track `z` is both Jazz and Rock.
+**Մշակված օրինակ։** Չորս լսող և Jazz ու Rock ժանրերը։ `z` երգը և՛ Jazz է, և՛ Rock։
 
-| Person | Counted listens | Vector (Jazz, Rock) | sim with u |
+| Մարդ | Հաշվառված լսումներ | Վեկտոր (Jazz, Rock) | sim u-ի հետ |
 | --- | --- | --- | --- |
-| u | 3 Jazz tracks, 1 Rock | (3, 1) | — |
-| w₁ | 7 Jazz plays, 3 Rock plays, including tracks x, y, r₂ | (7, 3) | 24/√580 = 0.9965 |
-| w₂ | 2 Jazz tracks including x, 1 Rock, and z | (2.5, 1.5) | 9/√85 = 0.9762 |
-| w₃ | only Pop | Pop 5 | 0, not a neighbour |
+| u | 3 Jazz երգ, 1 Rock | (3, 1) | — |
+| w₁ | 7 Jazz նվագարկում, 3 Rock նվագարկում, ներառյալ x, y, r₂ երգերը | (7, 3) | 24/√580 = 0.9965 |
+| w₂ | 2 Jazz երգ, ներառյալ x-ը, 1 Rock և z | (2.5, 1.5) | 9/√85 = 0.9762 |
+| w₃ | միայն Pop | Pop 5 | 0, հարևան չէ |
 
-Track `z` contributes ½ to each genre of w₂. The denominator is `0.9965 + 0.9762 = 1.9727`. Scores for `u`:
-- `x` = 1.000 (both neighbours heard it);
-- `y` and `r₂` = 0.505 (w₁ only);
-- `z` = 0.495 (w₂ only).
+`z` երգը w₂-ի յուրաքանչյուր ժանրին տալիս է ½։ Հայտարարը `0.9965 + 0.9762 = 1.9727` է։ `u`-ի գնահատականները՝
+- `x` = 1.000 (երկու հարևաններն էլ լսել են).
+- `y` և `r₂` = 0.505 (միայն w₁).
+- `z` = 0.495 (միայն w₂)։
 
-**Settings.**
+**Կարգավորումներ։**
 
-| Setting | Live app | Evaluation |
+| Կարգավորում | Աշխատող հավելված | Գնահատում |
 | --- | --- | --- |
-| History | the last 180 days of REAL listens | chronological 70 / 10 / 20 % split |
-| Neighbours `k` | 20 (the specified default) | 5, 10, 20 or 40, chosen on validation: 40 |
-| Minimum neighbours for personal results | **5**, so that one person's listening cannot be inferred from the list | 1 |
-| List length | 10 | 10 |
+| Պատմություն | REAL լսումների վերջին 180 օրը | ժամանակագրական 70 / 10 / 20 % բաժանում |
+| Հարևաններ `k` | 20 (նախատեսված լռելյայն արժեք) | 5, 10, 20 կամ 40՝ ընտրված վավերացմամբ. 40 |
+| Հարևանների նվազագույն թիվը անհատական արդյունքների համար | **5**, որպեսզի ցուցակից հնարավոր չլինի եզրակացնել մեկ մարդու լսումները | 1 |
+| Ցուցակի երկարություն | 10 | 10 |
 
-The live app keeps `k = 20`. On validation the gap between 20 and 40 is small (NDCG@10 0.405 against 0.413), and 20 is the value specified before the evaluation.
+Աշխատող հավելվածը պահպանում է `k = 20`։ Վավերացման տվյալներում 20-ի և 40-ի տարբերությունը փոքր է (NDCG@10՝ 0.405 և 0.413), և 20-ը գնահատումից առաջ նախատեսված արժեքն է։
 
-**Results** (test period, scored once; 850 listeners; [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md)):
+**Արդյունքներ** (թեստային ժամանակահատված, գնահատված մեկ անգամ. 850 լսող. [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md)).
 
-| Method | Precision@10 | Recall@10 | NDCG@10 |
+| Մեթոդ | Precision@10 | Recall@10 | NDCG@10 |
 | --- | --- | --- | --- |
-| Cosine neighbours (k = 40) | **0.162** | **0.571** | **0.409** |
-| Popularity baseline | 0.125 | 0.445 | 0.294 |
-| Difference, 95 % paired bootstrap interval | [0.031, 0.043] | [0.103, 0.149] | [0.095, 0.133] |
+| Կոսինուսային հարևաններ (k = 40) | **0.162** | **0.571** | **0.409** |
+| Հայտնիության բազային մեթոդ | 0.125 | 0.445 | 0.294 |
+| Տարբերություն, 95 % զույգված բուտստրեպ միջակայք | [0.031, 0.043] | [0.103, 0.149] | [0.095, 0.133] |
 
-The method beats popularity on every metric, and no interval contains zero.
+Մեթոդը գերազանցում է հայտնիությանը բոլոր չափանիշներով, և ոչ մի միջակայք զրո չի պարունակում։
 
-Metric definitions:
-- Precision@10 always divides by 10.
-- Recall divides by the person's relevant tracks: those they listened to in the test period and had not heard in training.
-- NDCG uses binary relevance.
-- The bootstrap resamples people 1 000 times with a fixed seed.
+Չափանիշների սահմանումները.
+- Precision@10-ը միշտ բաժանում է 10-ի։
+- Recall-ը բաժանում է մարդու համապատասխան երգերի թվին՝ նրանք, որոնք նա լսել է թեստային ժամանակահատվածում և չէր լսել ուսուցման ընթացքում։
+- NDCG-ն օգտագործում է երկուական համապատասխանություն։
+- Բուտստրեպը 1 000 անգամ վերընտրում է մարդկանց՝ ֆիքսված սերմով։
 
-**Limitations.**
-- The generator *plants* genre preferences, so a genre-based method has a structural advantage. A real catalogue with richer taste would be a harder test.
-- The catalogue has only 36 tracks, and people have already heard many of them, so recall is high for both methods.
-- Every synthetic listener is active from the first week, so cold start is covered by unit tests, not by the evaluation.
-- Relevance is listening only, without ratings. The result comes from one seed: the interval reflects sampling of people, not generator randomness.
+**Սահմանափակումներ։**
+- Գեներատորը *դնում է* ժանրային նախասիրություններ, ուստի ժանրերի վրա հիմնված մեթոդն ունի կառուցվածքային առավելություն։ Ավելի հարուստ ճաշակով իրական կատալոգը ավելի դժվար թեստ կլիներ։
+- Կատալոգն ունի ընդամենը 36 երգ, և մարդիկ արդեն լսել են դրանցից շատերը, ուստի recall-ը բարձր է երկու մեթոդների համար։
+- Յուրաքանչյուր սինթետիկ լսող ակտիվ է առաջին շաբաթից, ուստի սառը մեկնարկը ստուգվում է միավորային թեստերով, ոչ թե գնահատմամբ։
+- Համապատասխանությունը միայն լսումն է՝ առանց գնահատականների։ Արդյունքը ստացված է մեկ սերմից. միջակայքը արտացոլում է մարդկանց ընտրանքը, ոչ թե գեներատորի պատահականությունը։
 
-## 3. Personal statistics
+## 3. Անձնական վիճակագրություն
 
-The profile shows a person's genre shares `v[u, g] / Σ_h v[u, h]` over the last 7 days, the last 30 days or all time. It also shows how close those shares are to everyone else's, as `1 − TV(p_u, p_others)`, with TV from section 4. This uses the identity
+Պրոֆիլը ցույց է տալիս մարդու ժանրերի բաժինները՝ `v[u, g] / Σ_h v[u, h]`, վերջին 7 օրվա, վերջին 30 օրվա կամ ամբողջ ժամանակի համար։ Այն ցույց է տալիս նաև, թե որքան են այդ բաժինները մոտ մնացած բոլորի բաժիններին՝ որպես `1 − TV(p_u, p_others)`, որտեղ TV-ն 4-րդ բաժնից է։ Սա օգտագործում է նույնությունը՝
 
 ```text
 1 − TV(p, q) = Σ_g min(p[g], q[g])
 ```
 
-So the number is literally *the share of listening the two have in common*. It is shown only when at least 10 other people listened in the same window.
+Այսպիսով թիվը բառացիորեն *լսումների այն բաժինն է, որը երկուսն ունեն ընդհանուր*։ Այն ցուցադրվում է միայն այն դեպքում, երբ նույն պատուհանում լսել են առնվազն 10 այլ մարդ։
 
-## 4. Countries' genre distributions
+## 4. Երկրների ժանրային բաշխումները
 
-**Distribution.** For a country `r`, with capped events from people who chose to share their country:
+**Բաշխում։** `r` երկրի համար՝ իրենց երկիրը կիսել ընտրած մարդկանց սահմանափակված իրադարձություններով.
 
 ```text
 p[r, g] = count[r, g] / Σ_h count[r, h],   count[r, g] = Σ_e a(track(e), g)
 ```
 
-**Distance.** Total variation, `TV(p, q) = ½ Σ_g |p[g] − q[g]|`.
-- `TV ∈ [0, 1]`: 0 for identical distributions, 1 for disjoint ones.
-- It is a metric, so the map can colour countries by distance from a selected one.
-- It equals the largest difference in share that any *set* of genres can have between the two: `max_S |p(S) − q(S)|`.
+**Հեռավորություն։** Ընդհանուր վարիացիա՝ `TV(p, q) = ½ Σ_g |p[g] − q[g]|`։
+- `TV ∈ [0, 1]`. 0՝ նույնական բաշխումների, 1՝ չհատվողների համար։
+- Այն մետրիկա է, ուստի քարտեզը կարող է երկրները գունավորել ըստ ընտրված երկրից հեռավորության։
+- Այն հավասար է բաժինների ամենամեծ տարբերությանը, որը ժանրերի ցանկացած *բազմություն* կարող է ունենալ երկուսի միջև՝ `max_S |p(S) − q(S)|`։
 
-Example: `(Jazz 0.5, Rock 0.3, Pop 0.2)` against `(0.2, 0.3, 0.5)` gives `TV = ½(0.3 + 0 + 0.3) = 0.3`, and the overlap is `0.2 + 0.3 + 0.2 = 0.7`.
+Օրինակ՝ `(Jazz 0.5, Rock 0.3, Pop 0.2)`-ը `(0.2, 0.3, 0.5)`-ի համեմատ տալիս է `TV = ½(0.3 + 0 + 0.3) = 0.3`, իսկ համընկնումը `0.2 + 0.3 + 0.2 = 0.7` է։
 
-**Results** (current week, 17 synthetic countries; [EVALUATION-PULSE.md](EVALUATION-PULSE.md) §4):
-- Estimated and planted distances between countries correlate at **0.905** over all 136 pairs.
-- Each country's distance from its planted taste ranges from 0.026 (Japan, 62 listeners) to 0.154 (Armenia, 35 listeners), and 0.192 for Iceland's 8 listeners, which the app hides. Smaller countries are noisier, as expected.
-- A bootstrap over *people*, not individual listens (a person's listens are not independent), puts the sampling noise for most countries at about 0.03–0.06 TV (median).
+**Արդյունքներ** (ընթացիկ շաբաթ, 17 սինթետիկ երկիր. [EVALUATION-PULSE.md](EVALUATION-PULSE.md) §4).
+- Երկրների միջև գնահատված և դրված հեռավորությունների կոռելյացիան բոլոր 136 զույգերի համար **0.905** է։
+- Յուրաքանչյուր երկրի հեռավորությունը իր դրված ճաշակից տատանվում է 0.026-ից (Ճապոնիա, 62 լսող) մինչև 0.154 (Հայաստան, 35 լսող), իսկ Իսլանդիայի 8 լսողի համար՝ 0.192, որը հավելվածը թաքցնում է։ Փոքր երկրներն ավելի աղմկոտ են, ինչպես սպասվում էր։
+- *Մարդկանց*, այլ ոչ թե առանձին լսումների բուտստրեպը (մեկ մարդու լսումներն անկախ չեն) երկրների մեծ մասի համար ընտրանքային աղմուկը գնահատում է մոտ 0.03–0.06 TV (մեդիան)։
 
-**Limitations.**
-- The shares are *listen-weighted*, so active people count more.
-- The planted country tastes are random draws, not claims about real countries.
-- Country is self-declared, by choice, and at country level only. People who do not share a country are absent, so a country's figures describe the people who chose to share.
-- No significance test is offered: repeated listens by one person are not an independent sample.
+**Սահմանափակումներ։**
+- Բաժինները *կշռված են ըստ լսումների*, ուստի ակտիվ մարդիկ ավելի շատ են հաշվվում։
+- Երկրների դրված ճաշակները պատահական արժեքներ են, ոչ թե պնդումներ իրական երկրների մասին։
+- Երկիրը նշվում է մարդու կողմից, ըստ ցանկության և միայն երկրի մակարդակով։ Երկիրը չկիսող մարդիկ բացակայում են, ուստի երկրի թվերը նկարագրում են այն մարդկանց, որոնք ընտրել են կիսել։
+- Նշանակալիության թեստ չի առաջարկվում. մեկ մարդու կրկնվող լսումները անկախ ընտրանք չեն։
 
-## 5. Trend score
+## 5. Տենդենցի գնահատական
 
-Two adjacent complete 7-day windows: previous and current. For each track:
-- `U₀` and `U₁` are the distinct listeners in the previous and current windows;
-- "likers" and "repeaters" are those current listeners who liked the track, or counted two or more sessions of it, within the current window.
+Երկու հարակից ամբողջական 7-օրյա պատուհան՝ նախորդ և ընթացիկ։ Յուրաքանչյուր երգի համար.
+- `U₀`-ն և `U₁`-ը տարբեր լսողներն են նախորդ և ընթացիկ պատուհաններում.
+- «հավանողները» և «կրկնողները» ընթացիկ այն լսողներն են, որոնք ընթացիկ պատուհանում հավանել են երգը կամ ունեցել են դրա երկու կամ ավելի հաշվառված սեսիա։
 
-Only tracks with `U₁ ≥ 20` are eligible.
+Իրավասու են միայն `U₁ ≥ 20` երգերը։
 
 ```text
-growth          g = (U₁ − U₀) / (U₀ + 20)
-like rate         = likers / U₁
-repeat rate       = repeaters / U₁
-trend(t)          = 100 · U₁/(U₁ + 50) · Σ_j w_j · percentile_j(t)
+աճ                  g = (U₁ − U₀) / (U₀ + 20)
+հավանումների տոկոս    = հավանողներ / U₁
+կրկնությունների տոկոս = կրկնողներ / U₁
+trend(t)              = 100 · U₁/(U₁ + 50) · Σ_j w_j · percentile_j(t)
 ```
 
-- **Weights** are declared, not learned: growth 0.55, like rate 0.20, playlist-add rate 0.15, repeat rate 0.10. The playlist-add signal is not available (see Limitations), so its weight is dropped and the others are renormalized to **0.647, 0.235, 0.118**.
-- **`percentile_j`** is the empirical percentile rank of signal `j` among eligible tracks, `(average rank − 1)/(n − 1)`, with ties sharing their average rank. It puts signals in different units on one scale, `[0, 1]`, and ignores extreme magnitudes.
-- **`U₁/(U₁ + 50)`** shrinks the score of small audiences: ½ at 50 listeners, about 0.8 at 200.
-- **`+ 20`** in the growth denominator stops a jump from 2 to 10 listeners from looking like +400 %. A track with `U₀ = 0` is labelled a *new entry*, not given infinite growth.
+- **Կշիռները** հայտարարված են, ոչ թե ուսուցանված. աճ՝ 0.55, հավանումների տոկոս՝ 0.20, երգացանկերին ավելացման տոկոս՝ 0.15, կրկնությունների տոկոս՝ 0.10։ Երգացանկերին ավելացման ազդանշանը հասանելի չէ (տե՛ս Սահմանափակումները), ուստի դրա կշիռը հանվում է, իսկ մյուսները վերանորմավորվում են՝ **0.647, 0.235, 0.118**։
+- **`percentile_j`**-ը `j` ազդանշանի էմպիրիկ պերցենտիլային ռանգն է իրավասու երգերի միջև՝ `(միջին ռանգ − 1)/(n − 1)`, որտեղ հավասարները կիսում են իրենց միջին ռանգը։ Այն տարբեր միավորներով ազդանշանները բերում է մեկ սանդղակի՝ `[0, 1]`, և անտեսում է ծայրահեղ մեծությունները։
+- **`U₁/(U₁ + 50)`**-ը սեղմում է փոքր լսարանների գնահատականը. ½՝ 50 լսողի դեպքում, մոտ 0.8՝ 200-ի դեպքում։
+- Աճի հայտարարի **`+ 20`**-ը թույլ չի տալիս, որ 2-ից 10 լսողի ցատկը նմանվի +400 %-ի։ `U₀ = 0` ունեցող երգը նշվում է որպես *նոր մուտք*, այլ ոչ թե ստանում է անվերջ աճ։
 
-So `0 ≤ trend < 100`. The score is *relative*: adding or removing a track changes everyone's percentiles.
+Այսպիսով `0 ≤ trend < 100`։ Գնահատականը *հարաբերական* է. երգ ավելացնելը կամ հեռացնելը փոխում է բոլորի պերցենտիլները։
 
-**Worked example.** Four tracks this week; T4 has 12 listeners, so it is not eligible.
+**Մշակված օրինակ։** Այս շաբաթ չորս երգ. T4-ն ունի 12 լսող, ուստի իրավասու չէ։
 
-| Track | U₀ → U₁ | g | Like rate | Repeat rate | Percentiles (g, like, repeat) | U₁/(U₁+50) | Score |
+| Երգ | U₀ → U₁ | g | Հավանումների տոկոս | Կրկնությունների տոկոս | Պերցենտիլներ (g, հավանում, կրկնություն) | U₁/(U₁+50) | Գնահատական |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 | 20 → 60 | 1.000 | 0.10 | 0.30 | 1, ½, ½ | 0.545 | **44.9** |
 | T2 | 200 → 210 | 0.045 | 0.20 | 0.40 | 0, 1, 1 | 0.808 | 28.5 |
 | T3 | 5 → 25 | 0.800 | 0.04 | 0.08 | ½, 0, 0 | 0.333 | 10.8 |
-| T4 | 0 → 12 | — | — | — | — | — | not eligible |
+| T4 | 0 → 12 | — | — | — | — | — | իրավասու չէ |
 
-T3 has the largest raw growth (+400 %) yet ranks last: small audience, little engagement. T2 is large and well liked but barely growing. T1 grows strongly *and* keeps its listeners.
+T3-ն ունի ամենամեծ հարաբերական աճը (+400 %), բայց վերջինն է՝ փոքր լսարան, քիչ ներգրավվածություն։ T2-ը մեծ է և շատ հավանված, բայց հազիվ է աճում։ T1-ը ուժեղ աճում է *և* պահում իր լսողներին։
 
-**Results** (synthetic; [EVALUATION-PULSE.md](EVALUATION-PULSE.md) §1–3). The generator plants three kinds of track:
-- three *breakout* tracks, whose listening rises ×3.6 from 2 November and ×3.6 again from 9 November;
-- a *one-day spike* on 13 November;
-- a *tiny-audience* track with large relative growth.
+**Արդյունքներ** (սինթետիկ. [EVALUATION-PULSE.md](EVALUATION-PULSE.md) §1–3)։ Գեներատորը դնում է երեք տեսակի երգ.
+- երեք *«բեկումնային»* երգ, որոնց լսումները աճում են ×3.6 նոյեմբերի 2-ից և կրկին ×3.6 նոյեմբերի 9-ից.
+- *միօրյա պոռթկում* նոյեմբերի 13-ին.
+- *փոքր լսարանով* երգ՝ մեծ հարաբերական աճով։
 
-| Ranking | Precision@3 (breakouts in the top 3) | Spike's rank | Tiny track's rank |
+| Դասակարգում | Precision@3 («բեկումները» առաջին եռյակում) | Պոռթկման տեղը | Փոքր լսարանով երգի տեղը |
 | --- | --- | --- | --- |
-| **Trend score** | **1.00** | 7 | not eligible |
-| Raw growth `(U₁ − U₀)/U₀` | 0.33 | 2 | 1 |
-| Popularity `U₁` | 0.33 | 1 | 36 |
+| **Տենդենցի գնահատական** | **1.00** | 7 | իրավասու չէ |
+| Հարաբերական աճ `(U₁ − U₀)/U₀` | 0.33 | 2 | 1 |
+| Հայտնիություն `U₁` | 0.33 | 1 | 36 |
 
-- **Sensitivity:** Precision@3 stays at 1.00 for a growth weight of 0.4, 0.55 or 0.7 and a threshold of 10, 20 or 40 listeners. A higher growth weight pulls the spike up, to rank 4 at most.
-- **Detection:** two of the three breakouts reach the top 3 in the window ending 11 November, two days into the second rise; all three do from 14 November.
-- **False alarms:** the spike was never in the top 3, on any day.
+- **Զգայունություն.** Precision@3-ը մնում է 1.00 աճի 0.4, 0.55 կամ 0.7 կշռի և 10, 20 կամ 40 լսողի շեմի դեպքում։ Աճի ավելի բարձր կշիռը պոռթկումը բարձրացնում է առավելագույնը 4-րդ տեղ։
+- **Հայտնաբերում.** երեք «բեկումներից» երկուսը հասնում են առաջին եռյակ նոյեմբերի 11-ին ավարտվող պատուհանում՝ երկրորդ աճից երկու օր անց. երեքն էլ՝ նոյեմբերի 14-ից։
+- **Կեղծ ահազանգեր.** պոռթկումը ոչ մի օր չի եղել առաջին եռյակում։
 
-**Limitations.**
-- The playlist-add signal is omitted. `PlaylistTrack.addedAt` records when a track *currently* in a playlist was added, but removing it deletes the row. So the additions within a past window cannot be reconstructed, and an incomplete count would bias the signal.
-- The weights are transparent hypotheses, not fitted values.
-- Precision@3 with three planted breakouts is coarse.
-- On real data, the honest test is whether the score predicts *next* week's listener growth. It needs real data, and an association would still not be causation.
+**Սահմանափակումներ։**
+- Երգացանկերին ավելացման ազդանշանը բաց է թողնված։ `PlaylistTrack.addedAt`-ը գրանցում է, թե երբ է ավելացվել երգացանկում *ներկայումս* գտնվող երգը, բայց հեռացնելը ջնջում է տողը։ Ուստի անցյալ պատուհանի ավելացումները հնարավոր չէ վերականգնել, իսկ թերի հաշվարկը կշեղեր ազդանշանը։
+- Կշիռները թափանցիկ վարկածներ են, ոչ թե ճշգրտված արժեքներ։
+- Երեք դրված «բեկումներով» Precision@3-ը կոպիտ չափանիշ է։
+- Իրական տվյալների վրա ազնիվ թեստն այն է, թե արդյոք գնահատականը կանխատեսում է *հաջորդ* շաբաթվա լսողների աճը։ Դրա համար անհրաժեշտ են իրական տվյալներ, և կապը դեռ պատճառականություն չէր լինի։
 
-## 6. Community matching
+## 6. Համայնքների համընկնում
 
-For person `u` and community `c`, each signal lies in `[0, 1]` or is *unavailable*:
-- **S, genre similarity:** cosine between `v[u]` and the community's centroid. The centroid is the average of its eligible members' *normalized* genre vectors, so every member weighs the same. `u` is left out of the centroid (leave-one-out). With fewer than 10 other eligible members there is no centroid.
-- **A, artists:** Jaccard overlap `|X ∩ Y| / |X ∪ Y|` of `u`'s top 10 artists and the community's top 10. It is unavailable if `u` has no artist history. Example: `{a, b, c}` against `{b, c, d, e}` gives `2/5 = 0.4`.
-- **F, friends:** the share of `u`'s friends (mutual follows, no block either way) who are members. It is unavailable if `u` has no eligible friends.
+`u` մարդու և `c` համայնքի համար յուրաքանչյուր ազդանշան `[0, 1]`-ում է կամ *անհասանելի* է.
+- **S, ժանրային նմանություն.** կոսինուս `v[u]`-ի և համայնքի կենտրոնի միջև։ Կենտրոնը նրա իրավասու անդամների *նորմավորված* ժանրային վեկտորների միջինն է, ուստի յուրաքանչյուր անդամ ունի նույն կշիռը։ `u`-ն բացառվում է կենտրոնից (մեկը դուրս թողնելով)։ 10-ից քիչ այլ իրավասու անդամների դեպքում կենտրոն չկա։
+- **A, կատարողներ.** `u`-ի առաջին 10 կատարողների և համայնքի առաջին 10-ի Ժակարի համընկնումը՝ `|X ∩ Y| / |X ∪ Y|`։ Այն անհասանելի է, եթե `u`-ն կատարողների պատմություն չունի։ Օրինակ՝ `{a, b, c}`-ն `{b, c, d, e}`-ի համեմատ տալիս է `2/5 = 0.4`։
+- **F, ընկերներ.** `u`-ի ընկերների (փոխադարձ հետևումներ, ոչ մի ուղղությամբ արգելափակում) այն բաժինը, որոնք անդամ են։ Այն անհասանելի է, եթե `u`-ն իրավասու ընկերներ չունի։
 
 ```text
-C(u, c) = (Σ_{available j} w_j · signal_j) / (Σ_{available j} w_j),    w = (S 0.60, A 0.25, F 0.15)
+C(u, c) = (Σ_{հասանելի j} w_j · signal_j) / (Σ_{հասանելի j} w_j),    w = (S 0.60, A 0.25, F 0.15)
 ```
 
-Examples:
-- All three available, `S = 0.8`, `A = 0.25`, `F = 0.5`: `C = 0.48 + 0.0625 + 0.075 = 0.6175`.
-- Without artists, `S = 0.8`, `F = 1`: `C = (0.6·0.8 + 0.15·1)/0.75 = 0.84`.
+Օրինակներ.
+- Երեքն էլ հասանելի են, `S = 0.8`, `A = 0.25`, `F = 0.5`. `C = 0.48 + 0.0625 + 0.075 = 0.6175`։
+- Առանց կատարողների, `S = 0.8`, `F = 1`. `C = (0.6·0.8 + 0.15·1)/0.75 = 0.84`։
 
-A personal match needs `S` or `A`, since friends alone say nothing about a community's music. The fallbacks are labelled on screen:
-- **metadata:** a genre or artist community without a centroid uses the cosine between `v[u]` and that single genre, `v[u, g]/‖v[u]‖`;
-- **popular:** by member count, when nothing personal is known.
+Անհատական համընկնումը պահանջում է `S` կամ `A`, քանի որ միայն ընկերները ոչինչ չեն ասում համայնքի երաժշտության մասին։ Պահուստային տարբերակները էկրանին նշված են.
+- **metadata.** առանց կենտրոնի ժանրային կամ կատարողի համայնքը օգտագործում է կոսինուսը `v[u]`-ի և այդ մեկ ժանրի միջև՝ `v[u, g]/‖v[u]‖`.
+- **popular.** ըստ անդամների թվի, երբ անհատական ոչինչ հայտնի չէ։
 
-The friend signal is shown only as "some of your friends are members", never as who or how many. Only people who opted in ("take part in community suggestions and trends") contribute to others' aggregates.
+Ընկերների ազդանշանը ցուցադրվում է միայն որպես «ձեր ընկերներից ոմանք անդամ են», երբեք՝ թե ովքեր կամ քանիսը։ Ուրիշների ագրեգատներին ներդրում ունեն միայն համաձայնություն տված մարդիկ («մասնակցել համայնքների առաջարկներին և տենդենցներին»)։
 
-**Results** (weekly cutoffs: weeks 3–5 for validation, weeks 6–8 for the test, 140 test joins; [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) §1). Every feature is computed as of the cutoff from the membership *history*, so nothing from the future leaks in.
+**Արդյունքներ** (շաբաթական կտրվածքներ. 3–5-րդ շաբաթները՝ վավերացման, 6–8-րդ շաբաթները՝ թեստի համար, 140 թեստային միացում. [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) §1)։ Յուրաքանչյուր հատկանիշ հաշվվում է կտրվածքի դրությամբ՝ անդամակցության *պատմությունից*, ուստի ապագայից ոչինչ չի արտահոսում։
 
-| Method | NDCG@3 |
+| Մեթոդ | NDCG@3 |
 | --- | --- |
-| **Default score 0.60 / 0.25 / 0.15** | **0.598** |
-| Genre cosine only | 0.611 |
-| Popularity (member count) | 0.226 |
+| **Լռելյայն գնահատական 0.60 / 0.25 / 0.15** | **0.598** |
+| Միայն ժանրային կոսինուս | 0.611 |
+| Հայտնիություն (անդամների թիվ) | 0.226 |
 
-- **Against popularity:** the difference is 0.372, interval [0.295, 0.449].
-- **Against genre cosine alone:** the difference is −0.014, interval [−0.031, 0.002]: genre similarity carries the result. Artists add nothing, because the synthetic catalogue has one artist. Friends add nothing measurable, because the generator's follows depend on country and taste, not on communities.
-- **The app keeps the declared weights.** Tuning on validation picks 0.60 / 0.35 / 0.05, a change that is not significant and that this data cannot justify.
-- **With only 10 % of people opting in:** NDCG@3 is 0.453, still double the popularity baseline.
+- **Հայտնիության համեմատ.** տարբերությունը 0.372 է, միջակայքը՝ [0.295, 0.449]։
+- **Միայն ժանրային կոսինուսի համեմատ.** տարբերությունը −0.014 է, միջակայքը՝ [−0.031, 0.002]. արդյունքն ապահովում է ժանրային նմանությունը։ Կատարողները ոչինչ չեն ավելացնում, քանի որ սինթետիկ կատալոգում կա մեկ կատարող։ Ընկերները չափելի ոչինչ չեն ավելացնում, քանի որ գեներատորի հետևումները կախված են երկրից և ճաշակից, ոչ թե համայնքներից։
+- **Հավելվածը պահպանում է հայտարարված կշիռները։** Վավերացմամբ կարգավորումը ընտրում է 0.60 / 0.35 / 0.05՝ փոփոխություն, որը նշանակալի չէ և որը այս տվյալները չեն կարող հիմնավորել։
+- **Եթե համաձայնություն է տվել մարդկանց միայն 10 %-ը.** NDCG@3-ը 0.453 է՝ դեռ կրկնակի հայտնիության բազային մեթոդից։
 
-**Limitations.**
-- The artist weight cannot be estimated from this data.
-- A join is a proxy for a good suggestion; it does not show the person stayed or enjoyed the community.
-- `100 · C` is a match score, not a calibrated probability.
+**Սահմանափակումներ։**
+- Կատարողի կշիռը հնարավոր չէ գնահատել այս տվյալներից։
+- Միացումը լավ առաջարկի մոտարկում է. այն ցույց չի տալիս, որ մարդը մնացել է կամ հավանել է համայնքը։
+- `100 · C`-ն համընկնման գնահատական է, ոչ թե տրամաչափված հավանականություն։
 
 ## 7. Community Pulse
 
-For a community, two adjacent 7-day windows. A listen counts for the community only if, at that moment, its listener was a member (half-open membership periods `[joinedAt, leftAt)`) and had opted in.
-- **Membership:** members at the end of each week, and how many joined and left.
-- **Listening:** distinct listeners and genre shares each week. The change between the weeks is `TV(p_previous, p_current)`.
-- **Members who stayed:** people with one membership period covering both weeks. Comparing their genre shift with everyone's separates *new members* from *changed taste*.
-- **Trending tracks:** the section 5 score inside the cohort, still needing 20 current listeners.
+Համայնքի համար՝ երկու հարակից 7-օրյա պատուհան։ Լսումը հաշվվում է համայնքի համար միայն այն դեպքում, երբ այդ պահին լսողն անդամ էր (անդամակցության կիսաբաց ժամանակահատվածներ՝ `[joinedAt, leftAt)`) և համաձայնություն էր տվել։
+- **Անդամակցություն.** անդամները յուրաքանչյուր շաբաթվա վերջում և թե քանիսն են միացել ու դուրս եկել։
+- **Լսումներ.** տարբեր լսողները և ժանրերի բաժինները յուրաքանչյուր շաբաթ։ Շաբաթների միջև փոփոխությունը `TV(p_previous, p_current)` է։
+- **Մնացած անդամները.** մարդիկ, որոնց անդամակցության մեկ ժամանակահատվածն ընդգրկում է երկու շաբաթն էլ։ Նրանց ժանրային շեղումը բոլորինի հետ համեմատելը տարբերում է *նոր անդամներին* *փոխված ճաշակից*։
+- **Տենդենցում երգեր.** 5-րդ բաժնի գնահատականը խմբի ներսում՝ դեռ 20 ընթացիկ լսողի պահանջով։
 
-Two privacy rules apply:
-- **Suppression:** under 10 eligible listeners this week, nothing about listening is returned.
-- **Complement rule:** the stayed cohort's figures are shown only if both it and the rest of the week's listeners are either 0 or at least 10. Otherwise subtracting one from the all-members figures would reveal a group of 1–9. Their single TV shift is always shown when both weeks have 10 or more, because one distance cannot be subtracted back into anyone's listening.
+Կիրառվում են գաղտնիության երկու կանոն.
+- **Թաքցում.** այս շաբաթ 10-ից քիչ իրավասու լսողների դեպքում լսումների մասին ոչինչ չի վերադարձվում։
+- **Լրացման կանոն.** մնացածների խմբի թվերը ցուցադրվում են միայն այն դեպքում, երբ և՛ այն, և՛ շաբաթվա մնացած լսողները կամ 0 են, կամ առնվազն 10։ Հակառակ դեպքում բոլոր անդամների թվերից մեկը հանելը կբացահայտեր 1–9 հոգանոց խումբ։ Նրանց միակ TV շեղումը միշտ ցուցադրվում է, երբ երկու շաբաթներում էլ նրանք 10 կամ ավելի են, քանի որ մեկ հեռավորությունը հնարավոր չէ հանումով վերածել որևէ մեկի լսումների։
 
-**Results** ([EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) §2–3). The generator plants a newcomer wave: the Jazz community goes from 50 to 112 members in one week.
-- That community-week ranks **first of 36** by membership growth. It is the only one with both growth and a newcomer share of at least 50 %.
-- The members who stayed keep a higher Jazz share than the community as a whole, 33 % against 28 %: the newcomers, who have any taste, dilute it. So the panel attributes the change to new members, not to changed taste.
-- Weekly churn is 1.6–4.5 %. Because a few people join or leave every week, the complement rule hides at least one week of the stayed cohort's figures in 26 of 36 community-weeks. The single shift is still shown in all 36.
-- A community × country view under the same rules would show only 45 of 649 cells (6.9 %). **So no such view is built.**
+**Արդյունքներ** ([EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) §2–3)։ Գեներատորը դնում է նոր անդամների ալիք. Jazz համայնքը մեկ շաբաթում 50 անդամից դառնում է 112։
+- Այդ համայնք-շաբաթը ըստ անդամների աճի **36-ից առաջինն է**։ Այն միակն է, որն ունի և՛ աճ, և՛ նոր անդամների առնվազն 50 % բաժին։
+- Մնացած անդամները պահպանում են Jazz-ի ավելի բարձր բաժին, քան համայնքն ամբողջությամբ՝ 33 %՝ 28 %-ի դիմաց. ցանկացած ճաշակի նոր անդամները նոսրացնում են այն։ Ուստի վահանակը փոփոխությունը վերագրում է նոր անդամներին, ոչ թե փոխված ճաշակին։
+- Շաբաթական արտահոսքը 1.6–4.5 % է։ Քանի որ ամեն շաբաթ մի քանի մարդ միանում կամ դուրս է գալիս, լրացման կանոնը 36 համայնք-շաբաթից 26-ում թաքցնում է մնացածների խմբի թվերի առնվազն մեկ շաբաթը։ Միակ շեղումը այնուամենայնիվ ցուցադրվում է բոլոր 36-ում։
+- Նույն կանոններով համայնք × երկիր դիտումը ցույց կտար 649 բջիջից միայն 45-ը (6.9 %)։ **Ուստի այդպիսի դիտում չի կառուցվել։**
 
-**Limitations.**
-- One listen can count in several communities, so community figures are never summed into a platform total.
-- Membership says nothing about where people live.
-- The wave also makes a steady Jazz track "trend", from 19 to 43 listeners. The members-who-stayed panel exists to expose exactly this.
+**Սահմանափակումներ։**
+- Մեկ լսումը կարող է հաշվվել մի քանի համայնքում, ուստի համայնքների թվերը երբեք չեն գումարվում որպես հարթակի ընդհանուր թիվ։
+- Անդամակցությունը ոչինչ չի ասում այն մասին, թե որտեղ են ապրում մարդիկ։
+- Ալիքը Jazz-ի կայուն երգը նույնպես դարձնում է «տենդենց»՝ 19-ից 43 լսող։ Մնացած անդամների վահանակը գոյություն ունի հենց սա բացահայտելու համար։
 
-## 8. Privacy and reliability thresholds
+## 8. Գաղտնիության և հուսալիության շեմեր
 
-| Rule | Where | Value |
+| Կանոն | Որտեղ | Արժեք |
 | --- | --- | --- |
-| Minimum distinct people in any shown group | Music Pulse countries, daily counts, comparisons; track audience; personal "you vs everyone"; Community Pulse; community centroids | 10 |
-| Minimum current listeners for a trend score | Music Pulse, Community Pulse | 20 |
-| Minimum similar listeners for personal recommendations | For you | 5 |
-| Complementary slices | Community Pulse members who stayed | both sides 0 or ≥ 10 |
-| Counted events per person, track and day | all genre statistics | 3 |
-| Replay cooldown | counting | 30 min |
+| Տարբեր մարդկանց նվազագույն թիվը ցանկացած ցուցադրվող խմբում | Music Pulse-ի երկրներ, օրական թվեր, համեմատություններ. երգի լսարան. անձնական «դուք և բոլորը». Community Pulse. համայնքների կենտրոններ | 10 |
+| Ընթացիկ լսողների նվազագույն թիվը տենդենցի գնահատականի համար | Music Pulse, Community Pulse | 20 |
+| Նման լսողների նվազագույն թիվը անհատական առաջարկությունների համար | For you | 5 |
+| Լրացնող կտորներ | Community Pulse-ի մնացած անդամներ | երկու կողմերն էլ 0 կամ ≥ 10 |
+| Հաշվառված իրադարձություններ մեկ մարդու, երգի և օրվա համար | բոլոր ժանրային վիճակագրությունները | 3 |
+| Կրկնակի նվագարկման սառեցում | հաշվառում | 30 րոպե |
 
-These are a university project's safeguards against revealing small groups. They are **not** a formal guarantee such as differential privacy. Country is used only with explicit consent. Withdrawing consent removes it from the person's past listens too.
+Սրանք համալսարանական նախագծի պաշտպանական միջոցներ են փոքր խմբերի բացահայտման դեմ։ Դրանք **չեն** ձևական երաշխիք, ինչպիսին է դիֆերենցիալ գաղտնիությունը։ Երկիրն օգտագործվում է միայն հստակ համաձայնությամբ։ Համաձայնության հետկանչը այն հեռացնում է նաև մարդու անցյալ լսումներից։
 
-## 9. Summary of results
+## 9. Արդյունքների ամփոփում
 
-| Question | Result on `synthetic-v3` | Baseline |
+| Հարց | Արդյունքը `synthetic-v3`-ում | Բազային մեթոդ |
 | --- | --- | --- |
-| Finds the planted breakouts? | Precision@3 **1.00** | raw growth 0.33, popularity 0.33 |
-| Ignores a one-day spike? | Never in the top 3 on any day; rank 7 | popularity ranks it 1st |
-| Recovers country differences? | Correlation **0.905** with the planted distances | — |
-| Recommends what people go on to play? | NDCG@10 **0.409**, interval of the gain [0.095, 0.133] | popularity 0.294 |
-| Suggests communities people go on to join? | NDCG@3 **0.598**, interval of the gain [0.295, 0.449] | member count 0.226 |
-| Tells new members from changed taste? | The newcomer wave ranks 1st of 36 by growth; members who stayed keep a higher Jazz share (33 % vs 28 %) | — |
+| Գտնու՞մ է դրված «բեկումները» | Precision@3 **1.00** | հարաբերական աճ 0.33, հայտնիություն 0.33 |
+| Անտեսու՞մ է միօրյա պոռթկումը | Ոչ մի օր առաջին եռյակում չէ. 7-րդ տեղ | հայտնիությունը այն դնում է 1-ին տեղում |
+| Վերականգնու՞մ է երկրների տարբերությունները | Կոռելյացիա **0.905** դրված հեռավորությունների հետ | — |
+| Առաջարկու՞մ է այն, ինչ մարդիկ հետագայում լսում են | NDCG@10 **0.409**, շահույթի միջակայքը՝ [0.095, 0.133] | հայտնիություն 0.294 |
+| Առաջարկու՞մ է համայնքներ, որոնց մարդիկ հետագայում միանում են | NDCG@3 **0.598**, շահույթի միջակայքը՝ [0.295, 0.449] | անդամների թիվ 0.226 |
+| Տարբերու՞մ է նոր անդամներին փոխված ճաշակից | Նոր անդամների ալիքը ըստ աճի 36-ից 1-ինն է. մնացած անդամները պահպանում են Jazz-ի ավելի բարձր բաժին (33 %՝ 28 %-ի դիմաց) | — |
 
-**Threats to validity**, which apply to every row:
-1. **Circularity.** The generator plants the very patterns the models look for (genre taste, breakouts). The results show the implementation recovers known structure, not that real listeners behave this way.
-2. **One seed.** Intervals reflect resampling of people, not variation between generated worlds.
-3. **Small catalogue and community set.** 36 tracks, one artist, 8 communities: some signals (artists, friends) cannot show their value here.
-4. **Declared parameters.** Weights, thresholds and windows are documented design choices. Only the neighbour count was tuned, and only on validation data.
-5. **No real-user data.** With few real users, "Our platform" correctly shows "not enough listeners". Claims about real behaviour would need a real, consented dataset and the same protocols.
+**Վավերականության սպառնալիքներ**, որոնք վերաբերում են յուրաքանչյուր տողին.
+1. **Շրջանաձևություն։** Գեներատորը դնում է հենց այն օրինաչափությունները, որոնք փնտրում են մոդելները (ժանրային ճաշակ, «բեկումներ»)։ Արդյունքները ցույց են տալիս, որ իրականացումը վերականգնում է հայտնի կառուցվածքը, ոչ թե որ իրական լսողներն այդպես են վարվում։
+2. **Մեկ սերմ։** Միջակայքերը արտացոլում են մարդկանց վերընտրումը, ոչ թե գեներացված աշխարհների միջև տատանումը։
+3. **Փոքր կատալոգ և համայնքների բազմություն։** 36 երգ, մեկ կատարող, 8 համայնք. որոշ ազդանշաններ (կատարողներ, ընկերներ) այստեղ չեն կարող ցույց տալ իրենց արժեքը։
+4. **Հայտարարված պարամետրեր։** Կշիռները, շեմերը և պատուհանները փաստաթղթավորված նախագծային ընտրություններ են։ Կարգավորվել է միայն հարևանների թիվը և միայն վավերացման տվյալներով։
+5. **Իրական օգտատերերի տվյալներ չկան։** Քիչ իրական օգտատերերի դեպքում «Our platform»-ը ճիշտ ցույց է տալիս «not enough listeners»։ Իրական վարքագծի մասին պնդումները կպահանջեին իրական, համաձայնությամբ հավաքված տվյալներ և նույն արձանագրությունները։
 
-## 10. Reproducing every number
+## 10. Յուրաքանչյուր թվի վերարտադրումը
 
-| Command | Output | Needs the database |
+| Հրաման | Արդյունք | Պահանջում է տվյալների բազա |
 | --- | --- | --- |
-| `npm run pulse:evaluate` | [EVALUATION-PULSE.md](EVALUATION-PULSE.md) | no |
-| `npm run recommend:evaluate` | [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md) | no |
-| `npm run communities:evaluate` | [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) | no |
-| `npm run db:synthetic` | The same dataset in PostgreSQL, tagged `SYNTHETIC`, for the demonstration | yes |
-| `npm test` | Unit tests for every formula above, including hand-worked fixtures, zero vectors, ties, empty and suppressed groups, and UTC boundaries | no |
+| `npm run pulse:evaluate` | [EVALUATION-PULSE.md](EVALUATION-PULSE.md) | ոչ |
+| `npm run recommend:evaluate` | [EVALUATION-RECOMMENDATIONS.md](EVALUATION-RECOMMENDATIONS.md) | ոչ |
+| `npm run communities:evaluate` | [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md) | ոչ |
+| `npm run db:synthetic` | Նույն տվյալները PostgreSQL-ում՝ `SYNTHETIC` նշումով, ցուցադրության համար | այո |
+| `npm test` | Միավորային թեստեր վերը նշված յուրաքանչյուր բանաձևի համար, ներառյալ ձեռքով մշակված օրինակներ, զրոյական վեկտորներ, հավասարություններ, դատարկ և թաքցված խմբեր և UTC սահմաններ | ոչ |
 
-The fixed inputs:
-- **Generator:** `synthetic-v3`, seed 20261117, reference date 2026-11-16 (exclusive), 56 days.
-- **Dataset:** 908 listeners in 17 countries, 36 tracks, 52 126 counted listens, 8 communities.
+Ֆիքսված մուտքային տվյալները.
+- **Գեներատոր.** `synthetic-v3`, սերմ 20261117, հաշվարկի ամսաթիվ 2026-11-16 (չներառյալ), 56 օր։
+- **Տվյալներ.** 908 լսող 17 երկրում, 36 երգ, 52 126 հաշվառված լսում, 8 համայնք։
 
-The reports state their parameters and sample sizes. A test pins a hash of the listening data, so a change to the generator cannot pass unnoticed. The community design behind sections 6–7 is in [COMMUNITIES.md](COMMUNITIES.md).
+Հաշվետվությունները նշում են իրենց պարամետրերը և ընտրանքների չափերը։ Թեստը ամրագրում է լսումների տվյալների հեշը, ուստի գեներատորի փոփոխությունը չի կարող աննկատ անցնել։ 6–7-րդ բաժինների հիմքում ընկած համայնքների նախագիծը [COMMUNITIES.md](COMMUNITIES.md)-ում է։

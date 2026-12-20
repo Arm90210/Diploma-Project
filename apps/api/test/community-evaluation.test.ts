@@ -82,7 +82,7 @@ test('synthetic evaluation: matching beats popularity, the wave is found, region
   for (const row of report.regions.rows) assert.ok(!row.exposed || row.shown < row.primary);
 
   const text = communityReport(report);
-  assert.match(text, /## 1\. Community matching/);
-  assert.match(text, /## 3\. Community × region cells/);
-  assert.match(text, /synthetic demonstration data/);
+  assert.match(text, /## 1\. Համայնքների առաջարկում/);
+  assert.match(text, /## 3\. Համայնք × երկիր բջիջներ/);
+  assert.match(text, /սինթետիկ ցուցադրական տվյալներ/);
 });

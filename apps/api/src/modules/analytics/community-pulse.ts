@@ -1,4 +1,4 @@
-// Community Pulse (docs/COMMUNITIES.md "Community Pulse and geography", step 6b.3). Pure.
+// Community Pulse (docs/COMMUNITIES.md, «Community Pulse և աշխարհագրություն», step 6b.3). Pure.
 // The Music Pulse trend model applied to one community's members, with membership history:
 // - a listen counts only if it happened during one of the listener's membership periods
 //   [joinedAt, leftAt) and the listener takes part (discovery/analytics opt-in);

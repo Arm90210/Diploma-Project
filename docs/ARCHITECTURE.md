@@ -1,294 +1,294 @@
-# Architecture, data model and HTTP contracts
+# Ճարտարապետություն, տվյալների մոդել և HTTP պայմանագրեր
 
-This document states the rules in words: entities, constraints, privacy and each HTTP contract. The diagrams are in [DIAGRAMS.md](DIAGRAMS.md); the formulas are in [MATHEMATICS.md](MATHEMATICS.md).
+Այս փաստաթուղթը կանոնները ներկայացնում է բառերով՝ էակներ, սահմանափակումներ, գաղտնիություն և յուրաքանչյուր HTTP պայմանագիր։ Դիագրամները [DIAGRAMS.md](DIAGRAMS.md)-ում են, բանաձևերը՝ [MATHEMATICS.md](MATHEMATICS.md)-ում։
 
-## Simple modular monolith
+## Պարզ մոդուլային մոնոլիտ
 
-React handles presentation, local player state, and HTTP requests. Express owns authentication, validation, business rules, uploads, and analytics queries. PostgreSQL stores identities, music metadata, interactions, and qualified events; local storage holds the audio bytes and covers. Prisma provides typed queries and versioned migrations. The frontend never imports the database client.
+React-ը պատասխանատու է ներկայացման, նվագարկչի տեղական վիճակի և HTTP հարցումների համար։ Express-ին են պատկանում նույնականացումը, վավերացումը, բիզնես կանոնները, վերբեռնումները և վերլուծական հարցումները։ PostgreSQL-ը պահում է ինքնությունները, երաժշտական մետատվյալները, փոխազդեցությունները և հաշվառված իրադարձությունները. տեղական պահեստը պահում է աուդիոյի բայթերը և շապիկները։ Prisma-ն ապահովում է տիպավորված հարցումներ և տարբերակավորված միգրացիաներ։ Ինտերֆեյսը երբեք չի ներմուծում տվյալների բազայի կլիենտը։
 
-API code is grouped by domain under `apps/api/src/modules/` (15 modules, from `auth` to `discovery`; their dependencies are Figure 4 in [DIAGRAMS.md](DIAGRAMS.md)). A module typically has a router, a service, a `contract.ts` with runtime validation, and tests; the mathematics is in pure files with no database access. Client inputs always need runtime validation; TypeScript alone does not validate HTTP traffic.
+API-ի կոդը խմբավորված է ըստ ոլորտների `apps/api/src/modules/`-ում (15 մոդուլ՝ `auth`-ից մինչև `discovery`. դրանց կախվածությունները [DIAGRAMS.md](DIAGRAMS.md)-ի 4-րդ նկարն են)։ Մոդուլը սովորաբար ունի երթուղիչ, ծառայություն, կատարման ժամանակ վավերացմամբ `contract.ts` և թեստեր. մաթեմատիկան գտնվում է մաքուր ֆայլերում՝ առանց տվյալների բազայի հասանելիության։ Կլիենտի մուտքային տվյալները միշտ պահանջում են վավերացում կատարման ժամանակ. միայն TypeScript-ը HTTP երթևեկությունը չի վավերացնում։
 
-## Core entities (implemented in Prisma)
+## Հիմնական էակները (իրականացված Prisma-ում)
 
-The schema has 24 models; the social and community ones are described in their own sections below and in [COMMUNITIES.md](COMMUNITIES.md).
+Սխեման ունի 24 մոդել. սոցիալական և համայնքային մոդելները նկարագրված են ստորև՝ իրենց բաժիններում, և [COMMUNITIES.md](COMMUNITIES.md)-ում։
 
-| Entity | Meaning and key constraints |
+| Էակ | Իմաստ և հիմնական սահմանափակումներ |
 | --- | --- |
-| User | Unique canonical email and username, password hash, optional consented coarse region, data origin |
-| Artist | Catalog identity, nonunique display name (different artists may share names) |
-| Track | Unique slug (lowercase words joined by hyphens, CHECK-enforced), primary artist, optional uploader (null for platform-curated tracks such as the seeded demo studies), positive duration, unique storage key, rights statement, cover key, origin; for uploads also the audio format, size and SHA-256, the cover format and the declaration time (CHECK `Track_upload_details`; one uploader cannot store the same audio twice) |
-| Genre / TrackGenre | Unique genre name and many-to-many track membership |
-| Playlist / PlaylistTrack | Owner and visibility; unique membership and position within each playlist |
-| Like | One like per user/track with timestamp |
-| Region | Stable unique code, ISO country code, optional parent for country/region/city hierarchy |
-| ListeningEvent | One qualified event per server-issued playback session; timestamp, duration, completion, region snapshot, discovery source, origin |
+| User | Եզակի կանոնական email և username, գաղտնաբառի հեշ, ըստ ցանկության՝ համաձայնությամբ կոպիտ տարածաշրջան, տվյալների ծագում |
+| Artist | Կատալոգային ինքնություն, ոչ եզակի ցուցադրվող անուն (տարբեր կատարողներ կարող են ունենալ նույն անունը) |
+| Track | Եզակի slug (գծիկներով միացված փոքրատառ բառեր, ապահովված CHECK-ով), հիմնական կատարող, ըստ ցանկության վերբեռնող (null հարթակի կողմից ընտրված երգերի համար, ինչպիսիք են ցուցադրական էտյուդները), դրական տևողություն, պահեստի եզակի բանալի, իրավունքների հայտարարություն, շապիկի բանալի, ծագում. վերբեռնումների համար նաև աուդիոյի ձևաչափը, չափը և SHA-256-ը, շապիկի ձևաչափը և հայտարարման ժամանակը (CHECK `Track_upload_details`. մեկ վերբեռնողը չի կարող նույն աուդիոն պահել երկու անգամ) |
+| Genre / TrackGenre | Եզակի ժանրի անուն և երգերի բազմը-բազմին պատկանելություն |
+| Playlist / PlaylistTrack | Սեփականատեր և տեսանելիություն. եզակի պատկանելություն և դիրք յուրաքանչյուր երգացանկում |
+| Like | Մեկ հավանում յուրաքանչյուր օգտատեր/երգ զույգի համար՝ ժամանակային նշումով |
+| Region | Կայուն եզակի կոդ, ISO երկրի կոդ, ըստ ցանկության ծնող՝ երկիր/տարածաշրջան/քաղաք հիերարխիայի համար |
+| ListeningEvent | Մեկ հաշվառված իրադարձություն սերվերի թողարկած յուրաքանչյուր նվագարկման սեսիայի համար. ժամանակային նշում, տևողություն, ավարտվածություն, տարածաշրջանի պատկեր, բացահայտման աղբյուր, ծագում |
 
-All IDs are UUIDs, times are PostgreSQL timestamps with time zone, and analytics use UTC half-open intervals `[start, end)`. Store durations in milliseconds and completion as a fraction in `[0,1]`. The server derives completion from the track's duration and the unique timeline coverage it measured; total repeat playback can exceed the track duration (rules: policy `listen-v1`, below).
+Բոլոր նույնացուցիչները UUID են, ժամանակները՝ PostgreSQL-ի ժամային գոտիով ժամանակային նշումներ, իսկ վերլուծությունն օգտագործում է UTC կիսաբաց միջակայքեր՝ `[start, end)`։ Տևողությունները պահվում են միլիվայրկյաններով, ավարտվածությունը՝ որպես կոտորակ `[0,1]`-ում։ Սերվերը ավարտվածությունը ստանում է երգի տևողությունից և իր չափած եզակի ժամանակագծի ծածկույթից. կրկնակի նվագարկման ընդհանուր ժամանակը կարող է գերազանցել երգի տևողությունը (կանոններ՝ `listen-v1`, ստորև)։
 
-Initial indexes cover track/artist/uploader lookups, user history, regional/time windows, and track/time windows with an explicit origin filter. Compound keys prevent duplicate likes, memberships, and session counting. B-tree title indexes support exact/prefix strategies as query plans allow; they do not make arbitrary case-insensitive substring search efficient. Add trigram/full-text indexes after measuring real catalog queries.
+Սկզբնական ինդեքսները ընդգրկում են որոնումներ ըստ երգի, կատարողի և վերբեռնողի, օգտատիրոջ պատմությունը, տարածաշրջանային և ժամանակային պատուհանները, ինչպես նաև երգ/ժամանակ պատուհանները՝ ծագման հստակ ֆիլտրով։ Բաղադրյալ բանալիները կանխում են կրկնվող հավանումները, պատկանելությունները և սեսիաների կրկնակի հաշվառումը։ Վերնագրերի B-tree ինդեքսները աջակցում են ճշգրիտ և նախածանցային որոնմանը, որքան թույլ են տալիս հարցումների պլանները. դրանք արդյունավետ չեն դարձնում մեծատառ-փոքրատառ չտարբերող կամայական ենթատողի որոնումը։ Trigram կամ ամբողջական տեքստային ինդեքսներ ավելացնել իրական կատալոգային հարցումները չափելուց հետո։
 
-SQL CHECK constraints enforce positive durations, nonnegative playlist positions, completion bounds, and requiring consent when a user's selected region is present. SQL constraints cannot enforce cross-table event qualification, consent provenance, or equal data origin; those require transactional service logic and tests. User region is current preference; event region is a consented snapshot, never silently rewritten when a user moves.
+SQL CHECK սահմանափակումները ապահովում են դրական տևողություններ, երգացանկերում ոչ բացասական դիրքեր, ավարտվածության սահմաններ և համաձայնության պահանջ, երբ օգտատիրոջ ընտրած տարածաշրջանը առկա է։ SQL սահմանափակումները չեն կարող ապահովել աղյուսակների միջև իրադարձության որակավորումը, համաձայնության ծագումը կամ տվյալների ծագման հավասարությունը. դրանք պահանջում են տրանզակցիոն ծառայողական տրամաբանություն և թեստեր։ Օգտատիրոջ տարածաշրջանը ընթացիկ նախընտրությունն է. իրադարձության տարածաշրջանը համաձայնությամբ պատկեր է, որը երբեք լուռ չի վերագրվում, երբ օգտատերը տեղափոխվում է։
 
-## Deletion and ownership
+## Ջնջում և սեփականություն
 
-Deleting a user cascades playlists, likes, and events. Tracks restrict uploader deletion to avoid silently destroying a public catalog; an account deletion service must first remove or explicitly transfer the user's uploads, within a documented workflow. Artists/genres in use cannot be removed accidentally. Track deletion cascades related interactions. Region deletion clears event/user references but a region with children must be reassigned first. Deleting an account is not offered in the app.
+Օգտատիրոջ ջնջումը կասկադով ջնջում է երգացանկերը, հավանումները և իրադարձությունները։ Երգերը սահմանափակում են վերբեռնողի ջնջումը, որպեսզի հրապարակային կատալոգը լուռ չոչնչացվի. հաշվի ջնջման ծառայությունը նախ պետք է հեռացնի կամ հստակ փոխանցի օգտատիրոջ վերբեռնումները՝ փաստաթղթավորված գործընթացով։ Օգտագործվող կատարողները և ժանրերը հնարավոր չէ պատահաբար հեռացնել։ Երգի ջնջումը կասկադով ջնջում է կապված փոխազդեցությունները։ Տարածաշրջանի ջնջումը մաքրում է իրադարձությունների և օգտատերերի հղումները, բայց երեխաներ ունեցող տարածաշրջանը նախ պետք է վերակցվի։ Հաշվի ջնջում հավելվածում չի առաջարկվում։
 
-Sessions, follows, blocks, communities, posts, comments, reactions, bans, reports and reviews arrived through later migrations (sections below). Not built: albums, and a history of playlist additions. `PlaylistTrack.addedAt` records when a track still in a playlist was added, but removing it deletes the row, so additions in a past window cannot be reconstructed; the trend score therefore omits that signal (MATHEMATICS.md §5).
+Սեսիաները, հետևումները, արգելափակումները, համայնքները, գրառումները, մեկնաբանությունները, արձագանքները, արգելքները, բողոքները և կարծիքները ավելացվել են հետագա միգրացիաներով (ստորև բերված բաժիններ)։ Չի կառուցվել՝ ալբոմներ և երգացանկերին ավելացումների պատմություն։ `PlaylistTrack.addedAt`-ը գրանցում է, թե երբ է ավելացվել դեռ երգացանկում գտնվող երգը, բայց հեռացնելը ջնջում է տողը, ուստի անցյալ պատուհանի ավելացումները հնարավոր չէ վերականգնել. հետևաբար տենդենցի գնահատականը բաց է թողնում այդ ազդանշանը (MATHEMATICS.md §5)։
 
-## Event validity and duplicates (implemented as policy `listen-v1`, 2026-11-17)
+## Լսման վավերականություն և կրկնություններ (իրականացված է որպես `listen-v1` կանոն, 2026-11-17)
 
-1. Authenticated server starts a playback session tied to one user and track; it issues the UUID. Client-supplied random UUIDs are not trusted sessions.
-2. Periodic sequenced heartbeats report playback progress. Server bounds elapsed listening by wall-clock time and playback state; paused time and seeking do not create listening time. Track unique media timeline intervals for completion; a seek to the end is not completion.
-3. Qualify after at least `min(30 seconds, 50% of track duration)` of accumulated accepted playback. Keep partial progress in the session service, not the qualified-event table.
-4. Insert at most one qualified event per session. A database unique key plus transactional upsert handles retries and concurrent reports. Add session persistence before enabling ingestion.
-5. A genuine replay starts another session; enforce an initial per-user/track cooldown of 30 minutes for counted streams. Retain a policy version when implementing collection so later rule changes are documented.
-6. Unique listeners count distinct users per track/window regardless of replays; cap repeat contribution per user/day in scoring. This reduces simple inflation but is not a claim of fraud-proof measurement.
-7. Derive timestamp, identity, origin and consented coarse region on the server. Never trust them from a request body. Null region remains valid for non-geographic analytics.
+1. Նույնականացված սերվերը սկսում է նվագարկման սեսիա՝ կապված մեկ օգտատիրոջ և երգի հետ. UUID-ն թողարկում է ինքը։ Կլիենտի տված պատահական UUID-ները վստահելի սեսիաներ չեն։
+2. Պարբերական համարակալված ազդանշանները հաղորդում են նվագարկման առաջընթացը։ Սերվերը սահմանափակում է անցած լսման ժամանակը իրական ժամանակով և նվագարկման վիճակով. դադարի ժամանակը և դիրքի փոփոխությունը լսման ժամանակ չեն ստեղծում։ Ավարտվածության համար հետևել մեդիայի ժամանակագծի եզակի միջակայքերին. մինչև վերջ անցնելը ավարտ չէ։
+3. Որակավորել առնվազն `min(30 վայրկյան, երգի տևողության 50 %)` կուտակված ընդունված նվագարկումից հետո։ Մասնակի առաջընթացը պահել սեսիայի ծառայությունում, ոչ թե հաշվառված իրադարձությունների աղյուսակում։
+4. Մեկ սեսիայի համար ավելացնել առավելագույնը մեկ հաշվառված իրադարձություն։ Տվյալների բազայի եզակի բանալին և տրանզակցիոն upsert-ը մշակում են կրկնակի փորձերը և միաժամանակյա հաղորդումները։ Սեսիաների պահպանումը ավելացնել նախքան տվյալների հավաքումը միացնելը։
+5. Իրական կրկնակի նվագարկումը սկսում է նոր սեսիա. հաշվառված լսումների համար կիրառել սկզբնական 30 րոպե սառեցում յուրաքանչյուր օգտատեր/երգ զույգի համար։ Հավաքումն իրականացնելիս պահել կանոնի տարբերակը, որպեսզի կանոնների հետագա փոփոխությունները փաստաթղթավորված լինեն։
+6. Եզակի լսողները հաշվում են տարբեր օգտատերերին յուրաքանչյուր երգ/պատուհան զույգի համար՝ անկախ կրկնություններից. գնահատման ժամանակ սահմանափակել մեկ օգտատիրոջ կրկնությունների ներդրումը օրվա ընթացքում։ Սա նվազեցնում է պարզ ուռճացումը, բայց խարդախությունից պաշտպանված չափման պնդում չէ։
+7. Ժամանակային նշումը, ինքնությունը, ծագումը և համաձայնությամբ կոպիտ տարածաշրջանը ստանալ սերվերում։ Երբեք չվստահել դրանց հարցման մարմնից։ Null տարածաշրջանը մնում է վավեր ոչ աշխարհագրական վերլուծության համար։
 
-## Privacy and reproducibility
+## Գաղտնիություն և վերարտադրելիություն
 
-Location selection is optional and explicit. Do not use GPS, stored raw IPs, or inferred city. At withdrawal, clear the profile region and historical per-user event region links; recompute any derived tables. Suppress all regional charts/comparisons below 10 distinct consented users per requested cohort, including comparisons and complementary slices that could reveal a hidden small group. Restrict available filters and use consistent windows to reduce differencing attacks. Suppression is a university-project safeguard, not a claim of formal differential privacy or guaranteed anonymity.
+Տեղորոշման ընտրությունը ըստ ցանկության է և հստակ։ Չօգտագործել GPS, պահված չմշակված IP հասցեներ կամ եզրակացված քաղաք։ Հետկանչի դեպքում մաքրել պրոֆիլի տարածաշրջանը և օգտատիրոջ իրադարձությունների պատմական տարածաշրջանային կապերը. վերահաշվարկել ցանկացած ածանցյալ աղյուսակ։ Թաքցնել բոլոր տարածաշրջանային գծապատկերներն ու համեմատությունները, եթե պահանջված խմբում կա 10-ից քիչ համաձայնություն տված տարբեր օգտատեր, ներառյալ համեմատությունները և լրացնող կտորները, որոնք կարող են բացահայտել թաքցված փոքր խումբը։ Սահմանափակել հասանելի ֆիլտրերը և օգտագործել հաստատուն պատուհաններ՝ տարբերությամբ վերականգնման հարձակումները նվազեցնելու համար։ Թաքցումը համալսարանական նախագծի պաշտպանական միջոց է, ոչ թե ձևական դիֆերենցիալ գաղտնիության կամ երաշխավորված անանունության պնդում։
 
-Tag synthetic users, tracks and events with `SYNTHETIC`. Every future query must explicitly select REAL or SYNTHETIC, never blend them by default. Generate from a fixed seed and a fixed reference date with known trends, regional preferences, cold-start cases, retries, and invalid playback examples. The generator is `src/modules/analytics/synthetic.ts` (`npm run db:synthetic`, currently `synthetic-v3`); its social layer (`social.ts`: communities, membership periods, follows, blocks, share-likes) uses a separate random stream, so the listening data stays identical to `synthetic-v2` and a test pins its hash. Synthetic communities and accounts never appear in the community, social or feed APIs. For personal preferences, include only accepted events and avoid exposing user-level records through public aggregate endpoints.
+Սինթետիկ օգտատերերին, երգերին և իրադարձություններին տալ `SYNTHETIC` նշում։ Յուրաքանչյուր հետագա հարցում պետք է հստակ ընտրի REAL կամ SYNTHETIC և երբեք լռելյայն չխառնի դրանք։ Գեներացնել ֆիքսված սերմից և ֆիքսված հաշվարկի ամսաթվից՝ հայտնի տենդենցներով, տարածաշրջանային նախասիրություններով, սառը մեկնարկի դեպքերով, կրկնակի փորձերով և անվավեր նվագարկման օրինակներով։ Գեներատորը `src/modules/analytics/synthetic.ts`-ն է (`npm run db:synthetic`, ներկայումս `synthetic-v3`). դրա սոցիալական շերտը (`social.ts`՝ համայնքներ, անդամակցության ժամանակահատվածներ, հետևումներ, արգելափակումներ, հավանումների կիսում) օգտագործում է առանձին պատահական հոսք, ուստի լսումների տվյալները մնում են նույնը, ինչ `synthetic-v2`-ում, և թեստը ամրագրում է դրանց հեշը։ Սինթետիկ համայնքները և հաշիվները երբեք չեն հայտնվում համայնքների, սոցիալական կամ հոսքի API-ներում։ Անձնական նախասիրությունների համար ներառել միայն ընդունված իրադարձությունները և խուսափել օգտատիրոջ մակարդակի գրառումների բացահայտումից հրապարակային ագրեգատների հարցումներով։
 
-Backups, retention, production TLS, proxy trust, security headers and the security review are in [DEPLOYMENT.md](DEPLOYMENT.md) (step 7.1). Legal terms, a copyright takedown process and site-wide moderation are listed there as outside this project's scope. Development binds to localhost.
+Պահուստավորումը, պահպանման ժամկետները, արտադրական TLS-ը, պրոքսիի վստահությունը, անվտանգության գլխագրերը և անվտանգության վերանայումը ներկայացված են [DEPLOYMENT.md](DEPLOYMENT.md)-ում (քայլ 7.1)։ Իրավական պայմանները, հեղինակային իրավունքի հիմքով հեռացման գործընթացը և ամբողջ կայքի մոդերացիան այնտեղ նշված են որպես այս նախագծի ծավալից դուրս։ Մշակման ընթացքում սերվերները կապվում են localhost-ին։
 
-## Relationship overview
+## Կապերի ընդհանուր պատկերը
 
-The full data model, all 24 models, is drawn in two diagrams: [Figure 8](DIAGRAMS.md#figure-8-data-model-music-library-and-listening) (music, library and listening) and [Figure 9](DIAGRAMS.md#figure-9-data-model-people-and-communities) (people and communities). The schema itself is `apps/api/prisma/schema.prisma`.
+Տվյալների ամբողջական մոդելը՝ բոլոր 24 մոդելները, պատկերված է երկու դիագրամում՝ [Նկար 8](DIAGRAMS.md#նկար-8-տվյալների-մոդել-երաժշտություն-գրադարան-և-լսումներ) (երաժշտություն, գրադարան և լսումներ) և [Նկար 9](DIAGRAMS.md#նկար-9-տվյալների-մոդել-մարդիկ-և-համայնքներ) (մարդիկ և համայնքներ)։ Սխեման ինքը `apps/api/prisma/schema.prisma`-ն է։
 
-## Phase 1 HTTP contract
+## 1-ին փուլի HTTP պայմանագիրը
 
-| Request | Success | Failure |
+| Հարցում | Հաջողություն | Ձախողում |
 | --- | --- | --- |
-| `GET /api/health` | 200: `status: ok`, service and phase | Process unreachable if stopped |
-| `GET /api/ready` | 200: `status: ready`, `database: connected` after `SELECT 1` | 503: `status: unavailable`, `database: disconnected` |
-| Unknown route | — | 404 JSON error |
+| `GET /api/health` | 200. `status: ok`, ծառայություն և փուլ | Պրոցեսն անհասանելի է, եթե կանգնեցված է |
+| `GET /api/ready` | 200. `status: ready`, `database: connected`՝ `SELECT 1`-ից հետո | 503. `status: unavailable`, `database: disconnected` |
+| Անհայտ երթուղի | — | 404 JSON սխալ |
 
-Readiness does not inspect migration state. Requests use JSON; bodies larger than 32 KiB are rejected. The one exception is the bounded multipart upload route (step 2b.1, below). Database errors never return connection strings to clients.
+Պատրաստվածության ստուգումը չի ստուգում միգրացիաների վիճակը։ Հարցումներն օգտագործում են JSON. 32 ԿԲ-ից մեծ մարմինները մերժվում են։ Միակ բացառությունը սահմանափակ multipart վերբեռնման երթուղին է (քայլ 2b.1, ստորև)։ Տվյալների բազայի սխալները երբեք կլիենտներին չեն վերադարձնում կապի տողերը։
 
-## Catalog HTTP contract (implemented 2026-11-17)
+## Կատալոգի HTTP պայմանագիրը (իրականացված է 2026-11-17)
 
-Public and read-only; no session required and no user data exposed. Every query is restricted to `dataOrigin = REAL`, so synthetic evaluation tracks never appear in the product catalog.
+Հրապարակային և միայն ընթերցման համար. սեսիա պետք չէ, և օգտատիրոջ տվյալներ չեն բացահայտվում։ Յուրաքանչյուր հարցում սահմանափակված է `dataOrigin = REAL`-ով, ուստի սինթետիկ գնահատման երգերը երբեք չեն հայտնվում արտադրանքի կատալոգում։
 
-| Request | Success | Failure |
+| Հարցում | Հաջողություն | Ձախողում |
 | --- | --- | --- |
-| `GET /api/catalog/tracks?q=&genre=&limit=&offset=` | 200: `{ tracks, total, limit, offset }`; `q` matches title, artist or genre (case-insensitive, ≤100 chars), `genre` is an exact case-insensitive name, `limit` 1–100 (default 50), `offset` 0–10000; ordered by creation time, then slug | 400 for unknown, repeated or out-of-range parameters |
-| `GET /api/catalog/tracks/:ref` | 200: `{ track }`, `ref` is a UUID or slug | 400 malformed reference; 404 unknown or non-REAL track |
-| `GET /api/catalog/genres` | 200: `{ genres: [{ name, trackCount }] }`, REAL tracks only, empty genres omitted | — |
+| `GET /api/catalog/tracks?q=&genre=&limit=&offset=` | 200. `{ tracks, total, limit, offset }`. `q`-ն համընկնում է վերնագրի, կատարողի կամ ժանրի հետ (մեծատառ-փոքրատառ չտարբերելով, ≤100 նիշ), `genre`-ն ճշգրիտ անուն է՝ մեծատառ-փոքրատառ չտարբերելով, `limit` 1–100 (լռելյայն 50), `offset` 0–10000. դասավորված ըստ ստեղծման ժամանակի, ապա slug-ի | 400՝ անհայտ, կրկնվող կամ թույլատրելի միջակայքից դուրս պարամետրերի դեպքում |
+| `GET /api/catalog/tracks/:ref` | 200. `{ track }`, `ref`-ը UUID կամ slug է | 400՝ սխալ ձևաչափով հղում. 404՝ անհայտ կամ ոչ REAL երգ |
+| `GET /api/catalog/genres` | 200. `{ genres: [{ name, trackCount }] }`, միայն REAL երգեր, դատարկ ժանրերը բաց են թողնված | — |
 
-A track is returned as `{ id, slug, title, artist: { id, name }, genres, durationMs, audioUrl, coverUrl }`. Storage keys, uploader, rights text and origin stay server-side. Keys beginning `static/` are bundled demo assets served by the frontend (`static/audio/study-0.wav` → `/audio/study-0.wav`). Uploaded files (`uploads/…`) are streamed by the API by track ID (`/api/media/audio/<id>`, `/api/media/covers/<id>`); any other key has a `null` URL.
+Երգը վերադարձվում է որպես `{ id, slug, title, artist: { id, name }, genres, durationMs, audioUrl, coverUrl }`։ Պահեստի բանալիները, վերբեռնողը, իրավունքների տեքստը և ծագումը մնում են սերվերում։ `static/`-ով սկսվող բանալիները ինտերֆեյսի սպասարկած ներառված ցուցադրական ռեսուրսներ են (`static/audio/study-0.wav` → `/audio/study-0.wav`)։ Վերբեռնված ֆայլերը (`uploads/…`) API-ն սթրիմում է ըստ երգի ID-ի (`/api/media/audio/<id>`, `/api/media/covers/<id>`). ցանկացած այլ բանալի ունի `null` URL։
 
-The demo catalog is inserted by `npm run db:seed` (`src/modules/catalog/seed.ts`): one transaction, rows matched by a fixed artist ID, unique genre name and unique track slug, so re-running it updates the same rows and keeps track UUIDs stable. It never deletes other catalog data. The demo studies are marked REAL: they are actual playable catalog entries; "synthesized audio" is unrelated to the SYNTHETIC label, which is reserved for generated evaluation users and events.
+Ցուցադրական կատալոգը ավելացվում է `npm run db:seed`-ով (`src/modules/catalog/seed.ts`)՝ մեկ տրանզակցիա, տողերը համապատասխանեցվում են ֆիքսված կատարողի ID-ով, եզակի ժանրի անունով և երգի եզակի slug-ով, ուստի կրկին գործարկելը թարմացնում է նույն տողերը և պահում երգերի UUID-ները կայուն։ Այն երբեք չի ջնջում կատալոգի այլ տվյալներ։ Ցուցադրական էտյուդները նշված են REAL. դրանք իրական նվագարկվող կատալոգային գրառումներ են. «սինթեզված աուդիոն» կապ չունի SYNTHETIC նշման հետ, որը վերապահված է գեներացված գնահատման օգտատերերին և իրադարձություններին։
 
-## Library HTTP contract (implemented 2026-11-17)
+## Գրադարանի HTTP պայմանագիրը (իրականացված է 2026-11-17)
 
-All routes require a valid session. The owner is always the session user; IDs in the URL only choose the item, and a playlist owned by someone else returns 404 (its existence is not revealed). Mutations also require an exact allowed `Origin`; bodies must be JSON. Path IDs must be UUIDs (400 otherwise). Only REAL catalog tracks can be liked or added (404 otherwise).
+Բոլոր երթուղիները պահանջում են վավեր սեսիա։ Սեփականատերը միշտ սեսիայի օգտատերն է. URL-ի նույնացուցիչները միայն ընտրում են տարրը, իսկ ուրիշին պատկանող երգացանկը վերադարձնում է 404 (դրա գոյությունը չի բացահայտվում)։ Փոփոխությունները պահանջում են նաև ճշգրիտ թույլատրված `Origin`. մարմինները պետք է լինեն JSON։ Ճանապարհի նույնացուցիչները պետք է լինեն UUID (հակառակ դեպքում՝ 400)։ Հավանել կամ ավելացնել կարելի է միայն REAL կատալոգային երգեր (հակառակ դեպքում՝ 404)։
 
-| Request | Success |
+| Հարցում | Հաջողություն |
 | --- | --- |
-| `GET /api/library` | 200 `{ library: { likedTrackIds, playlists: [{ id, title, isPublic, trackIds }] } }`, likes in like order, tracks in playlist order |
-| `PUT` / `DELETE /api/library/likes/:trackId` | 204, idempotent |
-| `POST /api/library/playlists` `{ title }` | 201 `{ playlist }`; title trimmed, 1–80 characters, no control characters; at most 200 playlists (409) |
-| `PATCH /api/library/playlists/:playlistId` `{ isPublic }` | 200 `{ playlist }`; owner only (404 otherwise); the body must be exactly `{ isPublic: boolean }` (step 3.3) |
-| `DELETE /api/library/playlists/:playlistId` | 204; memberships cascade |
-| `PUT` / `DELETE /api/library/playlists/:playlistId/tracks/:trackId` | 204, idempotent; appended at the end; at most 500 tracks (409) |
+| `GET /api/library` | 200 `{ library: { likedTrackIds, playlists: [{ id, title, isPublic, trackIds }] } }`, հավանումները՝ հավանելու հերթականությամբ, երգերը՝ երգացանկի հերթականությամբ |
+| `PUT` / `DELETE /api/library/likes/:trackId` | 204, իդեմպոտենտ |
+| `POST /api/library/playlists` `{ title }` | 201 `{ playlist }`. վերնագիրը կտրված եզրային բացատներով, 1–80 նիշ, առանց ղեկավարող նիշերի. առավելագույնը 200 երգացանկ (409) |
+| `PATCH /api/library/playlists/:playlistId` `{ isPublic }` | 200 `{ playlist }`. միայն սեփականատերը (հակառակ դեպքում՝ 404). մարմինը պետք է լինի ճիշտ `{ isPublic: boolean }` (քայլ 3.3) |
+| `DELETE /api/library/playlists/:playlistId` | 204. պատկանելությունները ջնջվում են կասկադով |
+| `PUT` / `DELETE /api/library/playlists/:playlistId/tracks/:trackId` | 204, իդեմպոտենտ. ավելացվում է վերջում. առավելագույնը 500 երգ (409) |
 | `POST /api/library/import` `{ liked, playlists: [{ title, trackIds }] }` | 200 `{ library, imported: { likesAdded, playlistsCreated, playlistsMerged, tracksAdded, skipped } }` |
 
-Shared playlist pages (step 3.3): `GET /api/playlists/:playlistId` needs no session and returns `{ playlist: { id, title, isPublic, mine, owner: { username, displayName }, tracks: [catalog tracks in playlist order] } }` with `Cache-Control: no-store`. Playlists are private by default. A private playlist opens only for its owner (who sees `mine: true` and a preview note); a missing playlist, someone else's private playlist, a playlist by a synthetic account, or one whose owner has blocked the signed-in viewer all return the same 404. Blocking hides a playlist from the blocked account only; anyone holding the link while signed out can still open it, as with any public link. Only real tracks are listed. Public profiles (`GET /api/social/users/:username`) list the person's public playlists (`playlists: [{ id, title, trackCount }]`, up to 50, oldest first). The web app opens shared pages at `#playlist/<id>`; the library has a public switch, a copy-link button and a link to the page.
+Կիսված երգացանկերի էջեր (քայլ 3.3). `GET /api/playlists/:playlistId`-ը սեսիա չի պահանջում և վերադարձնում է `{ playlist: { id, title, isPublic, mine, owner: { username, displayName }, tracks: [կատալոգային երգեր՝ երգացանկի հերթականությամբ] } }`՝ `Cache-Control: no-store`-ով։ Երգացանկերը լռելյայն անձնական են։ Անձնական երգացանկը բացվում է միայն իր սեփականատիրոջ համար (որը տեսնում է `mine: true` և նախադիտման նշում). բացակայող երգացանկը, ուրիշի անձնական երգացանկը, սինթետիկ հաշվի երգացանկը կամ այնպիսին, որի սեփականատերը արգելափակել է մուտք գործած դիտողին, բոլորը վերադարձնում են նույն 404-ը։ Արգելափակումը թաքցնում է երգացանկը միայն արգելափակված հաշվից. հղումն ունեցող ցանկացած ոք, առանց մուտք գործելու, դեռ կարող է բացել այն, ինչպես ցանկացած հրապարակային հղում։ Ցուցադրվում են միայն իրական երգերը։ Հրապարակային պրոֆիլները (`GET /api/social/users/:username`) ցուցադրում են մարդու հրապարակային երգացանկերը (`playlists: [{ id, title, trackCount }]`, մինչև 50, ամենահինը՝ առաջինը)։ Վեբ հավելվածը կիսված էջերը բացում է `#playlist/<id>` հասցեով. գրադարանն ունի հրապարակայնության փոխանջատիչ, հղումը պատճենելու կոճակ և էջի հղում։
 
-Concurrency: adding a track locks the playlist row (`FOR NO KEY UPDATE`) before computing the next position, so parallel additions never collide on the unique `(playlistId, position)` key. Positions only define order; removal leaves gaps rather than renumbering (renumbering under a non-deferrable unique key can conflict mid-update). Creating a playlist locks the owner row so the 200-playlist limit cannot be exceeded by parallel requests. The database also rejects blank titles (`Playlist_title_not_blank`).
+Միաժամանակություն. երգ ավելացնելը կողպում է երգացանկի տողը (`FOR NO KEY UPDATE`) նախքան հաջորդ դիրքը հաշվելը, ուստի զուգահեռ ավելացումները երբեք չեն բախվում եզակի `(playlistId, position)` բանալու վրա։ Դիրքերը միայն հերթականություն են սահմանում. հեռացումը թողնում է բացեր՝ առանց վերահամարակալման (չհետաձգվող եզակի բանալու պայմաններում վերահամարակալումը կարող է բախվել թարմացման ընթացքում)։ Երգացանկ ստեղծելը կողպում է սեփականատիրոջ տողը, ուստի 200 երգացանկի սահմանը հնարավոր չէ գերազանցել զուգահեռ հարցումներով։ Տվյալների բազան մերժում է նաև դատարկ վերնագրերը (`Playlist_title_not_blank`)։
 
-Guests and import: guests keep likes and playlists in `localStorage` (per account ID or `guest`). After sign-in, the browser collection stored for *that account* is sent once to `/import` in one transaction (all or nothing). Legacy IDs and removed tracks are skipped and counted; likes are de-duplicated; a playlist whose title already exists is merged rather than duplicated, so a retry after a lost response is harmless. The browser copy is cleared only after the server confirms. The guest collection is not imported automatically into whichever account signs in next, because on a shared computer it may belong to someone else; it remains available when signed out. Joined communities remain browser-local until the communities step.
+Հյուրեր և ներմուծում. հյուրերը պահում են հավանումները և երգացանկերը `localStorage`-ում (ըստ հաշվի ID-ի կամ `guest`)։ Մուտք գործելուց հետո *այդ հաշվի* համար պահված դիտարկչի հավաքածուն մեկ անգամ ուղարկվում է `/import`՝ մեկ տրանզակցիայում (ամբողջը կամ ոչինչ)։ Հին նույնացուցիչները և հեռացված երգերը բաց են թողնվում և հաշվվում. հավանումները զերծ են կրկնություններից. երգացանկը, որի վերնագիրն արդեն գոյություն ունի, միավորվում է, այլ ոչ թե կրկնվում, ուստի կորած պատասխանից հետո կրկնակի փորձը անվնաս է։ Դիտարկչի պատճենը մաքրվում է միայն սերվերի հաստատումից հետո։ Հյուրի հավաքածուն ավտոմատ կերպով չի ներմուծվում հաջորդ մուտք գործած հաշվի մեջ, քանի որ ընդհանուր համակարգչում այն կարող է պատկանել ուրիշին. այն հասանելի է մնում առանց մուտքի։ Միացած համայնքները մնում էին միայն դիտարկչում մինչև համայնքների քայլը։
 
-## Uploads and streaming (implemented 2026-12-19, steps 2b.1 and 2b.3)
+## Վերբեռնումներ և սթրիմինգ (իրականացված է 2026-12-19, քայլեր 2b.1 և 2b.3)
 
-Signed-in people publish tracks they made or may share. Uploaded tracks are REAL catalog tracks: everyone can find, play and seek them, and they count in statistics like any other.
+Մուտք գործած մարդիկ հրապարակում են իրենց ստեղծած կամ կիսելու իրավունք ունեցող երգերը։ Վերբեռնված երգերը REAL կատալոգային երգեր են. բոլորը կարող են գտնել, նվագարկել և փոխել դրանց դիրքը, և դրանք հաշվվում են վիճակագրության մեջ ինչպես ցանկացած այլ երգ։
 
-| Route | Result |
+| Երթուղի | Արդյունք |
 | --- | --- |
-| `POST /api/uploads/tracks` (multipart) | Fields `title` (1–200), `artist` (1–150; names containing "MusicSphere" are reserved), `genres` (1–3 existing genres), `rights` (the declaration version shown, currently `1`), optional `rightsNote` (≤ 300); files `audio` (required) and `cover` (optional). 201 `{ upload }`; 400 bad form; 409 same audio file already uploaded by you; 413 too large; 422 file content refused; 429 daily limit or an upload already in progress |
-| `GET /api/uploads/tracks` | `{ genres, uploads: [{ track, audio: { format, bytes }, cover, rightsStatement, declaredAt }] }`, your uploads newest first |
-| `DELETE /api/uploads/tracks/:trackId` | 204; your own uploads only (404 otherwise). Removes the track with its likes, playlist entries, listens, reviews and files, and an artist left without tracks |
-| `GET /api/media/audio/:trackId` (public) | The uploaded audio of a REAL track: `Accept-Ranges: bytes`, single ranges answered 206 (`bytes=a-b`, `a-`, `-n`), 416 past the end, several ranges answered with the whole file, `If-Range` and `If-None-Match` by the file's SHA-256 ETag, `Cache-Control: no-cache` so a deleted upload stops playing at once |
-| `GET /api/media/covers/:trackId` (public) | The cleaned cover image, no ranges |
+| `POST /api/uploads/tracks` (multipart) | Դաշտեր՝ `title` (1–200), `artist` (1–150. «MusicSphere» պարունակող անունները վերապահված են), `genres` (1–3 գոյություն ունեցող ժանր), `rights` (ցուցադրված հայտարարության տարբերակը, ներկայումս `1`), ըստ ցանկության `rightsNote` (≤ 300). ֆայլեր՝ `audio` (պարտադիր) և `cover` (ըստ ցանկության)։ 201 `{ upload }`. 400՝ սխալ ձև. 409՝ նույն աուդիո ֆայլը դուք արդեն վերբեռնել եք. 413՝ չափազանց մեծ. 422՝ ֆայլի բովանդակությունը մերժված է. 429՝ օրական սահմանը կամ արդեն ընթացող վերբեռնում |
+| `GET /api/uploads/tracks` | `{ genres, uploads: [{ track, audio: { format, bytes }, cover, rightsStatement, declaredAt }] }`, ձեր վերբեռնումները՝ ամենանորը առաջինը |
+| `DELETE /api/uploads/tracks/:trackId` | 204. միայն ձեր սեփական վերբեռնումները (հակառակ դեպքում՝ 404)։ Հեռացնում է երգը՝ իր հավանումներով, երգացանկերի գրառումներով, լսումներով, կարծիքներով և ֆայլերով, ինչպես նաև առանց երգերի մնացած կատարողին |
+| `GET /api/media/audio/:trackId` (հրապարակային) | REAL երգի վերբեռնված աուդիոն. `Accept-Ranges: bytes`, մեկ միջակայքին պատասխանվում է 206-ով (`bytes=a-b`, `a-`, `-n`), վերջից այն կողմ՝ 416, մի քանի միջակայքին՝ ամբողջ ֆայլով, `If-Range` և `If-None-Match`՝ ֆայլի SHA-256 ETag-ով, `Cache-Control: no-cache`, որպեսզի ջնջված վերբեռնումն անմիջապես դադարի նվագել |
+| `GET /api/media/covers/:trackId` (հրապարակային) | Մաքրված շապիկի պատկերը, առանց միջակայքերի |
 
-Checks, all from the file's bytes (never its name or the browser's type):
-- Audio: WAV (PCM 8/16/24/32-bit or float, consistent format block, data chunk within the file), FLAC (STREAMINFO first, a CRC-checked frame header after the metadata, and the last frame reaching the stated length, so a cut file is refused) or MP3 (MPEG Layer III; every frame walked from the first, ≥ 10 frames covering ≥ 95 % of the file, one sample rate; a Xing/Info/VBRI header frame is not counted). The duration stored is the one these structures give; 5 s to 20 min; at most 60 MB.
-- Covers: PNG, JPEG or WebP; size read from the header; 200–6000 px a side; at most 5 MB; animated images refused. Embedded metadata is removed before storing: PNG text, time and EXIF chunks; JPEG EXIF/XMP/IPTC application segments and comments (JFIF, ICC profile and Adobe colour segments are kept); WebP EXIF and XMP chunks. Images are not re-encoded, so a JPEG's EXIF rotation is lost with the rest of the EXIF data.
+Ստուգումները՝ բոլորը ֆայլի բայթերից (երբեք ոչ անունից կամ դիտարկչի նշած տեսակից).
+- Աուդիո. WAV (PCM 8/16/24/32-բիթ կամ սահող կետով, համապատասխան ձևաչափի բլոկ, տվյալների հատվածը ֆայլի ներսում), FLAC (STREAMINFO-ն առաջինը, մետատվյալներից հետո CRC-ով ստուգված կադրի գլխագիր, և վերջին կադրը հասնում է նշված երկարությանը, ուստի կտրված ֆայլը մերժվում է) կամ MP3 (MPEG Layer III. յուրաքանչյուր կադր անցնվում է առաջինից, ≥ 10 կադր, որոնք ծածկում են ֆայլի ≥ 95 %-ը, մեկ դիսկրետացման հաճախականություն. Xing/Info/VBRI գլխագրի կադրը չի հաշվվում)։ Պահվող տևողությունը այն է, որը տալիս են այս կառուցվածքները. 5 վ-ից 20 րոպե. առավելագույնը 60 ՄԲ։
+- Շապիկներ. PNG, JPEG կամ WebP. չափը կարդացվում է գլխագրից. յուրաքանչյուր կողմը 200–6000 պքս. առավելագույնը 5 ՄԲ. անիմացիոն պատկերները մերժվում են։ Ներկառուցված մետատվյալները հեռացվում են պահելուց առաջ՝ PNG-ի տեքստային, ժամանակի և EXIF հատվածները. JPEG-ի EXIF/XMP/IPTC կիրառական սեգմենտները և մեկնաբանությունները (JFIF, ICC պրոֆիլի և Adobe գունային սեգմենտները պահվում են). WebP-ի EXIF և XMP հատվածները։ Պատկերները չեն վերակոդավորվում, ուստի JPEG-ի EXIF պտույտը կորչում է EXIF-ի մնացած տվյալների հետ։
 
-Storage and cleanup:
-- Files live in `apps/api/storage` (or `STORAGE_DIR`), outside the web root and ignored by git, as `uploads/audio/<uuid>.<ext>` and `uploads/covers/<uuid>.<ext>`. Keys are pattern-checked before any path is built; client file names are never used.
-- The request body streams to `tmp/<uuid>.part` (busboy; at most 2 files, 8 fields, 1 KB per field, 65 MB in all). Only after both files pass and the database checks succeed is the audio moved into place. If the database write fails, the stored files are removed again; the temporary file is removed in every outcome. A dropped connection or a part over its limit stops reading at once: every unfinished file part is discarded, so the request ends, its temporary file is removed and the person's upload slot is freed, even when the browser stops sending part-way through the cover.
-- An hourly sweep (also at startup) deletes temporary files and stored files that no track refers to, once they are over an hour old, so a crash between steps leaves nothing behind for long.
+Պահեստ և մաքրում.
+- Ֆայլերը գտնվում են `apps/api/storage`-ում (կամ `STORAGE_DIR`-ում)՝ վեբ արմատից դուրս և git-ի կողմից անտեսված, որպես `uploads/audio/<uuid>.<ext>` և `uploads/covers/<uuid>.<ext>`։ Բանալիները ստուգվում են ըստ նմուշի նախքան որևէ ճանապարհ կառուցելը. կլիենտի ֆայլերի անունները երբեք չեն օգտագործվում։
+- Հարցման մարմինը սթրիմվում է `tmp/<uuid>.part` (busboy. առավելագույնը 2 ֆայլ, 8 դաշտ, 1 ԿԲ մեկ դաշտի համար, ընդամենը 65 ՄԲ)։ Աուդիոն տեղափոխվում է իր տեղը միայն այն բանից հետո, երբ երկու ֆայլերն էլ անցնում են ստուգումները, և տվյալների բազայի ստուգումները հաջողվում են։ Եթե տվյալների բազայում գրառումը ձախողվում է, պահված ֆայլերը կրկին հեռացվում են. ժամանակավոր ֆայլը հեռացվում է ցանկացած ելքի դեպքում։ Ընդհատված կապը կամ իր սահմանը գերազանցող մասը անմիջապես դադարեցնում է ընթերցումը. յուրաքանչյուր չավարտված ֆայլային մաս անտեսվում է, ուստի հարցումն ավարտվում է, դրա ժամանակավոր ֆայլը հեռացվում է, և մարդու վերբեռնման տեղն ազատվում է, նույնիսկ երբ դիտարկիչը դադարում է ուղարկել շապիկի կեսին։
+- Ամենժամյա մաքրումը (նաև գործարկման ժամանակ) ջնջում է ժամանակավոր ֆայլերը և այն պահված ֆայլերը, որոնց ոչ մի երգ չի հղվում, երբ դրանք մեկ ժամից հին են, ուստի քայլերի միջև վթարը երկար ժամանակ ոչինչ չի թողնում։
 
-Limits and abuse: one upload at a time per person and four at a time overall (429), ten uploads per person per 24 hours (checked before the body is read), and the same Origin check and SameSite session cookie as every other change. The rights statement stored with the track names the declaration version, the time it was accepted and the uploader's note; it stays server-side (shown only in your uploads).
+Սահմանափակումներ և չարաշահում. մեկ մարդու համար միաժամանակ մեկ վերբեռնում և ընդհանուր առմամբ միաժամանակ չորս (429), մեկ մարդու համար 24 ժամում տաս վերբեռնում (ստուգվում է մարմինը կարդալուց առաջ), ինչպես նաև նույն Origin-ի ստուգումը և SameSite սեսիայի cookie-ն, ինչ յուրաքանչյուր այլ փոփոխության համար։ Երգի հետ պահված իրավունքների հայտարարությունը նշում է հայտարարության տարբերակը, այն ընդունելու ժամանակը և վերբեռնողի նշումը. այն մնում է սերվերում (ցուցադրվում է միայն ձեր վերբեռնումներում)։
 
-## Player and queue (implemented 2026-12-19, step 2b.4)
+## Նվագարկիչ և հերթ (իրականացված է 2026-12-19, քայլ 2b.4)
 
-The player is one `<audio>` element in the web app (`usePlayer`), driven by a queue kept as plain data (`lib/queue.ts`, unit-tested without a browser):
+Նվագարկիչը վեբ հավելվածի մեկ `<audio>` տարր է (`usePlayer`), որը ղեկավարվում է պարզ տվյալներով պահվող հերթով (`lib/queue.ts`, միավորային թեստերով ստուգված առանց դիտարկչի).
 
-- **Entries, not track IDs.** Each queued item has its own key, so the same track can be queued twice and Next, Previous and Remove act on the right copy.
-- **Shuffle you can see.** Turning shuffle on reorders only what is up next; the drawer shows that order and Previous walks back along it. Turning it off restores the earlier order, with tracks added meanwhile at the end.
-- **Previous** restarts the track after 3 seconds of playback, otherwise goes to the previous entry. **Next** is disabled at the end of the queue unless repeat covers the whole queue. Repeat cycles off → whole queue → this track.
-- **Queue drawer:** now playing, up next (play, move up/down, remove, clear) and earlier entries. On phones, where the player bar has no room for them, the drawer also holds the Shuffle and Repeat buttons.
-- **Seeking** while dragging moves only the shown time; the audio seeks once on release, so a streamed upload fetches one byte range instead of one per step. Keyboard use of the slider seeks at once.
-- **Keyboard shortcuts** (`lib/shortcuts.ts`): Space or K, ← / → (5 s), Shift + N / Shift + P, M. They are ignored while typing, on focused buttons, links and sliders (which keep their own keys), in dialogs, and with Ctrl, Alt or Cmd held.
-- **System media controls** (Media Session API, where the browser supports it): title, artist and cover on the lock screen or in the browser's media hub; play, pause, previous, next and seek from there or from media keys.
-- **Errors:** a track that cannot be loaded (for example an upload deleted while queued) stops playback with a message naming it; an interrupted `play()` caused by switching tracks is not reported as an error. Volume is remembered in the browser; mute keeps the level to return to.
+- **Գրառումներ, ոչ թե երգերի ID-ներ։** Հերթի յուրաքանչյուր տարր ունի իր սեփական բանալին, ուստի նույն երգը կարելի է երկու անգամ ավելացնել հերթին, և Next-ը, Previous-ը և Remove-ը գործում են ճիշտ պատճենի վրա։
+- **Տեսանելի խառը նվագարկում։** Խառը նվագարկումը միացնելը վերադասավորում է միայն հաջորդող երգերը. պանելը ցույց է տալիս այդ հերթականությունը, և Previous-ը հետ է գնում դրանով։ Անջատելը վերականգնում է նախկին հերթականությունը, իսկ այդ ընթացքում ավելացված երգերը՝ վերջում։
+- **Previous**-ը վերսկսում է երգը նվագարկման 3 վայրկյանից հետո, հակառակ դեպքում անցնում է նախորդ գրառմանը։ **Next**-ը անջատված է հերթի վերջում, եթե կրկնությունը չի ընդգրկում ամբողջ հերթը։ Կրկնությունը փոխվում է՝ անջատված → ամբողջ հերթը → այս երգը։
+- **Հերթի պանել.** հիմա նվագում է, հաջորդը (նվագարկել, տեղափոխել վեր/վար, հեռացնել, մաքրել) և նախորդ գրառումները։ Հեռախոսներում, որտեղ նվագարկչի գոտում դրանց համար տեղ չկա, պանելը պարունակում է նաև Shuffle և Repeat կոճակները։
+- **Դիրքի փոփոխությունը** քաշելու ընթացքում տեղափոխում է միայն ցուցադրվող ժամանակը. աուդիոն փոխում է դիրքը մեկ անգամ՝ բաց թողնելիս, ուստի սթրիմվող վերբեռնումը բեռնում է մեկ բայթային միջակայք, այլ ոչ թե մեկը յուրաքանչյուր քայլի համար։ Սահիչի ստեղնաշարային օգտագործումը դիրքը փոխում է անմիջապես։
+- **Ստեղնաշարի դյուրանցումներ** (`lib/shortcuts.ts`). Space կամ K, ← / → (5 վ), Shift + N / Shift + P, M։ Դրանք անտեսվում են տեքստ մուտքագրելիս, ֆոկուսում գտնվող կոճակների, հղումների և սահիչների վրա (որոնք պահում են իրենց սեփական ստեղները), երկխոսության պատուհաններում և Ctrl, Alt կամ Cmd սեղմած պահելիս։
+- **Համակարգի մեդիա կառավարում** (Media Session API, որտեղ դիտարկիչն այն աջակցում է). վերնագիրը, կատարողը և շապիկը կողպէկրանին կամ դիտարկչի մեդիա կենտրոնում. նվագարկում, դադար, նախորդ, հաջորդ և դիրքի փոփոխություն այնտեղից կամ մեդիա ստեղներից։
+- **Սխալներ.** չբեռնվող երգը (օրինակ՝ հերթում գտնվելու ընթացքում ջնջված վերբեռնումը) դադարեցնում է նվագարկումը՝ այն անվանող հաղորդագրությամբ. երգերը փոխելու հետևանքով ընդհատված `play()`-ը որպես սխալ չի հաղորդվում։ Ձայնի ուժգնությունը հիշվում է դիտարկչում. անձայնացումը պահում է վերադառնալու մակարդակը։
 
-The listening rules (step 4.x) are unchanged: seeks, restarts and skips reach the server as heartbeats, which decide what counts.
+Լսումների կանոնները (քայլ 4.x) անփոփոխ են. դիրքի փոփոխությունները, վերսկսումները և բաց թողումները սերվեր են հասնում որպես ազդանշաններ, որոնք որոշում են, թե ինչն է հաշվվում։
 
-## Listening HTTP contract (implemented 2026-11-17)
+## Լսումների HTTP պայմանագիրը (իրականացված է 2026-11-17)
 
-Formal definition of crediting and qualification: MATHEMATICS.md section 0. Partial progress is stored in `PlaybackSession` (sequence, last position/state/time, accepted milliseconds, merged coverage intervals as JSON); only counted listens become `ListeningEvent` rows (unique `playbackSessionId`, `policyVersion`).
+Հաշվառման և որակավորման ձևական սահմանումը՝ MATHEMATICS.md, բաժին 1։ Մասնակի առաջընթացը պահվում է `PlaybackSession`-ում (հերթական համար, վերջին դիրք/վիճակ/ժամանակ, ընդունված միլիվայրկյաններ, միավորված ծածկույթի միջակայքեր՝ որպես JSON). միայն հաշվառված լսումներն են դառնում `ListeningEvent` տողեր (եզակի `playbackSessionId`, `policyVersion`)։
 
-| Request | Notes |
+| Հարցում | Նշումներ |
 | --- | --- |
-| `POST /api/listening/sessions` `{ trackId, source }` | Session + origin + JSON. Track must be REAL and the user's origin must equal the track's (409 otherwise). At most 30 sessions per user per minute (429). Returns `{ session }` with `heartbeatIntervalMs` and `qualifyAfterMs`. |
-| `POST /api/listening/sessions/:id/heartbeats` `{ sequence, positionMs, playing }` | Exactly these keys. Locks the session row, applies the policy, qualifies/counts in the same transaction. Older or repeated sequences are ignored. Someone else's session: 404. Ended or older than 6 h: 409. |
-| `POST /api/listening/sessions/:id/end` `{}` or a final heartbeat | Idempotent. |
-| `GET /api/listening/history?limit=1..50` | Signed in; the caller's counted listens, most recent first, with `total`. |
-| `GET /api/listening/stats?range=7d\|30d\|all` (default 30d) | Signed in; the caller's own statistics over the last 7 or 30 UTC days including today, or all time. The response is `{ stats: { range, window, rules, totals, genres, artists, tracks, activity, others } }`:<br>• totals: listens, accepted listening time, tracks, artists and active days, from every counted listen;<br>• genre and artist shares: the recommendation vector, at most 3 listens per track and UTC day, multi-genre tracks split;<br>• the 5 most-played tracks and listens per day (none for all time);<br>• `others`: 1 − total variation distance between the caller's genre mix and that of all other REAL listeners in the same window, only when there are at least 10 of them. Nothing about another person is returned.<br>REAL data only. |
-| `GET /api/listening/tracks/:trackId/stats` | Public. REAL counted listens and distinct listeners, all time, shown only when there are at least 10 distinct listeners (otherwise `null`); `yourListens` only for a valid session cookie. |
+| `POST /api/listening/sessions` `{ trackId, source }` | Սեսիա + Origin + JSON։ Երգը պետք է լինի REAL, և օգտատիրոջ ծագումը պետք է համընկնի երգի ծագման հետ (հակառակ դեպքում՝ 409)։ Մեկ օգտատիրոջ համար րոպեում առավելագույնը 30 սեսիա (429)։ Վերադարձնում է `{ session }`՝ `heartbeatIntervalMs`-ով և `qualifyAfterMs`-ով։ |
+| `POST /api/listening/sessions/:id/heartbeats` `{ sequence, positionMs, playing }` | Ճիշտ այս բանալիները։ Կողպում է սեսիայի տողը, կիրառում կանոնը, որակավորում և հաշվառում նույն տրանզակցիայում։ Հին կամ կրկնվող հերթական համարներն անտեսվում են։ Ուրիշի սեսիա՝ 404։ Ավարտված կամ 6 ժամից հին՝ 409։ |
+| `POST /api/listening/sessions/:id/end` `{}` կամ վերջնական ազդանշան | Իդեմպոտենտ։ |
+| `GET /api/listening/history?limit=1..50` | Մուտք գործած. կանչողի հաշվառված լսումները՝ ամենավերջինը առաջինը, `total`-ով։ |
+| `GET /api/listening/stats?range=7d\|30d\|all` (լռելյայն 30d) | Մուտք գործած. կանչողի սեփական վիճակագրությունը վերջին 7 կամ 30 UTC օրվա համար՝ ներառյալ այսօրը, կամ ամբողջ ժամանակի համար։ Պատասխանն է `{ stats: { range, window, rules, totals, genres, artists, tracks, activity, others } }`.<br>• totals. լսումներ, ընդունված լսման ժամանակ, երգեր, կատարողներ և ակտիվ օրեր՝ բոլոր հաշվառված լսումներից.<br>• ժանրերի և կատարողների բաժիններ. առաջարկությունների վեկտորը, մեկ երգի և UTC օրվա համար առավելագույնը 3 լսում, բազմաժանր երգերը բաժանված.<br>• 5 ամենաշատ նվագարկված երգերը և լսումները ըստ օրերի (ամբողջ ժամանակի համար՝ ոչ).<br>• `others`. 1 − ընդհանուր վարիացիայի հեռավորություն կանչողի ժանրային խառնուրդի և նույն պատուհանում մնացած բոլոր REAL լսողների խառնուրդի միջև, միայն երբ նրանք առնվազն 10 են։ Ուրիշ մարդու մասին ոչինչ չի վերադարձվում։<br>Միայն REAL տվյալներ։ |
+| `GET /api/listening/tracks/:trackId/stats` | Հրապարակային։ REAL հաշվառված լսումները և տարբեր լսողները ամբողջ ժամանակի համար, ցուցադրվում են միայն առնվազն 10 տարբեր լսողի դեպքում (հակառակ դեպքում՝ `null`). `yourListens`՝ միայն վավեր սեսիայի cookie-ի դեպքում։ |
 
-Identity, time, origin and region are always server-derived. The region snapshot is the user's region, which by the existing CHECK can only be set with location consent; there is no region-selection UI yet (Music Pulse step), so it is currently null. The browser reports only for signed-in users and catalog tracks; guests and local files are never recorded. A session starts on actual playback, not on selection. Source is `SEARCH` while searching, `PLAYLIST` from Your library, otherwise `CATALOG`.
+Ինքնությունը, ժամանակը, ծագումը և տարածաշրջանը միշտ ստացվում են սերվերում։ Տարածաշրջանի պատկերը օգտատիրոջ տարածաշրջանն է, որը գոյություն ունեցող CHECK-ի համաձայն կարող է սահմանվել միայն տեղորոշման համաձայնությամբ. տարածաշրջանի ընտրության ինտերֆեյս դեռ չկա (Music Pulse-ի քայլ), ուստի այն ներկայումս null է։ Դիտարկիչը հաղորդում է միայն մուտք գործած օգտատերերի և կատալոգային երգերի համար. հյուրերը և տեղական ֆայլերը երբեք չեն գրանցվում։ Սեսիան սկսվում է իրական նվագարկմամբ, ոչ թե ընտրությամբ։ Աղբյուրը `SEARCH` է որոնման ընթացքում, `PLAYLIST`՝ Your library-ից, հակառակ դեպքում՝ `CATALOG`։
 
-## Music Pulse and location (implemented 2026-11-17)
+## Music Pulse և տեղորոշում (իրականացված է 2026-11-17)
 
-| Request | Notes |
+| Հարցում | Նշումներ |
 | --- | --- |
-| `GET /api/pulse?origin=REAL\|SYNTHETIC&region=XX` | Public aggregates for one origin (never blended). REAL closes at today's UTC midnight (complete days); SYNTHETIC closes at the stored dataset's fixed reference date. Returns windows, rules, summary, capped genre shares, daily unique listeners with 7-day moving average, trend rows with every component, popularity list, and per-region comparison by total variation distance. A cohort under 10 distinct listeners returns no numbers at all (`suppressed`); per-day values, previous-week counts, popularity entries and region rows under 10 are hidden individually. 404 when no synthetic dataset exists. |
-| `GET /api/pulse/regions` | Country-level regions (reference data from `npm run db:seed`). |
-| `GET /api/pulse/communities?origin=SYNTHETIC` | The synthetic demonstration communities with member counts, for the Music Pulse selector. Other origins are 400. |
-| `GET /api/pulse/communities/:slug?origin=REAL\|SYNTHETIC` (default REAL) | Community Pulse (step 6b.3): `{ pulse: { community, dataset, windows, membership: { now, weekAgo, joined, left }, suppressed, listening, stayed, trending, popular } }`. REAL needs a session (communities are visible only when signed in) and counts only members with `discoverable`; SYNTHETIC is public. Origins never mix: a synthetic slug with origin REAL is 404, and so is the reverse. Under 10 eligible listeners this week, `listening`, `stayed`, `trending` and `popular` are empty. Rules in COMMUNITIES.md. |
-| `GET` / `PUT` / `DELETE /api/location` | Session required; PUT/DELETE need a trusted origin. PUT `{ code, consent: true }` sets the region and consent time; moving keeps earlier events' snapshots. DELETE clears region and consent and removes the region from all of the user's past events in one transaction. |
+| `GET /api/pulse?origin=REAL\|SYNTHETIC&region=XX` | Հրապարակային ագրեգատներ մեկ ծագման համար (երբեք խառը)։ REAL-ը փակվում է այսօրվա UTC կեսգիշերին (ամբողջական օրեր). SYNTHETIC-ը փակվում է պահված տվյալների ֆիքսված հաշվարկի ամսաթվին։ Վերադարձնում է պատուհանները, կանոնները, ամփոփումը, սահմանափակված ժանրերի բաժինները, օրական եզակի լսողներին՝ 7-օրյա շարժական միջինով, տենդենցների տողերը՝ յուրաքանչյուր բաղադրիչով, հայտնիության ցուցակը և տարածաշրջանների համեմատությունը՝ ընդհանուր վարիացիայի հեռավորությամբ։ 10-ից քիչ տարբեր լսողներով խումբը ընդհանրապես թվեր չի վերադարձնում (`suppressed`). 10-ից ցածր օրական արժեքները, նախորդ շաբաթվա թվերը, հայտնիության գրառումները և տարածաշրջանների տողերը թաքցվում են առանձին։ 404, երբ սինթետիկ տվյալներ չկան։ |
+| `GET /api/pulse/regions` | Երկրների մակարդակի տարածաշրջաններ (`npm run db:seed`-ի տեղեկատու տվյալներ)։ |
+| `GET /api/pulse/communities?origin=SYNTHETIC` | Սինթետիկ ցուցադրական համայնքները՝ անդամների թվերով, Music Pulse-ի ընտրիչի համար։ Այլ ծագումներ՝ 400։ |
+| `GET /api/pulse/communities/:slug?origin=REAL\|SYNTHETIC` (լռելյայն REAL) | Community Pulse (քայլ 6b.3). `{ pulse: { community, dataset, windows, membership: { now, weekAgo, joined, left }, suppressed, listening, stayed, trending, popular } }`։ REAL-ը պահանջում է սեսիա (համայնքները տեսանելի են միայն մուտք գործածներին) և հաշվում է միայն `discoverable` ունեցող անդամներին. SYNTHETIC-ը հրապարակային է։ Ծագումները երբեք չեն խառնվում. սինթետիկ slug-ը REAL ծագմամբ 404 է, և հակառակը։ Այս շաբաթ 10-ից քիչ իրավասու լսողների դեպքում `listening`, `stayed`, `trending` և `popular` դաշտերը դատարկ են։ Կանոնները՝ COMMUNITIES.md-ում։ |
+| `GET` / `PUT` / `DELETE /api/location` | Պահանջվում է սեսիա. PUT/DELETE-ը պահանջում են վստահելի Origin։ PUT `{ code, consent: true }`-ը սահմանում է տարածաշրջանը և համաձայնության ժամանակը. տեղափոխվելը պահպանում է նախկին իրադարձությունների պատկերները։ DELETE-ը մաքրում է տարածաշրջանը և համաձայնությունը և մեկ տրանզակցիայում հեռացնում է տարածաշրջանը օգտատիրոջ բոլոր անցյալ իրադարձություններից։ |
 
-Computation loads 34 days of one origin's events and runs the pure `computePulse`. Community Pulse loads only the membership periods overlapping the last 14 days, those members' events and this week's likes, then runs the pure `computeCommunityPulse`. This is adequate for the demonstration volumes (≈35 000 synthetic events); larger data would need SQL aggregation or materialized daily tables (Phase 7). The synthetic dataset (`npm run db:synthetic`) is deterministic (generator `synthetic-v2`, seed 20261117, reference date 2026-11-16, 900 users in 16 countries plus Iceland with 8 listeners — deliberately below the privacy threshold — 36 tracks, 8 weeks; each country's genre taste is a seeded Dirichlet(2) draw, not a claim about the real country); its parameters and planted truth are stored in `SyntheticDataset`. (`synthetic-v1`, used before 2026-11-17 evening, had 600 users in 5 hand-specified regions.)
+Հաշվարկը բեռնում է մեկ ծագման 34 օրվա իրադարձությունները և կատարում մաքուր `computePulse`-ը։ Community Pulse-ը բեռնում է միայն վերջին 14 օրվա հետ հատվող անդամակցության ժամանակահատվածները, այդ անդամների իրադարձությունները և այս շաբաթվա հավանումները, ապա կատարում մաքուր `computeCommunityPulse`-ը։ Սա բավարար է ցուցադրական ծավալների համար (≈35 000 սինթետիկ իրադարձություն). ավելի մեծ տվյալները կպահանջեին SQL ագրեգացիա կամ նյութականացված օրական աղյուսակներ (7-րդ փուլ)։ Սինթետիկ տվյալները (`npm run db:synthetic`) դետերմինացված են (գեներատոր `synthetic-v2`, սերմ 20261117, հաշվարկի ամսաթիվ 2026-11-16, 900 օգտատեր 16 երկրում, գումարած Իսլանդիան՝ 8 լսողով՝ միտումնավոր գաղտնիության շեմից ցածր, 36 երգ, 8 շաբաթ. յուրաքանչյուր երկրի ժանրային ճաշակը սերմով Dirichlet(2) արժեք է, ոչ թե պնդում իրական երկրի մասին). դրանց պարամետրերը և դրված ճշմարտությունը պահվում են `SyntheticDataset`-ում։ (`synthetic-v1`-ը, որն օգտագործվում էր մինչև 2026-11-17-ի երեկոն, ուներ 600 օգտատեր 5 ձեռքով սահմանված տարածաշրջանում։)
 
-**Countries and map.** Regions are the 236 countries and territories with an ISO 3166-1 alpha-2 code in Natural Earth 1:50m Admin 0 (public domain), seeded by `npm run db:seed`. `scripts/build-world-map.py` projects them with Equal Earth (an equal-area projection suited to thematic maps), simplifies outlines (Douglas–Peucker, 0.35 px; closed rings split at their farthest vertex) and writes `apps/web/public/geo/countries.json` (≈160 KiB, served statically) and `apps/api/src/modules/analytics/countries.ts`. Three features without a code (Somaliland, N. Cyprus, Siachen Glacier) are drawn but not selectable; Antarctica is omitted. The Pulse map colours countries with a single-hue sequential ramp (listeners, share of one chosen genre, or similarity = 1 − TV to the selected country); a categorical "leading genre" map was rejected because six genre colours cannot all stay distinguishable for colour-blind readers when any two can be neighbours (validated with the dataviz palette checker). Countries under 10 listeners are grey. Small countries get clickable dots; the country list remains the accessible alternative. Regenerating replaces only the generator's own rows (accounts ending `@synthetic.invalid`, tracks `syn-track-*`); synthetic accounts cannot sign in and synthetic tracks never appear in the catalog.
+**Երկրներ և քարտեզ։** Տարածաշրջանները Natural Earth 1:50m Admin 0-ի (հանրային սեփականություն) ISO 3166-1 alpha-2 կոդ ունեցող 236 երկրներն ու տարածքներն են, որոնք ավելացվում են `npm run db:seed`-ով։ `scripts/build-world-map.py`-ը դրանք պրոյեկտում է Equal Earth-ով (թեմատիկ քարտեզների համար հարմար հավասարամակերես պրոյեկցիա), պարզեցնում է եզրագծերը (Douglas–Peucker, 0.35 պքս. փակ օղակները բաժանվում են իրենց ամենահեռու գագաթում) և գրում `apps/web/public/geo/countries.json`-ը (≈160 ԿԲ, սպասարկվում է ստատիկ) և `apps/api/src/modules/analytics/countries.ts`-ը։ Առանց կոդի երեք տարածք (Սոմալիլենդ, Հյուսիսային Կիպրոս, Սիաչենի սառցադաշտ) պատկերված են, բայց ընտրելի չեն. Անտարկտիդան բաց է թողնված։ Pulse-ի քարտեզը երկրները գունավորում է մեկ երանգի հաջորդական սանդղակով (լսողներ, մեկ ընտրված ժանրի բաժին կամ նմանություն = 1 − TV ընտրված երկրի նկատմամբ). «առաջատար ժանրի» կատեգորիալ քարտեզը մերժվել է, քանի որ վեց ժանրային գույները չեն կարող բոլորը տարբերելի մնալ գունակույր ընթերցողների համար, երբ ցանկացած երկուսը կարող են հարևան լինել (ստուգված է dataviz գունապնակի ստուգիչով)։ 10-ից քիչ լսողներով երկրները մոխրագույն են։ Փոքր երկրները ստանում են սեղմելի կետեր. երկրների ցանկը մնում է հասանելի այլընտրանք։ Վերագեներացումը փոխարինում է միայն գեներատորի սեփական տողերը (`@synthetic.invalid`-ով ավարտվող հաշիվներ, `syn-track-*` երգեր). սինթետիկ հաշիվները չեն կարող մուտք գործել, իսկ սինթետիկ երգերը երբեք չեն հայտնվում կատալոգում։
 
-Known privacy limitation: with "All regions" selected, global numbers minus visible regions can narrow down hidden regions plus people without a region. Filters are restricted (origin and one region) and windows are fixed to reduce differencing, but this is not formal anonymity.
+Հայտնի գաղտնիության սահմանափակում. «All regions» ընտրված լինելու դեպքում համաշխարհային թվերից տեսանելի տարածաշրջանները հանելով կարելի է նեղացնել թաքցված տարածաշրջանները և առանց տարածաշրջանի մարդկանց։ Ֆիլտրերը սահմանափակված են (ծագում և մեկ տարածաշրջան), իսկ պատուհանները ֆիքսված են՝ տարբերությամբ վերականգնումը նվազեցնելու համար, բայց սա ձևական անանունություն չէ։
 
-## Recommendations (implemented 2026-11-17)
+## Առաջարկություններ (իրականացված է 2026-11-17)
 
-`GET /api/recommendations?limit=1..20` (session required, `no-store`) returns `{ recommendations: [{ track, reason }], basis, rules }`. It uses REAL data only: counted listens of real accounts in the last 180 days on REAL catalog tracks. Tracks the user heard in that window or liked are excluded. Personal picks (`reason: neighbours`) use the cosine-neighbour method of MATHEMATICS.md section 1 with 20 neighbours and require at least 5 similar listeners; otherwise platform popularity (`popular`) is used, and a short list is completed with unheard catalog tracks (`catalog`). Explanations are qualitative ("similar listeners play this") and never name or count other people. Plays started from Discover → For you are recorded with source `RECOMMENDATION`. The model is refitted per request, which is adequate for the demonstration's data volume.
+`GET /api/recommendations?limit=1..20` (պահանջվում է սեսիա, `no-store`) վերադարձնում է `{ recommendations: [{ track, reason }], basis, rules }`։ Այն օգտագործում է միայն REAL տվյալներ՝ իրական հաշիվների վերջին 180 օրվա հաշվառված լսումները REAL կատալոգային երգերի վրա։ Այդ պատուհանում օգտատիրոջ լսած կամ հավանած երգերը բացառվում են։ Անհատական ընտրությունները (`reason: neighbours`) օգտագործում են MATHEMATICS.md-ի կոսինուսային հարևանների մեթոդը (բաժին 2)՝ 20 հարևանով, և պահանջում են առնվազն 5 նման լսող. հակառակ դեպքում օգտագործվում է հարթակի հայտնիությունը (`popular`), իսկ կարճ ցուցակը լրացվում է չլսված կատալոգային երգերով (`catalog`)։ Բացատրությունները որակական են («նման լսողները լսում են սա») և երբեք չեն անվանում կամ հաշվում այլ մարդկանց։ Discover → For you-ից սկսված նվագարկումները գրանցվում են `RECOMMENDATION` աղբյուրով։ Մոդելը վերակառուցվում է յուրաքանչյուր հարցման համար, ինչը բավարար է ցուցադրության տվյալների ծավալի համար։
 
-## Follows, friends and blocks (implemented 2026-12-18, step 3b.1)
+## Հետևումներ, ընկերներ և արգելափակումներ (իրականացված է 2026-12-18, քայլ 3b.1)
 
-Tables `UserFollow` (follower → followed) and `UserBlock` (blocker → blocked), both with composite primary keys, a reverse index, cascade deletion with the account and a SQL CHECK against self-edges (`UserFollow_not_self`, `UserBlock_not_self`). Friends are mutual follows, computed, not stored.
+`UserFollow` (հետևող → հետևվող) և `UserBlock` (արգելափակող → արգելափակված) աղյուսակներ՝ երկուսն էլ բաղադրյալ առաջնային բանալիներով, հակադարձ ինդեքսով, հաշվի հետ կասկադային ջնջմամբ և ինքնակապերի դեմ SQL CHECK-ով (`UserFollow_not_self`, `UserBlock_not_self`)։ Ընկերները փոխադարձ հետևումներն են՝ հաշվարկված, ոչ թե պահված։
 
-All routes require a session; mutations also require a trusted `Origin`. The acting user always comes from the session; the URL only names the other person by username (`^[a-z0-9_]{3,40}$`, otherwise 400).
+Բոլոր երթուղիները պահանջում են սեսիա. փոփոխությունները պահանջում են նաև վստահելի `Origin`։ Գործող օգտատերը միշտ վերցվում է սեսիայից. URL-ը միայն անվանում է մյուս մարդուն ըստ username-ի (`^[a-z0-9_]{3,40}$`, հակառակ դեպքում՝ 400)։
 
-| Route | Result |
+| Երթուղի | Արդյունք |
 | --- | --- |
-| `GET /api/social/me` | `{ social: { following, followers, friends, blocked } }`, each a list of `{ username, displayName }` sorted by username |
-| `GET /api/social/users/:username` | `{ profile: { username, displayName, joinedAt, followerCount, followingCount, relationship: { self, following, followedBy, friends, blocking }, playlists: [{ id, title, trackCount }] } }` — never email; public playlists only (step 3.3) |
-| `PUT` / `DELETE /api/social/follows/:username` | 204, idempotent. 400 `SELF`; 404 unknown, synthetic, or a user who blocked you; 409 `BLOCKED` if you block them; 409 `LIMIT` above 1000 follows |
-| `PUT` / `DELETE /api/social/blocks/:username` | 204, idempotent. Blocking deletes follows in both directions; unblocking does not restore them. 400 `SELF`; 409 `LIMIT` above 1000 blocks |
+| `GET /api/social/me` | `{ social: { following, followers, friends, blocked } }`, յուրաքանչյուրը՝ `{ username, displayName }`-ի ցուցակ՝ դասավորված ըստ username-ի |
+| `GET /api/social/users/:username` | `{ profile: { username, displayName, joinedAt, followerCount, followingCount, relationship: { self, following, followedBy, friends, blocking }, playlists: [{ id, title, trackCount }] } }` — երբեք email. միայն հրապարակային երգացանկեր (քայլ 3.3) |
+| `PUT` / `DELETE /api/social/follows/:username` | 204, իդեմպոտենտ։ 400 `SELF`. 404՝ անհայտ, սինթետիկ կամ ձեզ արգելափակած օգտատեր. 409 `BLOCKED`, եթե դուք եք նրան արգելափակել. 409 `LIMIT`՝ 1000 հետևումից ավելի |
+| `PUT` / `DELETE /api/social/blocks/:username` | 204, իդեմպոտենտ։ Արգելափակումը ջնջում է հետևումները երկու ուղղությամբ. արգելափակման հանումը դրանք չի վերականգնում։ 400 `SELF`. 409 `LIMIT`՝ 1000 արգելափակումից ավելի |
 
-Visibility rules: only REAL accounts take part (synthetic analytics users never appear). Someone who blocked you does not exist for you (404), so the block is not revealed; other people's follower lists are not exposed, only counts. A follow and a block between the same two people lock both account rows in a fixed order, so no follow can survive a concurrent block.
+Տեսանելիության կանոններ. մասնակցում են միայն REAL հաշիվները (սինթետիկ վերլուծական օգտատերերը երբեք չեն հայտնվում)։ Ձեզ արգելափակածը ձեզ համար գոյություն չունի (404), ուստի արգելափակումը չի բացահայտվում. ուրիշների հետևողների ցուցակները չեն բացահայտվում, միայն թվերը։ Նույն երկու մարդկանց միջև հետևումը և արգելափակումը կողպում են երկու հաշիվների տողերը ֆիքսված հերթականությամբ, ուստի ոչ մի հետևում չի կարող պահպանվել միաժամանակյա արգելափակումից հետո։
 
-## Communities and membership (implemented 2026-12-18, step 3b.2)
+## Համայնքներ և անդամակցություն (իրականացված է 2026-12-18, քայլ 3b.2)
 
-Tables: `Community` (unique slug, name, description, type `USER`/`ARTIST`/`GENRE` with its artist or genre target, owner, data origin), `CommunityMember` (current membership, role `OWNER`/`MODERATOR`/`MEMBER`) and `MembershipPeriod` (history: `joinedAt`, `leftAt`). Database rules: slug format, non-blank name, exactly the target the type needs, at most one OWNER member per community (partial unique index), at most one open period per user and community, and `leftAt ≥ joinedAt`. Deleting a community removes its members and history; an account that owns a community cannot be deleted until ownership moves.
+Աղյուսակներ՝ `Community` (եզակի slug, անուն, նկարագրություն, `USER`/`ARTIST`/`GENRE` տեսակ՝ իր կատարող կամ ժանր թիրախով, սեփականատեր, տվյալների ծագում), `CommunityMember` (ընթացիկ անդամակցություն, `OWNER`/`MODERATOR`/`MEMBER` դեր) և `MembershipPeriod` (պատմություն՝ `joinedAt`, `leftAt`)։ Տվյալների բազայի կանոններ՝ slug-ի ձևաչափ, ոչ դատարկ անուն, ճիշտ այն թիրախը, որը պահանջում է տեսակը, մեկ համայնքում առավելագույնը մեկ OWNER անդամ (մասնակի եզակի ինդեքս), մեկ օգտատիրոջ և համայնքի համար առավելագույնը մեկ բաց ժամանակահատված, և `leftAt ≥ joinedAt`։ Համայնքի ջնջումը հեռացնում է նրա անդամներին և պատմությունը. համայնքի սեփականատեր հաշիվը հնարավոր չէ ջնջել, մինչև սեփականատիրությունը չփոխանցվի։
 
-All routes require a session; changes also require a trusted `Origin`. The acting user comes from the session; the URL slug (`^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60) and username only select what to act on.
+Բոլոր երթուղիները պահանջում են սեսիա. փոփոխությունները պահանջում են նաև վստահելի `Origin`։ Գործող օգտատերը վերցվում է սեսիայից. URL-ի slug-ը (`^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60) և username-ը միայն ընտրում են, թե ինչի վրա գործել։
 
-| Route | Who | Result |
+| Երթուղի | Ով | Արդյունք |
 | --- | --- | --- |
-| `GET /api/communities?q=&type=&mine=&limit=` | anyone | Up to 50 REAL communities by member count: `{ slug, name, description, type, target, memberCount, createdAt, myRole }` |
-| `POST /api/communities` | anyone (≤ 10 owned, ≤ 200 joined) | 201; creator becomes OWNER with an open period. 409 `SLUG_TAKEN`, 404 `TARGET_NOT_FOUND` |
-| `GET /api/communities/:slug` | anyone | Details plus `owner` (null if the owner blocked you) |
-| `PATCH` / `DELETE /api/communities/:slug` | owner | Edit name/description; delete. Others get 403 |
-| `GET /api/communities/:slug/members` | anyone | Owner, moderators, then members by join time; people who blocked you are left out |
-| `PUT` / `DELETE /api/communities/:slug/membership` | anyone | Join (opens a period) / leave (closes it); idempotent. The owner gets 409 `OWNER_MUST_TRANSFER` |
-| `PUT /api/communities/:slug/members/:username/role` | owner | `{ role: MODERATOR \| MEMBER }`; 404 `NOT_MEMBER` |
-| `PUT /api/communities/:slug/owner/:username` | owner | Transfer to a member; the old owner becomes a moderator |
+| `GET /api/communities?q=&type=&mine=&limit=` | ցանկացած ոք | Մինչև 50 REAL համայնք՝ ըստ անդամների թվի. `{ slug, name, description, type, target, memberCount, createdAt, myRole }` |
+| `POST /api/communities` | ցանկացած ոք (≤ 10 սեփական, ≤ 200 միացած) | 201. ստեղծողը դառնում է OWNER՝ բաց ժամանակահատվածով։ 409 `SLUG_TAKEN`, 404 `TARGET_NOT_FOUND` |
+| `GET /api/communities/:slug` | ցանկացած ոք | Մանրամասներ, գումարած `owner` (null, եթե սեփականատերը ձեզ արգելափակել է) |
+| `PATCH` / `DELETE /api/communities/:slug` | սեփականատեր | Անվան/նկարագրության խմբագրում. ջնջում։ Մյուսները ստանում են 403 |
+| `GET /api/communities/:slug/members` | ցանկացած ոք | Սեփականատեր, մոդերատորներ, ապա անդամներ՝ ըստ միանալու ժամանակի. ձեզ արգելափակածները բաց են թողնված |
+| `PUT` / `DELETE /api/communities/:slug/membership` | ցանկացած ոք | Միանալ (բացում է ժամանակահատված) / դուրս գալ (փակում է այն). իդեմպոտենտ։ Սեփականատերը ստանում է 409 `OWNER_MUST_TRANSFER` |
+| `PUT /api/communities/:slug/members/:username/role` | սեփականատեր | `{ role: MODERATOR \| MEMBER }`. 404 `NOT_MEMBER` |
+| `PUT /api/communities/:slug/owner/:username` | սեփականատեր | Փոխանցում անդամին. նախկին սեփականատերը դառնում է մոդերատոր |
 
-Membership changes lock the community row, so joins, leaves and transfers on one community happen one at a time. Posts arrive with step 3b.3; bans and removing members with 3b.4.
+Անդամակցության փոփոխությունները կողպում են համայնքի տողը, ուստի մեկ համայնքում միացումները, դուրս գալերը և փոխանցումները կատարվում են մեկը մյուսի հետևից։ Գրառումները ավելացվել են 3b.3 քայլով, արգելքները և անդամների հեռացումը՝ 3b.4-ով։
 
-## Community posts, replies and reactions (implemented 2026-12-18, step 3b.3)
+## Համայնքի գրառումներ, պատասխաններ և արձագանքներ (իրականացված է 2026-12-18, քայլ 3b.3)
 
-Tables: `CommunityPost` (community, author, text ≤ 2000, optional REAL track, `createdAt`, `editedAt`, `deletedAt`), `PostComment` (post, author, optional parent, text ≤ 1000, same timestamps) and `PostReaction` (one row per post and person, type `LIKE`/`LOVE`/`FIRE`/`WOW`). Database rules: live rows have non-blank text and deleted rows none (a deleted post also loses its track); edits and deletions never precede creation; a trigger keeps each reply on its parent's post, only one level deep, and stops a comment from moving to another post. Posts are indexed by community and time, comments by post and time. Deleting a community removes its posts, comments and reactions; deleting an account removes that person's posts, comments (with the replies under them) and reactions.
+Աղյուսակներ՝ `CommunityPost` (համայնք, հեղինակ, տեքստ ≤ 2000, ըստ ցանկության REAL երգ, `createdAt`, `editedAt`, `deletedAt`), `PostComment` (գրառում, հեղինակ, ըստ ցանկության ծնող, տեքստ ≤ 1000, նույն ժամանակային նշումները) և `PostReaction` (մեկ տող յուրաքանչյուր գրառման և մարդու համար, `LIKE`/`LOVE`/`FIRE`/`WOW` տեսակ)։ Տվյալների բազայի կանոններ՝ ակտիվ տողերն ունեն ոչ դատարկ տեքստ, իսկ ջնջվածները՝ ոչ մի տեքստ (ջնջված գրառումը կորցնում է նաև իր երգը). խմբագրումները և ջնջումները երբեք չեն նախորդում ստեղծմանը. տրիգերը յուրաքանչյուր պատասխան պահում է իր ծնողի գրառման վրա, միայն մեկ մակարդակ խորությամբ, և թույլ չի տալիս մեկնաբանությանը տեղափոխվել այլ գրառում։ Գրառումները ինդեքսավորված են ըստ համայնքի և ժամանակի, մեկնաբանությունները՝ ըստ գրառման և ժամանակի։ Համայնքի ջնջումը հեռացնում է նրա գրառումները, մեկնաբանությունները և արձագանքները. հաշվի ջնջումը հեռացնում է այդ մարդու գրառումները, մեկնաբանությունները (դրանց տակի պատասխաններով) և արձագանքները։
 
-All routes require a session; changes also require a trusted `Origin`. The acting user comes from the session; slugs and UUIDs in the URL only select what to act on.
+Բոլոր երթուղիները պահանջում են սեսիա. փոփոխությունները պահանջում են նաև վստահելի `Origin`։ Գործող օգտատերը վերցվում է սեսիայից. URL-ի slug-երը և UUID-ները միայն ընտրում են, թե ինչի վրա գործել։
 
-| Route | Who | Result |
+| Երթուղի | Ով | Արդյունք |
 | --- | --- | --- |
-| `GET /api/communities/:slug/posts?limit=&before=` | anyone | Up to 50 posts, newest first; `before` is the last post id of the previous page. Each post: `{ id, community, author, body, track, createdAt, editedAt, commentCount, reactions, myReaction, mine }` |
-| `POST /api/communities/:slug/posts` | members | `{ body, trackSlug? }` → 201. 403 `MEMBERS_ONLY`, 404 `TRACK_NOT_FOUND` |
-| `GET` / `PATCH` / `DELETE /api/posts/:id` | anyone / author / author | Read; edit `body` and/or `trackSlug` (null removes it); delete. Others get 403 `FORBIDDEN` |
-| `GET /api/posts/:id/comments` | anyone | Top-level comments in time order, each with `replies` |
-| `POST /api/posts/:id/comments` | members | `{ body, parentId? }` → 201. A reply to a reply is 400 `INVALID`; at most 500 comments per post (409 `LIMIT`) |
-| `PATCH` / `DELETE /api/comments/:id` | author | Edit `{ body }`; delete |
-| `PUT` / `DELETE /api/posts/:id/reaction` | members / anyone | Set or change `{ type }`; remove (idempotent, also after leaving) |
+| `GET /api/communities/:slug/posts?limit=&before=` | ցանկացած ոք | Մինչև 50 գրառում՝ ամենանորը առաջինը. `before`-ը նախորդ էջի վերջին գրառման id-ն է։ Յուրաքանչյուր գրառում՝ `{ id, community, author, body, track, createdAt, editedAt, commentCount, reactions, myReaction, mine }` |
+| `POST /api/communities/:slug/posts` | անդամներ | `{ body, trackSlug? }` → 201։ 403 `MEMBERS_ONLY`, 404 `TRACK_NOT_FOUND` |
+| `GET` / `PATCH` / `DELETE /api/posts/:id` | ցանկացած ոք / հեղինակ / հեղինակ | Ընթերցում. `body`-ի և/կամ `trackSlug`-ի խմբագրում (null-ը հեռացնում է այն). ջնջում։ Մյուսները ստանում են 403 `FORBIDDEN` |
+| `GET /api/posts/:id/comments` | ցանկացած ոք | Վերին մակարդակի մեկնաբանությունները ժամանակագրական հերթականությամբ, յուրաքանչյուրը՝ `replies`-ով |
+| `POST /api/posts/:id/comments` | անդամներ | `{ body, parentId? }` → 201։ Պատասխանի պատասխանը 400 `INVALID` է. մեկ գրառման համար առավելագույնը 500 մեկնաբանություն (409 `LIMIT`) |
+| `PATCH` / `DELETE /api/comments/:id` | հեղինակ | `{ body }`-ի խմբագրում. ջնջում |
+| `PUT` / `DELETE /api/posts/:id/reaction` | անդամներ / ցանկացած ոք | `{ type }`-ի սահմանում կամ փոփոխություն. հեռացում (իդեմպոտենտ, նաև դուրս գալուց հետո) |
 
-Visibility rules: blocks hide content both ways. You see no post or comment by someone you blocked or who blocked you, nor the replies under such a comment, and replying or reacting to it is 404, so the block is not revealed. A deleted post disappears together with its thread. A deleted comment stays as a placeholder (`deleted: true`, no author or text) only while it has visible replies. Leaving a community stops new posts, comments and reactions, but authors can still edit and delete what they wrote.
+Տեսանելիության կանոններ. արգելափակումները թաքցնում են բովանդակությունը երկու ուղղությամբ։ Դուք չեք տեսնում ձեր արգելափակած կամ ձեզ արգելափակած մարդու ոչ մի գրառում կամ մեկնաբանություն, ոչ էլ այդպիսի մեկնաբանության տակի պատասխանները, և դրան պատասխանելը կամ արձագանքելը 404 է, ուստի արգելափակումը չի բացահայտվում։ Ջնջված գրառումը անհետանում է իր թեմայի հետ միասին։ Ջնջված մեկնաբանությունը մնում է որպես տեղապահ (`deleted: true`, առանց հեղինակի կամ տեքստի) միայն քանի դեռ ունի տեսանելի պատասխաններ։ Համայնքից դուրս գալը դադարեցնում է նոր գրառումները, մեկնաբանությունները և արձագանքները, բայց հեղինակները դեռ կարող են խմբագրել և ջնջել իրենց գրածը։
 
-Concurrency: writes take a shared lock on the community row, which a leave must wait for, so nothing is written by someone whose leave has already committed. Comments and reactions also lock their post, so the comment limit cannot be raced and nothing is added to a post being deleted. Moderator removal, reporting and posting limits are in the next section.
+Միաժամանակություն. գրառումները վերցնում են համայնքի տողի ընդհանուր կողպեք, որին դուրս գալը պետք է սպասի, ուստի ոչինչ չի գրվում այն մարդու կողմից, որի դուրս գալն արդեն հաստատված է։ Մեկնաբանությունները և արձագանքները կողպում են նաև իրենց գրառումը, ուստի մեկնաբանությունների սահմանը հնարավոր չէ շրջանցել մրցավիճակով, և ջնջվող գրառմանը ոչինչ չի ավելացվում։ Մոդերատորի կողմից հեռացումը, բողոքները և գրառումների սահմանափակումները հաջորդ բաժնում են։
 
-## Moderation: removal, bans, reports and posting limits (implemented 2026-12-18, step 3b.4)
+## Մոդերացիա. հեռացում, արգելքներ, բողոքներ և գրառումների սահմանափակումներ (իրականացված է 2026-12-18, քայլ 3b.4)
 
-Tables: `CommunityBan` (community, person, who banned, when) and `ContentReport` (community, reporter, exactly one post or comment, reason `SPAM`/`HARASSMENT`/`HATE`/`OFF_TOPIC`/`OTHER`, note ≤ 300, and once resolved: when, by whom and `REMOVED`/`DISMISSED`). Posts and comments gain `deletedById`. Database rules: only deleted content names who deleted it; nobody bans themselves; a report has exactly one target and is either open or fully resolved; one open report per person and target (partial unique indexes). Deleting a community removes its bans and reports.
+Աղյուսակներ՝ `CommunityBan` (համայնք, մարդ, ով է արգելել, երբ) և `ContentReport` (համայնք, բողոքող, ճիշտ մեկ գրառում կամ մեկնաբանություն, պատճառ՝ `SPAM`/`HARASSMENT`/`HATE`/`OFF_TOPIC`/`OTHER`, նշում ≤ 300, և լուծվելուց հետո՝ երբ, ում կողմից և `REMOVED`/`DISMISSED`)։ Գրառումները և մեկնաբանությունները ստանում են `deletedById`։ Տվյալների բազայի կանոններ՝ միայն ջնջված բովանդակությունն է նշում, թե ով է այն ջնջել. ոչ ոք չի կարող արգելել ինքն իրեն. բողոքն ունի ճիշտ մեկ թիրախ և կամ բաց է, կամ ամբողջությամբ լուծված. մեկ մարդու և թիրախի համար մեկ բաց բողոք (մասնակի եզակի ինդեքսներ)։ Համայնքի ջնջումը հեռացնում է նրա արգելքները և բողոքները։
 
-Authority follows role rank, OWNER > MODERATOR > MEMBER, where a former member counts as MEMBER. You act only on people below you: moderators on members, the owner on moderators too.
+Լիազորությունները հետևում են դերերի աստիճանին՝ OWNER > MODERATOR > MEMBER, որտեղ նախկին անդամը հաշվվում է որպես MEMBER։ Դուք գործում եք միայն ձեզնից ցածր մարդկանց վրա. մոդերատորները՝ անդամների, սեփականատերը՝ նաև մոդերատորների։
 
-| Route | Who | Result |
+| Երթուղի | Ով | Արդյունք |
 | --- | --- | --- |
-| `DELETE /api/posts/:id`, `DELETE /api/comments/:id` | author, or a moderator/owner above the author | Deletes and records who; a removed comment's placeholder says `removed: true`. Blocks do not shield content from removal |
-| `GET /api/communities/:slug/bans` | owner, moderators | Up to 500 bans, newest first, with who banned |
-| `PUT` / `DELETE /api/communities/:slug/bans/:username` | owner, moderators (downward) | Ban ends membership (closing its period) and makes joining 403 `BANNED`; works on non-members too. Lift. Both idempotent |
-| `POST /api/posts/:id/report`, `POST /api/comments/:id/report` | anyone who can see it, not the author | `{ reason, note? }` → 204; reporting again while open does nothing |
-| `GET /api/communities/:slug/reports?status=OPEN\|RESOLVED&limit=` | owner, moderators | Open reports oldest first, or resolved newest first (≤ 100), each with reporter and target (text null once deleted) |
-| `PUT /api/reports/:id` | owner, moderators | `{ action: REMOVE \| DISMISS }`: closes every open report on that content; REMOVE also deletes it (rank rule applies). 409 `RESOLVED` if already closed |
+| `DELETE /api/posts/:id`, `DELETE /api/comments/:id` | հեղինակը կամ հեղինակից բարձր մոդերատոր/սեփականատեր | Ջնջում և գրանցում, թե ով է ջնջել. հեռացված մեկնաբանության տեղապահը նշում է `removed: true`։ Արգելափակումները բովանդակությունը չեն պաշտպանում հեռացումից |
+| `GET /api/communities/:slug/bans` | սեփականատեր, մոդերատորներ | Մինչև 500 արգելք՝ ամենանորը առաջինը, թե ով է արգելել |
+| `PUT` / `DELETE /api/communities/:slug/bans/:username` | սեփականատեր, մոդերատորներ (դեպի ներքև) | Արգելքը ավարտում է անդամակցությունը (փակելով նրա ժամանակահատվածը) և միանալը դարձնում 403 `BANNED`. աշխատում է նաև ոչ անդամների վրա։ Հանում։ Երկուսն էլ իդեմպոտենտ |
+| `POST /api/posts/:id/report`, `POST /api/comments/:id/report` | ցանկացած ոք, ով կարող է այն տեսնել, բացի հեղինակից | `{ reason, note? }` → 204. բաց բողոքի առկայությամբ կրկին բողոքելը ոչինչ չի անում |
+| `GET /api/communities/:slug/reports?status=OPEN\|RESOLVED&limit=` | սեփականատեր, մոդերատորներ | Բաց բողոքները՝ ամենահինը առաջինը, կամ լուծվածները՝ ամենանորը առաջինը (≤ 100), յուրաքանչյուրը՝ բողոքողով և թիրախով (ջնջվելուց հետո տեքստը null է) |
+| `PUT /api/reports/:id` | սեփականատեր, մոդերատորներ | `{ action: REMOVE \| DISMISS }`. փակում է այդ բովանդակության բոլոր բաց բողոքները. REMOVE-ը նաև ջնջում է այն (կիրառվում է աստիճանի կանոնը)։ 409 `RESOLVED`, եթե արդեն փակված է |
 
-Deleting content by any route closes its open reports as `REMOVED`. Posting limits per person over a sliding window, deleted content included: 10 posts an hour, 60 comments an hour and 20 reports a day (429 `RATE_LIMITED`). The person's user row is locked while counting, so parallel requests cannot pass a limit together; a ban locks the community row like a leave, so no post, comment or reaction lands after a ban commits.
+Ցանկացած երթուղով բովանդակության ջնջումը փակում է դրա բաց բողոքները որպես `REMOVED`։ Գրառումների սահմանափակումներ յուրաքանչյուր մարդու համար սահող պատուհանում՝ ներառյալ ջնջված բովանդակությունը. ժամում 10 գրառում, ժամում 60 մեկնաբանություն և օրական 20 բողոք (429 `RATE_LIMITED`)։ Հաշվելու ընթացքում մարդու օգտատիրոջ տողը կողպվում է, ուստի զուգահեռ հարցումները չեն կարող միասին անցնել սահմանը. արգելքը կողպում է համայնքի տողը դուրս գալու նման, ուստի արգելքի հաստատումից հետո ոչ մի գրառում, մեկնաբանություն կամ արձագանք չի ավելանում։
 
-## Ratings and reviews (implemented 2026-12-19, step 3.4)
+## Գնահատականներ և կարծիքներ (իրականացված է 2026-12-19, քայլ 3.4)
 
-`Review(userId, trackId)` is the primary key, so each person has at most one review per track; saving again replaces it. `rating` is a SMALLINT with the database CHECK `Review_rating_range` (1–5); `body` is optional text up to 1000 characters (line breaks allowed, no other control characters); `isPublic` defaults to false. Reviews cascade with their author and their track.
+`Review(userId, trackId)`-ը առաջնային բանալին է, ուստի յուրաքանչյուր մարդ մեկ երգի համար ունի առավելագույնը մեկ կարծիք. կրկին պահելը փոխարինում է այն։ `rating`-ը SMALLINT է՝ տվյալների բազայի `Review_rating_range` CHECK-ով (1–5). `body`-ն ըստ ցանկության տեքստ է՝ մինչև 1000 նիշ (տողադարձերը թույլատրված են, այլ ղեկավարող նիշեր՝ ոչ). `isPublic`-ը լռելյայն false է։ Կարծիքները ջնջվում են կասկադով իրենց հեղինակի և երգի հետ։
 
-| Route | Result |
+| Երթուղի | Արդյունք |
 | --- | --- |
-| `GET /api/reviews/tracks/:trackId` (no session needed) | `{ summary: { count, average, distribution }, mine, reviews: [{ author: { username, displayName }, rating, body, createdAt, mine }] }`, the 50 newest public reviews; `Cache-Control: no-store` |
-| `PUT /api/reviews/tracks/:trackId` `{ rating, isPublic, body? }` | 200 `{ review }`: creates or replaces your review; visibility is always stated explicitly |
-| `DELETE /api/reviews/tracks/:trackId` | 204, idempotent; removes only your own review |
+| `GET /api/reviews/tracks/:trackId` (սեսիա պետք չէ) | `{ summary: { count, average, distribution }, mine, reviews: [{ author: { username, displayName }, rating, body, createdAt, mine }] }`, 50 ամենանոր հրապարակային կարծիքները. `Cache-Control: no-store` |
+| `PUT /api/reviews/tracks/:trackId` `{ rating, isPublic, body? }` | 200 `{ review }`. ստեղծում կամ փոխարինում է ձեր կարծիքը. տեսանելիությունը միշտ նշվում է հստակ |
+| `DELETE /api/reviews/tracks/:trackId` | 204, իդեմպոտենտ. հեռացնում է միայն ձեր սեփական կարծիքը |
 
-Visibility rules:
-- A private review is returned only to its author (`mine`) and is left out of every count, list and feed. The summary (count, mean to one decimal, 1–5 distribution) covers public ratings only, so no private rating can be inferred from it.
-- The summary is the same for everyone. The list leaves out people you blocked or who blocked you (when signed in); as with public playlists, a signed-out reader sees every public review.
-- Only REAL tracks can be reviewed (synthetic or unknown tracks are 404), and reviews by synthetic accounts are never shown or counted.
-- The author is always the session user; a body naming another user or track is rejected.
+Տեսանելիության կանոններ.
+- Անձնական կարծիքը վերադարձվում է միայն իր հեղինակին (`mine`) և բացառվում է բոլոր թվերից, ցուցակներից և հոսքից։ Ամփոփումը (թիվ, միջինը՝ մեկ տասնորդականով, 1–5 բաշխում) ընդգրկում է միայն հրապարակային գնահատականները, ուստի դրանից հնարավոր չէ եզրակացնել ոչ մի անձնական գնահատական։
+- Ամփոփումը բոլորի համար նույնն է։ Ցուցակը բաց է թողնում ձեր արգելափակած կամ ձեզ արգելափակած մարդկանց (մուտք գործած լինելու դեպքում). ինչպես հրապարակային երգացանկերի դեպքում, առանց մուտքի ընթերցողը տեսնում է բոլոր հրապարակային կարծիքները։
+- Կարծիք կարելի է թողնել միայն REAL երգերի մասին (սինթետիկ կամ անհայտ երգերը 404 են), և սինթետիկ հաշիվների կարծիքները երբեք չեն ցուցադրվում կամ հաշվվում։
+- Հեղինակը միշտ սեսիայի օգտատերն է. այլ օգտատիրոջ կամ երգ անվանող մարմինը մերժվում է։
 
-The track page shows the summary, your own review (with Edit and Delete, and a note when it is private) and the public reviews. Public reviews also appear in the feed (below).
+Երգի էջը ցույց է տալիս ամփոփումը, ձեր սեփական կարծիքը (Edit և Delete կոճակներով և նշումով, եթե այն անձնական է) և հրապարակային կարծիքները։ Հրապարակային կարծիքները հայտնվում են նաև հոսքում (ստորև)։
 
-## Activity feed and sharing settings (implemented 2026-12-18, step 3b.5)
+## Գործունեության հոսք և կիսման կարգավորումներ (իրականացված է 2026-12-18, քայլ 3b.5)
 
-`User.shareLikes` (default false) is the only sharing setting so far; listening activity is never shared. `GET` / `PUT /api/social/settings` read and change it (`{ shareLikes: boolean }`, trusted `Origin`).
+`User.shareLikes`-ը (լռելյայն false) առայժմ միակ կիսման կարգավորումն է. լսումների գործունեությունը երբեք չի կիսվում։ `GET` / `PUT /api/social/settings`-ը կարդում և փոխում է այն (`{ shareLikes: boolean }`, վստահելի `Origin`)։
 
-| Route | Result |
+| Երթուղի | Արդյունք |
 | --- | --- |
-| `GET /api/feed?limit=&before=` | Your feed, newest first: live posts in REAL communities you belong to or written by people you follow (anywhere), and likes of REAL tracks by people you follow who share likes. Entries `{ kind: POST, post }` or `{ kind: LIKE, person, track }` with `at` and `key`; `next` is the cursor for the following page Public reviews of REAL tracks by people you follow are included too (step 3.4), placed at the time the review was first written. |
-| `GET /api/feed?user=<username>` | One person's activity for their profile page: their posts, their likes only while they share them (yourself: always), and their public reviews (step 3.4; private ones never). 404 for unknown, synthetic or blocked-either-way people |
+| `GET /api/feed?limit=&before=` | Ձեր հոսքը՝ ամենանորը առաջինը. ակտիվ գրառումներ այն REAL համայնքներում, որոնց անդամ եք, կամ ձեր հետևած մարդկանց գրածները (ցանկացած տեղում), ինչպես նաև REAL երգերի հավանումներ ձեր հետևած մարդկանցից, որոնք կիսում են հավանումները։ Գրառումներ՝ `{ kind: POST, post }` կամ `{ kind: LIKE, person, track }`՝ `at`-ով և `key`-ով. `next`-ը հաջորդ էջի կուրսորն է։ Ներառված են նաև ձեր հետևած մարդկանց REAL երգերի մասին հրապարակային կարծիքները (քայլ 3.4)՝ տեղադրված կարծիքն առաջին անգամ գրելու ժամանակով։ |
+| `GET /api/feed?user=<username>` | Մեկ մարդու գործունեությունը նրա պրոֆիլի էջի համար. նրա գրառումները, նրա հավանումները միայն քանի դեռ նա կիսում է դրանք (ինքներդ՝ միշտ), և նրա հրապարակային կարծիքները (քայլ 3.4. անձնականները՝ երբեք)։ 404՝ անհայտ, սինթետիկ կամ որևէ ուղղությամբ արգելափակված մարդկանց համար |
 
-Blocks hide everything both ways. The cursor is `<ISO time>~<key>`; each source is read up to `limit + 20` rows at or before that time and merged by `(at, key)`, so only more than 20 entries in the same millisecond could be skipped.
+Արգելափակումները թաքցնում են ամեն ինչ երկու ուղղությամբ։ Կուրսորը `<ISO time>~<key>` է. յուրաքանչյուր աղբյուր կարդացվում է մինչև `limit + 20` տող այդ ժամանակին կամ դրանից առաջ և միավորվում ըստ `(at, key)`-ի, ուստի բաց կարող են թողնվել միայն նույն միլիվայրկյանում 20-ից ավելի գրառումներ։
 
-Web screens (step 3b.5): `#communities` (your feed, explore/search/create), `#community/<slug>` (posts with track links, replies, reactions, reports; members with role, ownership and ban actions; a Moderation tab for owners and moderators with the report queue and bans; owner delete), `#user/<username>` (follow, block, recent activity) and, on your own profile, friends/following/followers/blocked and the share-likes switch. The illustrative communities and browser-only joining are gone.
+Վեբ էկրաններ (քայլ 3b.5)՝ `#communities` (ձեր հոսքը, բացահայտում/որոնում/ստեղծում), `#community/<slug>` (գրառումներ՝ երգերի հղումներով, պատասխաններ, արձագանքներ, բողոքներ. անդամներ՝ դերով, սեփականատիրության և արգելքի գործողություններով. Moderation ներդիր սեփականատերերի և մոդերատորների համար՝ բողոքների հերթով և արգելքներով. սեփականատիրոջ կողմից ջնջում), `#user/<username>` (հետևում, արգելափակում, վերջին գործունեություն) և ձեր սեփական պրոֆիլում՝ ընկերներ/հետևվողներ/հետևողներ/արգելափակվածներ և հավանումների կիսման փոխանջատիչ։ Պատկերազարդող համայնքները և միայն դիտարկչում միանալը հեռացված են։
 
-## Community suggestions (implemented 2026-12-18, step 6b.2)
+## Համայնքների առաջարկներ (իրականացված է 2026-12-18, քայլ 6b.2)
 
-`User.discoverable` (default false) is the opt-in for discovery: only those users' listening and memberships count in community centroids and friend shares. Anyone signed in receives suggestions, computed from their own listening. Settings now accept `{ shareLikes?, discoverable? }` (at least one, booleans only).
+`User.discoverable`-ը (լռելյայն false) բացահայտմանը մասնակցելու համաձայնությունն է. միայն այդ օգտատերերի լսումներն ու անդամակցություններն են հաշվվում համայնքների կենտրոններում և ընկերների բաժիններում։ Մուտք գործած ցանկացած ոք ստանում է առաջարկներ, որոնք հաշվվում են իր սեփական լսումներից։ Կարգավորումներն այժմ ընդունում են `{ shareLikes?, discoverable? }` (առնվազն մեկը, միայն բուլյան արժեքներ)։
 
-| Route | Result |
+| Երթուղի | Արդյունք |
 | --- | --- |
-| `GET /api/discovery/communities?limit=1..20` (default 6) | `{ suggestions, rules, discoverable }`. Each suggestion is `{ community, basis: match \| metadata \| popular, score, used, similarity, artists, friendsHere }` |
+| `GET /api/discovery/communities?limit=1..20` (լռելյայն 6) | `{ suggestions, rules, discoverable }`։ Յուրաքանչյուր առաջարկ՝ `{ community, basis: match \| metadata \| popular, score, used, similarity, artists, friendsHere }` |
 
-The service loads REAL data only: 180 days of counted listens, current memberships, follows, blocks, and opted-in users. It runs the pure `discoverySignals` and `rankCommunities` (`src/modules/discovery`).
-- Communities the viewer belongs to or is banned from are left out.
-- The friend signal is reduced to a yes/no "some of your friends are members": never who, never how many.
-- Explore shows "Suggested for you" with the score, plain-language reasons and the rules. The profile has the opt-in switch.
+Ծառայությունը բեռնում է միայն REAL տվյալներ՝ 180 օրվա հաշվառված լսումներ, ընթացիկ անդամակցություններ, հետևումներ, արգելափակումներ և համաձայնություն տված օգտատերեր։ Այն կատարում է մաքուր `discoverySignals`-ը և `rankCommunities`-ը (`src/modules/discovery`)։
+- Այն համայնքները, որոնց դիտողն անդամ է կամ որոնցից արգելված է, բաց են թողնվում։
+- Ընկերների ազդանշանը կրճատվում է «ձեր ընկերներից ոմանք անդամ են» այո/ոչ պատասխանի. երբեք՝ ովքեր, երբեք՝ քանիսը։
+- Explore-ը ցույց է տալիս «Suggested for you»՝ գնահատականով, պարզ բացատրություններով և կանոններով։ Պրոֆիլն ունի համաձայնության փոխանջատիչ։
 
-## Community extension
+## Համայնքային ընդլայնում
 
-See [Communities and social discovery](COMMUNITIES.md) for the social entities, membership history, community preference vectors, matching score, Community Pulse privacy rules and the evaluation (`npm run communities:evaluate`, results in [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md)).
+Սոցիալական էակների, անդամակցության պատմության, համայնքների նախասիրությունների վեկտորների, համընկնման գնահատականի, Community Pulse-ի գաղտնիության կանոնների և գնահատման (`npm run communities:evaluate`, արդյունքները՝ [EVALUATION-COMMUNITIES.md](EVALUATION-COMMUNITIES.md)-ում) համար տե՛ս [Համայնքներ և սոցիալական բացահայտում](COMMUNITIES.md)։

@@ -1,4 +1,4 @@
-// Personal listening statistics (step 4.3; docs/MATHEMATICS.md section 1). Pure.
+// Personal listening statistics (step 4.3; docs/MATHEMATICS.md section 3). Pure.
 // A listener sees their own counted listens only:
 // - totals use every counted listen (listens, accepted listening time, distinct tracks and artists,
 //   active UTC days);

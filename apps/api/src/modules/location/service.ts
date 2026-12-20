@@ -8,7 +8,7 @@ export type LocationService = {
   withdraw(userId: string): Promise<LocationView & { clearedEvents: number }>;
 };
 
-// Optional, explicit, country-level location (ARCHITECTURE.md "Privacy and reproducibility").
+// Optional, explicit, country-level location (ARCHITECTURE.md, «Գաղտնիություն և վերարտադրելիություն»).
 // Choosing records consent time. Moving to another region keeps earlier listens' snapshot
 // (it was true when they happened). Withdrawing clears the profile region and removes the
 // region from all of the user's past listening events, in one transaction.

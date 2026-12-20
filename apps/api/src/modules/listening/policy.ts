@@ -1,4 +1,4 @@
-// Listening-event policy "listen-v1" (docs/ARCHITECTURE.md, "Event validity and duplicates").
+// Listening-event policy "listen-v1" (docs/ARCHITECTURE.md, «Լսման վավերականություն և կրկնություններ»).
 // Pure functions: no clock, database or HTTP, so every rule is unit-tested and the
 // exact definition of a counted listen can be cited in the thesis.
 

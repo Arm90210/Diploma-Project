@@ -1,98 +1,98 @@
-# MusicSphere build checklist
+# MusicSphere-ի մշակման ստուգաթերթ
 
-Work through one numbered step at a time. Explain its purpose, implement it, run the relevant checks, and update PROGRESS.md before moving on. Each phase ends with a runnable demonstration and a Git checkpoint. The existing ROADMAP.md remains the detailed scope and estimate reference.
+Աշխատել մեկ համարակալված քայլով միաժամանակ։ Բացատրել դրա նպատակը, իրականացնել այն, կատարել համապատասխան ստուգումները և թարմացնել PROGRESS.md-ն՝ նախքան հաջորդին անցնելը։ Յուրաքանչյուր փուլ ավարտվում է աշխատող ցուցադրությամբ և Git-ի ստուգման կետով։ ROADMAP.md-ն մնում է ծավալի և ժամանակային գնահատականների մանրամասն տեղեկատուն։
 
-## Phase 1 — Finish the foundation (completed)
+## 1-ին փուլ — Հիմքի ավարտը (ավարտված է)
 
-- [x] 1.1 Create frontend/API workspaces, initial schema, migration and project documents.
-- [x] 1.2 Use a compatible Node/npm pair; investigate and resolve dependency advisories, then rebuild.
-- [x] 1.3 Install/start local PostgreSQL using the existing Docker Compose configuration.
-- [x] 1.4 Apply the initial migration; verify tables, constraints and database readiness against the real server.
-- [x] 1.5 Inspect the homepage in a browser, check connections, and verify the setup instructions.
+- [x] 1.1 Ստեղծել ինտերֆեյսի և API-ի աշխատանքային տարածքները, սկզբնական սխեման, միգրացիան և նախագծի փաստաթղթերը։
+- [x] 1.2 Օգտագործել Node-ի և npm-ի համատեղելի զույգ. ուսումնասիրել և լուծել կախվածությունների անվտանգության ծանուցումները, ապա վերակառուցել։
+- [x] 1.3 Տեղադրել և գործարկել տեղական PostgreSQL-ը՝ առկա Docker Compose կարգավորմամբ։
+- [x] 1.4 Կիրառել սկզբնական միգրացիան. իրական սերվերի վրա ստուգել աղյուսակները, սահմանափակումները և տվյալների բազայի պատրաստությունը։
+- [x] 1.5 Դիտարկչում ստուգել գլխավոր էջը և կապերը, ինչպես նաև տեղադրման հրահանգները։
 
-Done when: a clean setup starts both apps and the database; builds and HTTP tests pass; migrations apply; the homepage reports connected services. Do not mark the database complete from mocked readiness tests.
+Ավարտված է, երբ՝ մաքուր տեղադրումը գործարկում է երկու հավելվածներն ու տվյալների բազան, կառուցումը և HTTP թեստերն անցնում են, միգրացիաները կիրառվում են, իսկ գլխավոր էջը ցույց է տալիս միացված ծառայությունները։ Տվյալների բազան ավարտված չհամարել պատրաստության կեղծ (mock) թեստերով։
 
-## Phase 2a — Accounts and profiles
+## 2a փուլ — Հաշիվներ և պրոֆիլներ
 
-- [x] 2a.1 Define account/session API contracts, validation and session migration.
-- [x] 2a.2 Implement registration with password hashing and duplicate-account handling.
-- [x] 2a.3 Implement login, revocable cookie sessions, current-user endpoint and logout.
-- [x] 2a.4 Build registration/login screens and editable basic profile. (Interface milestone, 2026-11-16.)
-- [x] 2a.5 Test authorization, session expiry/revocation, CSRF protection and login limits. (2026-12-19: route matrix `test/security-matrix.test.ts` over all 68 routes, plus limiter and session-cleanup tests; see AUTHENTICATION.md.)
+- [x] 2a.1 Սահմանել հաշվի և սեսիայի API պայմանագրերը, վավերացումը և սեսիաների միգրացիան։
+- [x] 2a.2 Իրականացնել գրանցումը՝ գաղտնաբառերի հեշավորմամբ և կրկնվող հաշիվների մշակմամբ։
+- [x] 2a.3 Իրականացնել մուտքը, չեղարկելի cookie սեսիաները, ընթացիկ օգտատիրոջ հարցումը և ելքը։
+- [x] 2a.4 Կառուցել գրանցման և մուտքի էջերը և խմբագրվող հիմնական պրոֆիլը։ (Ինտերֆեյսի փուլ, 2026-11-16։)
+- [x] 2a.5 Ստուգել թույլտվությունները, սեսիայի ժամկետի ավարտը և չեղարկումը, CSRF պաշտպանությունը և մուտքի սահմանափակումները։ (2026-12-19՝ երթուղիների մատրից `test/security-matrix.test.ts` բոլոր 68 երթուղիների համար, ինչպես նաև սահմանափակիչի և սեսիաների մաքրման թեստեր. տե՛ս AUTHENTICATION.md։)
 
-Done when: register, log in, reload while signed in, edit your own profile and log out; another user's private data remains inaccessible.
+Ավարտված է, երբ՝ կարելի է գրանցվել, մուտք գործել, էջը վերաբեռնել մուտք գործած վիճակում, խմբագրել սեփական պրոֆիլը և դուրս գալ, իսկ այլ օգտատիրոջ անձնական տվյալները մնում են անհասանելի։
 
-## Phase 2b — Uploads, catalog and playback
+## 2b փուլ — Վերբեռնումներ, կատալոգ և նվագարկում
 
-- [x] 2b.1 Validate permitted audio/cover uploads and store metadata plus rights declaration. (2026-12-19, together with 2b.3.)
-- [x] 2b.2 Build bounded catalog/search endpoints and track pages. (2026-11-17.)
-- [x] 2b.3 Serve audio with byte-range support and access checks. (2026-12-19.)
-- [x] 2b.4 Build play/pause, seek, skip and queue controls. (2026-12-19.)
-- [x] 2b.5 Test with authorized audio, invalid uploads, seek requests and failed-upload cleanup. (2026-12-19. Phase 2b is complete.)
+- [x] 2b.1 Ստուգել թույլատրված աուդիո և շապիկի վերբեռնումները և պահել մետատվյալները՝ իրավունքների հայտարարության հետ։ (2026-12-19՝ 2b.3-ի հետ միասին։)
+- [x] 2b.2 Կառուցել կատալոգի և որոնման սահմանափակ հարցումները և երգերի էջերը։ (2026-11-17։)
+- [x] 2b.3 Սպասարկել աուդիոն բայթերի միջակայքերի աջակցությամբ և հասանելիության ստուգումներով։ (2026-12-19։)
+- [x] 2b.4 Կառուցել նվագարկման, դադարի, դիրքի փոփոխության, հաջորդ երգին անցնելու և հերթի կառավարման տարրերը։ (2026-12-19։)
+- [x] 2b.5 Ստուգել թույլատրված աուդիոյով, սխալ վերբեռնումներով, դիրքի փոփոխման հարցումներով և ձախողված վերբեռնումների մաքրմամբ։ (2026-12-19։ 2b փուլն ավարտված է։)
 
-Done when: upload a real permitted track, find it and play/seek it in the browser.
+Ավարտված է, երբ՝ կարելի է վերբեռնել իրական թույլատրված երգ, գտնել այն և դիտարկչում նվագարկել ու փոխել դիրքը։
 
-## Phase 3 — Personal library
+## 3-րդ փուլ — Անձնական գրադարան
 
-- [x] 3.1 Implement likes and saved-track views. (Account-backed, 2026-11-17.)
-- [x] 3.2 Implement playlist creation, membership, ordering and deletion. (2026-11-17; reordering by drag is not offered yet — tracks keep insertion order.)
-- [x] 3.3 Add public/private visibility and shareable public playlist pages.
-- [x] 3.4 Add track ratings/reviews and test ownership and visibility.
+- [x] 3.1 Իրականացնել հավանումները և պահված երգերի էջերը։ (Հաշվին կապված, 2026-11-17։)
+- [x] 3.2 Իրականացնել երգացանկերի ստեղծումը, դրանցում երգերի ավելացումը, դասավորությունը և ջնջումը։ (2026-11-17. քաշելով վերադասավորումը դեռ առաջարկված չէ՝ երգերը պահում են ավելացման կարգը։)
+- [x] 3.3 Ավելացնել հրապարակային և անձնական տեսանելիություն և կիսվող հրապարակային երգացանկերի էջեր։
+- [x] 3.4 Ավելացնել երգերի գնահատականներ և կարծիքներ և ստուգել սեփականությունն ու տեսանելիությունը։
 
-Done when: a user's library persists after reload and private playlists cannot be read by other users.
+Ավարտված է, երբ՝ օգտատիրոջ գրադարանը պահպանվում է վերաբեռնումից հետո, իսկ անձնական երգացանկերը չեն կարող կարդալ այլ օգտատերերը։
 
-## Phase 3b — Friends and communities
+## 3b փուլ — Ընկերներ և համայնքներ
 
-- [x] 3b.1 Add follows, mutual-follow friends, blocking and profile visibility rules. (API and database, 2026-12-18; screens come with 3b.5.)
-- [x] 3b.2 Add public community creation, joining/leaving, roles and membership history. (API and database, 2026-12-18; screens come with 3b.5.)
-- [x] 3b.3 Add track-linked posts, replies and reactions. (API and database, 2026-12-18; screens come with 3b.5.)
-- [x] 3b.4 Add owner/moderator controls, reporting and posting limits. (API and database, 2026-12-18; screens come with 3b.5.)
-- [x] 3b.5 Add an activity feed respecting sharing settings and test all permission boundaries. (2026-12-18: feed, share-likes setting and the community, post, moderation and people screens.)
+- [x] 3b.1 Ավելացնել հետևումները, փոխադարձ հետևումով ընկերները, արգելափակումը և պրոֆիլի տեսանելիության կանոնները։ (API և տվյալների բազա, 2026-12-18. էջերը՝ 3b.5-ի հետ։)
+- [x] 3b.2 Ավելացնել հրապարակային համայնքների ստեղծումը, միանալը և դուրս գալը, դերերը և անդամակցության պատմությունը։ (API և տվյալների բազա, 2026-12-18. էջերը՝ 3b.5-ի հետ։)
+- [x] 3b.3 Ավելացնել երգերին կապված գրառումները, պատասխանները և արձագանքները։ (API և տվյալների բազա, 2026-12-18. էջերը՝ 3b.5-ի հետ։)
+- [x] 3b.4 Ավելացնել սեփականատիրոջ և մոդերատորի գործիքները, բողոքները և գրառումների սահմանափակումները։ (API և տվյալների բազա, 2026-12-18. էջերը՝ 3b.5-ի հետ։)
+- [x] 3b.5 Ավելացնել կիսման կարգավորումները հարգող գործունեության հոսք և ստուգել թույլտվությունների բոլոր սահմանները։ (2026-12-18՝ հոսքը, հավանումները կիսելու կարգավորումը և համայնքի, գրառման, մոդերացիայի և մարդկանց էջերը։)
 
-Done when: two accounts can connect, join a community and discuss music with working moderation. Private communities remain a later extension.
+Ավարտված է, երբ՝ երկու հաշիվ կարող են կապվել, միանալ համայնքին և քննարկել երաժշտություն՝ աշխատող մոդերացիայով։ Փակ համայնքները մնում են հետագա ընդլայնում։
 
-## Phase 4 — Reliable listening data
+## 4-րդ փուլ — Լսումների հուսալի տվյալներ
 
-- [x] 4.1 Define and persist server-issued playback sessions and sequenced heartbeats. (2026-11-17.)
-- [x] 4.2 Implement qualification, pause/seek handling, replay limits and duplicate prevention. (Policy listen-v1, 2026-11-17.)
-- [x] 4.3 Add consent controls, listening history and personal genre/artist statistics. Listening history and region consent (choose/withdraw, withdrawal clears past event regions) done 2026-11-17; personal statistics done 2026-12-19 (`src/modules/listening/stats.ts`, `GET /api/listening/stats`, Profile → Your listening).
-- [x] 4.4 Build deterministic synthetic data with a fixed seed/date, including social and membership histories. Listening/like generator done 2026-11-17 (`synthetic-v2`: 17 countries) (`npm run db:synthetic`); communities, membership periods, follows, blocks and share-likes added 2026-12-18 (`synthetic-v3`, same listening data).
-- [x] 4.5 Test time boundaries, retries, consent withdrawal and real/synthetic isolation. (2026-11-17.)
+- [x] 4.1 Սահմանել և պահել սերվերի տրամադրած նվագարկման սեսիաները և հերթական համարներով ազդանշանները։ (2026-11-17։)
+- [x] 4.2 Իրականացնել որակավորումը, դադարի և դիրքի փոփոխության մշակումը, կրկնակի լսումների սահմանափակումը և կրկնությունների կանխումը։ (listen-v1 կանոն, 2026-11-17։)
+- [x] 4.3 Ավելացնել համաձայնության կարգավորումները, լսումների պատմությունը և անձնական վիճակագրությունը ըստ ժանրերի և կատարողների։ Լսումների պատմությունը և երկրի համաձայնությունը (ընտրություն և հետկանչ. հետկանչը մաքրում է անցյալ լսումների երկիրը) ավարտված են 2026-11-17-ին, անձնական վիճակագրությունը՝ 2026-12-19-ին (`src/modules/listening/stats.ts`, `GET /api/listening/stats`, Profile → Your listening)։
+- [x] 4.4 Կառուցել դետերմինացված սինթետիկ տվյալներ ֆիքսված սերմով և ամսաթվով, ներառյալ սոցիալական և անդամակցության պատմությունները։ Լսումների և հավանումների գեներատորն ավարտված է 2026-11-17-ին (`synthetic-v2`՝ 17 երկիր) (`npm run db:synthetic`). համայնքները, անդամակցության ժամանակահատվածները, հետևումները, արգելափակումները և հավանումների կիսումը ավելացված են 2026-12-18-ին (`synthetic-v3`, նույն լսումների տվյալներով)։
+- [x] 4.5 Ստուգել ժամանակային սահմանները, կրկնված հարցումները, համաձայնության հետկանչը և իրական ու սինթետիկ տվյալների մեկուսացումը։ (2026-11-17։)
 
-Done when: playback produces trustworthy events; clicking play repeatedly cannot inflate streams; synthetic results are visibly labeled.
+Ավարտված է, երբ՝ նվագարկումը ստեղծում է վստահելի լսումներ, նվագարկման կոճակը բազմիցս սեղմելը չի կարող ավելացնել լսումները, իսկ սինթետիկ արդյունքները տեսանելիորեն նշված են։
 
-## Phase 5 — Regional trends
+## 5-րդ փուլ — Տենդենցներն ըստ երկրների
 
-- [x] 5.1 Build regional genre distributions and privacy suppression. (2026-11-17.)
-- [x] 5.2 Implement growth, moving averages and the explainable trend score. (2026-11-17; playlist-add signal omitted until timestamped add events exist.)
-- [x] 5.3 Build regional comparison and trend dashboards. (2026-11-17.)
-- [x] 5.4 Evaluate known synthetic breakouts, sparse cases and false alerts. (docs/EVALUATION-PULSE.md, `npm run pulse:evaluate`.)
+- [x] 5.1 Կառուցել երկրների ժանրային բաշխումները և գաղտնիության թաքցումը։ (2026-11-17։)
+- [x] 5.2 Իրականացնել աճը, սահող միջինները և տենդենցի բացատրելի գնահատականը։ (2026-11-17. երգացանկերում ավելացումների ազդանշանը բաց է թողնված, քանի դեռ ավելացումները ժամանակի նշումով չեն պահվում։)
+- [x] 5.3 Կառուցել երկրների համեմատության և տենդենցների վահանակները։ (2026-11-17։)
+- [x] 5.4 Գնահատել հայտնի սինթետիկ «բեկումները», նոսր դեպքերը և կեղծ ահազանգերը։ (docs/EVALUATION-PULSE.md, `npm run pulse:evaluate`։)
 
-Done when: popularity and growth are distinguishable and small cohorts do not reveal individual behavior.
+Ավարտված է, երբ՝ հայտնիությունը և աճը տարբերելի են, իսկ փոքր խմբերը չեն բացահայտում անհատների վարքագիծը։
 
-## Phase 6 — Song recommendations
+## 6-րդ փուլ — Երգերի առաջարկություններ
 
-- [x] 6.1 Implement genre vectors and cosine similarity with hand-worked fixtures. (2026-11-17.)
-- [x] 6.2 Implement neighbor recommendations and popularity fallback. (2026-11-17.)
-- [x] 6.3 Add recommendation explanations and discovery UI. (Discover → For you, 2026-11-17.)
-- [x] 6.4 Run chronological baseline evaluation; report Precision@K, Recall@K, NDCG@K and coverage. (docs/EVALUATION-RECOMMENDATIONS.md, `npm run recommend:evaluate`.)
+- [x] 6.1 Իրականացնել ժանրային վեկտորները և կոսինուսային նմանությունը՝ ձեռքով հաշված օրինակներով։ (2026-11-17։)
+- [x] 6.2 Իրականացնել հարևանների վրա հիմնված առաջարկությունները և հայտնիության պահուստային ցուցակը։ (2026-11-17։)
+- [x] 6.3 Ավելացնել առաջարկությունների բացատրությունները և բացահայտման ինտերֆեյսը։ (Discover → For you, 2026-11-17։)
+- [x] 6.4 Կատարել ժամանակագրական գնահատում բազային մեթոդի համեմատ. ներկայացնել Precision@K, Recall@K, NDCG@K և ծածկույթը։ (docs/EVALUATION-RECOMMENDATIONS.md, `npm run recommend:evaluate`։)
 
-Done when: a reproducible report compares the algorithm against popularity without future-data leakage.
+Ավարտված է, երբ՝ վերարտադրելի հաշվետվությունը ալգորիթմը համեմատում է հայտնիության հետ՝ առանց ապագայի տվյալների արտահոսքի։
 
-## Phase 6b — Community intelligence
+## 6b փուլ — Համայնքների վերլուծություն
 
-- [x] 6b.1 Build equal-member-weighted community vectors and visibility-safe artist/social signals. (2026-12-18: pure `src/modules/discovery/signals.ts`; no live endpoint yet.)
-- [x] 6b.2 Implement community matching with missing-data fallback and explanations. (2026-12-18: `discoverable` opt-in, match score with metadata/popular fallbacks, `GET /api/discovery/communities`, Explore → Suggested for you.)
-- [x] 6b.3 Add Community Pulse using historical membership and consistent cohorts. (2026-12-18: pure `src/modules/analytics/community-pulse.ts`, `GET /api/pulse/communities[/:slug]`, a Trends tab on community pages and a synthetic section in Music Pulse.)
-- [x] 6b.4 Evaluate matching baselines, cohort churn and community-region suppression. (2026-12-19: `src/modules/discovery/evaluate.ts`, `npm run communities:evaluate` → `docs/EVALUATION-COMMUNITIES.md`.)
+- [x] 6b.1 Կառուցել համայնքների վեկտորները՝ անդամների հավասար կշիռներով, և տեսանելիությունը պահպանող կատարողների և սոցիալական ազդանշանները։ (2026-12-18՝ մաքուր `src/modules/discovery/signals.ts`. աշխատող հարցում դեռ չկա։)
+- [x] 6b.2 Իրականացնել համայնքների առաջարկումը՝ բացակայող տվյալների պահուստային տարբերակով և բացատրություններով։ (2026-12-18՝ `discoverable` համաձայնություն, համընկնման գնահատական՝ մետատվյալների և հայտնիության պահուստային տարբերակներով, `GET /api/discovery/communities`, Explore → Suggested for you։)
+- [x] 6b.3 Ավելացնել Community Pulse-ը՝ անդամակցության պատմությամբ և հաստատուն խմբերով։ (2026-12-18՝ մաքուր `src/modules/analytics/community-pulse.ts`, `GET /api/pulse/communities[/:slug]`, Trends ներդիր համայնքի էջերում և սինթետիկ բաժին Music Pulse-ում։)
+- [x] 6b.4 Գնահատել առաջարկման բազային մեթոդները, խմբերի արտահոսքը և համայնք-երկիր թաքցումը։ (2026-12-19՝ `src/modules/discovery/evaluate.ts`, `npm run communities:evaluate` → `docs/EVALUATION-COMMUNITIES.md`։)
 
-Done when: users can discover relevant communities and inspect explainable aggregate trends.
+Ավարտված է, երբ՝ օգտատերերը կարող են գտնել համապատասխան համայնքներ և ուսումնասիրել բացատրելի ագրեգացված տենդենցներ։
 
-## Phase 7 — Diploma readiness
+## 7-րդ փուլ — Պատրաստություն պաշտպանությանը
 
-- [x] 7.1 Run full user journeys, query-performance checks and deployment security review.
-- [x] 7.2 Verify desktop/mobile layouts and error/empty/loading states.
-- [x] 7.3 Finish setup guide, architecture diagrams and mathematical results/limitations. (2026-12-20: new `docs/SETUP.md` and `docs/DIAGRAMS.md`; `docs/MATHEMATICS.md` rewritten with worked examples, results and limitations.)
-- [x] 7.4 Rehearse a reproducible demonstration on a clean environment. (2026-12-20: fresh clone from GitHub into an empty database with Node 24; full walkthrough rehearsed; `docs/DEMO.md` rewritten as the defense script.)
+- [x] 7.1 Կատարել օգտատիրոջ ամբողջական սցենարները, հարցումների արագագործության ստուգումները և տեղակայման անվտանգության վերանայումը։
+- [x] 7.2 Ստուգել համակարգչային և բջջային դասավորությունները և սխալի, դատարկ և բեռնման վիճակները։
+- [x] 7.3 Ավարտել տեղադրման ուղեցույցը, ճարտարապետության դիագրամները և մաթեմատիկական արդյունքներն ու սահմանափակումները։ (2026-12-20՝ նոր `docs/SETUP.md` և `docs/DIAGRAMS.md`. `docs/MATHEMATICS.md`-ը վերաշարադրված է մշակված օրինակներով, արդյունքներով և սահմանափակումներով։)
+- [x] 7.4 Փորձարկել վերարտադրելի ցուցադրությունը մաքուր միջավայրում։ (2026-12-20՝ GitHub-ից թարմ պատճեն դատարկ տվյալների բազայով և Node 24-ով. ամբողջ ցուցադրությունը փորձարկված է. `docs/DEMO.md`-ը վերաշարադրված է որպես պաշտպանության սցենար։)
 
-Done when: the application can be installed, demonstrated and explained from the documentation.
+Ավարտված է, երբ՝ հավելվածը կարելի է տեղադրել, ցուցադրել և բացատրել փաստաթղթերի օգնությամբ։

@@ -1,38 +1,38 @@
-# Scope and practical roadmap
+# Ծավալը և գործնական ճանապարհային քարտեզը
 
-## MVP and final scope
+## Նվազագույն աշխատող տարբերակը և վերջնական ծավալը
 
-The diploma MVP is a small, complete vertical slice: register/login, upload a permitted track with title/artist/genres/cover, browse/search a track catalog, play/pause/seek/skip with a queue, create playlists, like tracks, and see personal listening history. Qualified listening events then power a basic regional dashboard, an explainable trend ranking, and cosine-based recommendations compared with popularity. The mathematical slice is essential to the MVP; a polished streaming UI alone is insufficient.
+Ավարտական աշխատանքի նվազագույն աշխատող տարբերակը (MVP) փոքր, բայց ամբողջական ուղղահայաց կտրվածք է՝ գրանցում և մուտք, թույլատրված երգի վերբեռնում՝ անվանումով, կատարողով, ժանրերով և շապիկով, երգերի կատալոգի դիտում և որոնում, նվագարկում, դադար, դիրքի փոփոխություն և հաջորդ երգին անցում՝ հերթով, երգացանկերի ստեղծում, երգերի հավանում և անձնական լսումների պատմության դիտում։ Հաշվառված լսումներն այնուհետև սնուցում են երկրների պարզ վահանակը, տենդենցների բացատրելի դասակարգումը և կոսինուսային նմանության վրա հիմնված առաջարկությունները՝ համեմատված հայտնիության հետ։ Մաթեմատիկական մասը MVP-ի անհրաժեշտ բաղադրիչն է. միայն փայլեցված սթրիմինգ ինտերֆեյսը բավարար չէ։
 
-Keep the first release focused: one primary artist per track, no album management, one entry per track in each playlist, authenticated uploads, and coarse manually selected regions. The database permits multi-genre tracks. Track search begins with bounded case-insensitive queries; full text search is justified only after measuring performance.
+Առաջին թողարկումը պետք է կենտրոնացված լինի՝ մեկ հիմնական կատարող յուրաքանչյուր երգի համար, առանց ալբոմների կառավարման, յուրաքանչյուր երգացանկում յուրաքանչյուր երգը մեկ անգամ, վերբեռնում միայն մուտք գործած օգտատերերի համար և ձեռքով ընտրված կոպիտ տարածաշրջաններ (երկրներ)։ Տվյալների բազան թույլ է տալիս մի քանի ժանր ունեցող երգեր։ Երգերի որոնումը սկսվում է սահմանափակ, մեծատառ-փոքրատառից անկախ հարցումներով. ամբողջական տեքստային որոնումն արդարացված է միայն արագագործությունը չափելուց հետո։
 
-The first working social version adds public profiles/playlists, follows (mutual follows define friends), public communities, discussions, reactions and basic moderation. The diploma target includes 1–5 reviews, a privacy-aware activity feed, regional/time filters and a reliable demonstration. Community Discovery and Community Pulse are high-priority extensions; artist analytics and displayed friend compatibility are optional. See [the community design](COMMUNITIES.md) for data rules, mathematics and added schedule estimates. Album browsing can follow the core catalog. Collaborative playlists, external catalogs, automated location inference, complex forecasting, and advanced ML are optional extensions. External Spotify access is not required.
+Առաջին աշխատող սոցիալական տարբերակը ավելացնում է հրապարակային պրոֆիլներ և երգացանկեր, հետևումներ (փոխադարձ հետևումները սահմանում են ընկերներին), հրապարակային համայնքներ, քննարկումներ, արձագանքներ և պարզ մոդերացիա։ Ավարտական աշխատանքի նպատակային ծավալը ներառում է 1–5 գնահատականներով կարծիքներ, գաղտնիությունը հաշվի առնող գործունեության հոսք, երկրների և ժամանակի ֆիլտրեր և հուսալի ցուցադրություն։ Community Discovery-ն և Community Pulse-ը բարձր առաջնահերթության ընդլայնումներ են, իսկ կատարողների վերլուծությունը և ընկերների համատեղելիության ցուցադրումը՝ ըստ ցանկության։ Տվյալների կանոնները, մաթեմատիկան և լրացուցիչ ժամանակային գնահատականները ներկայացված են [համայնքների նախագծում](COMMUNITIES.md)։ Ալբոմների դիտումը կարող է հաջորդել հիմնական կատալոգին։ Համատեղ երգացանկերը, արտաքին կատալոգները, տեղորոշման ավտոմատ որոշումը, բարդ կանխատեսումը և մեքենայական ուսուցման առաջադեմ մեթոդները ըստ ցանկության ընդլայնումներ են։ Spotify-ի արտաքին հասանելիություն չի պահանջվում։
 
-## Phases and completion gates
+## Փուլերը և ավարտի պայմանները
 
-Work estimates are approximate focused development days, not deadlines; allow additional time for learning and supervisor feedback.
+Աշխատանքի գնահատականները մոտավոր կենտրոնացված մշակման օրեր են, ոչ թե վերջնաժամկետներ. լրացուցիչ ժամանակ է պետք թողնել ուսման և ղեկավարի կարծիքների համար։
 
-| Phase | Work | Completion gate | Estimate |
+| Փուլ | Աշխատանք | Ավարտի պայման | Գնահատական |
 | --- | --- | --- | --- |
-| 1 | Workspace, strict TypeScript, responsive shell, API health/readiness, initial schema/migration, docs | Typechecks, build, HTTP tests, schema validation; apply migration on available PostgreSQL | 2–3 days |
-| 2a | Registration/login/logout, password hashing, session cookies, profile, account permissions | Session revocation, duplicate accounts, unauthenticated access and ownership tested | 3–5 days |
-| 2b | Authorized uploads, validated audio/cover, track catalog/search, byte-range streaming, player/queue | Real permitted audio plays and seeks; invalid files rejected; upload/stream limits tested | 4–6 days |
-| 3 | Playlists, ordering, likes, public sharing; later follows/comments/reviews | Ownership enforcement, uniqueness, reorder transaction, persistence verified | 3–5 days |
-| 3b | Public communities, memberships, discussions, reactions, follows and blocking | Membership/ownership permissions, moderation, visibility and duplicate operations tested | 5–8 days |
-| 4 | Server-issued playback sessions, heartbeats, qualified listens, history/personal analytics, seeded generator | Pause/seek/retry/duplicate rules tested; deterministic synthetic data isolated | 4–6 days |
-| 5 | Regional aggregates, suppression, charts and comparisons, trend score | Known synthetic trend recovered; low counts hidden; consent withdrawal tested | 4–6 days |
-| 6 | Preference vectors, cosine neighbors, rankings, chronological evaluation | Reproducible comparison against popularity, limitations recorded | 4–6 days |
-| 6b | Community Discovery and Community Pulse | Chronological baseline comparison, membership history, suppression and churn tests | 4–6 days |
-| 7 | Integration tests, query plans, UX/security checks, thesis diagrams, demo instructions | Clean setup on another machine and rehearsed end-to-end defense | 4–6 days |
+| 1 | Աշխատանքային միջավայր, խիստ TypeScript, հարմարվող կմախք, API-ի առողջության/պատրաստության ստուգում, սկզբնական սխեմա և միգրացիա, փաստաթղթեր | Տիպերի ստուգում, կառուցում, HTTP թեստեր, սխեմայի վավերացում. միգրացիայի կիրառում հասանելի PostgreSQL-ում | 2–3 օր |
+| 2a | Գրանցում, մուտք և ելք, գաղտնաբառերի հեշավորում, սեսիայի cookie-ներ, պրոֆիլ, հաշվի իրավունքներ | Ստուգված են սեսիայի չեղարկումը, կրկնվող հաշիվները, առանց մուտքի հասանելիությունը և սեփականությունը | 3–5 օր |
+| 2b | Թույլատրված վերբեռնումներ, ստուգված աուդիո և շապիկ, երգերի կատալոգ և որոնում, բայթերի միջակայքով սթրիմինգ, նվագարկիչ և հերթ | Իրական թույլատրված աուդիոն նվագարկվում է և թույլ է տալիս փոխել դիրքը. սխալ ֆայլերը մերժվում են. վերբեռնման և սթրիմինգի սահմանափակումները ստուգված են | 4–6 օր |
+| 3 | Երգացանկեր, դասավորություն, հավանումներ, հրապարակային կիսում. հետագայում՝ հետևումներ, մեկնաբանություններ, կարծիքներ | Ստուգված են սեփականության պահանջը, եզակիությունը, վերադասավորման տրանզակցիան և պահպանումը | 3–5 օր |
+| 3b | Հրապարակային համայնքներ, անդամակցություններ, քննարկումներ, արձագանքներ, հետևումներ և արգելափակում | Ստուգված են անդամակցության և սեփականության իրավունքները, մոդերացիան, տեսանելիությունը և կրկնվող գործողությունները | 5–8 օր |
+| 4 | Սերվերի տրամադրած նվագարկման սեսիաներ, ազդանշաններ (heartbeat), հաշվառված լսումներ, պատմություն և անձնական վերլուծություն, սերմով գեներատոր | Ստուգված են դադարի, դիրքի փոփոխության, կրկնված և կրկնակի հարցումների կանոնները. դետերմինացված սինթետիկ տվյալները մեկուսացված են | 4–6 օր |
+| 5 | Երկրների ագրեգատներ, թաքցում, գծապատկերներ և համեմատություններ, տենդենցի գնահատական | Հայտնի սինթետիկ տենդենցը գտնվում է. փոքր թվերը թաքցված են. համաձայնության հետկանչը ստուգված է | 4–6 օր |
+| 6 | Նախասիրությունների վեկտորներ, կոսինուսային հարևաններ, դասակարգումներ, ժամանակագրական գնահատում | Վերարտադրելի համեմատություն հայտնիության հետ, սահմանափակումները գրանցված են | 4–6 օր |
+| 6b | Community Discovery և Community Pulse | Ժամանակագրական համեմատություն բազային մեթոդների հետ, անդամակցության պատմություն, թաքցման և արտահոսքի թեստեր | 4–6 օր |
+| 7 | Ինտեգրացիոն թեստեր, հարցումների պլաններ, ինտերֆեյսի և անվտանգության ստուգումներ, աշխատանքի դիագրամներ, ցուցադրության հրահանգներ | Մաքուր տեղադրում այլ համակարգչում և փորձարկված ամբողջական պաշտպանություն | 4–6 օր |
 
-Start each phase with a short explanation and acceptance criteria. Finish with tests, a runnable app, and an updated progress log. Do not implement every table or install every planned package ahead of its feature.
+Յուրաքանչյուր փուլ սկսել կարճ բացատրությամբ և ընդունման չափանիշներով։ Ավարտել թեստերով, աշխատող հավելվածով և թարմացված աշխատանքի գրանցամատյանով։ Չիրականացնել բոլոր աղյուսակները և չտեղադրել բոլոր նախատեսված փաթեթները իրենց գործառույթից առաջ։
 
-## Phase 2 design checkpoints
+## 2-րդ փուլի նախագծային ստուգման կետերը
 
-Use password hashing with a modern library and server-managed revocable sessions in HttpOnly cookies. Add the session table with that feature. Include secure cookies under HTTPS, SameSite policy, CSRF protection, login rate limits, canonicalized email/usernames, and ownership checks. Do not store bearer tokens in browser localStorage. Agree on any public deployment requirements before production setup.
+Օգտագործել գաղտնաբառերի հեշավորում ժամանակակից գրադարանով և սերվերի կառավարվող, չեղարկելի սեսիաներ HttpOnly cookie-ներում։ Սեսիաների աղյուսակը ավելացնել այդ գործառույթի հետ։ Ներառել անվտանգ cookie-ներ HTTPS-ով, SameSite քաղաքականություն, CSRF պաշտպանություն, մուտքի փորձերի սահմանափակում, էլ. հասցեների և օգտանունների կանոնական տեսք և սեփականության ստուգումներ։ Չպահել bearer թոքեններ դիտարկչի localStorage-ում։ Հրապարակային տեղակայման ցանկացած պահանջ համաձայնեցնել արտադրական կարգավորումից առաջ։
 
-Audio files live outside the public web root with generated storage keys, not user filenames. Validate file signatures and decoded duration, restrict size/types, record the rights declaration, and serve supported byte ranges. Original filenames and arbitrary filesystem paths never become download URLs. Add cover validation and cleanup of failed uploads.
+Աուդիո ֆայլերը պահվում են հրապարակային վեբ արմատից դուրս՝ գեներացված պահման բանալիներով, ոչ թե օգտատիրոջ ֆայլի անուններով։ Ստուգել ֆայլի ստորագրությունը և վերծանված տևողությունը, սահմանափակել չափը և տեսակները, գրանցել իրավունքների հայտարարությունը և սպասարկել աջակցվող բայթերի միջակայքերը։ Ֆայլերի սկզբնական անուններն ու կամայական ճանապարհները երբեք չեն դառնում ներբեռնման URL-ներ։ Ավելացնել շապիկի ստուգում և ձախողված վերբեռնումների մաքրում։
 
-## Demonstration plan
+## Ցուցադրության պլանը
 
-Demonstrate account creation, an authorized upload, playback, playlist creation, qualified history, and recommendations. Use a separate clearly marked synthetic mode for useful volumes of regional/trend data. Show the mathematical formulas alongside one worked example and measured baseline results. Never describe synthetic accuracy as proof of real-world user satisfaction.
+Ցուցադրել հաշվի ստեղծումը, թույլատրված վերբեռնումը, նվագարկումը, երգացանկի ստեղծումը, հաշվառված պատմությունը և առաջարկությունները։ Երկրների և տենդենցների տվյալների օգտակար ծավալի համար օգտագործել առանձին, հստակ նշված սինթետիկ ռեժիմ։ Մաթեմատիկական բանաձևերը ցույց տալ մեկ մշակված օրինակի և բազային մեթոդների չափված արդյունքների հետ միասին։ Սինթետիկ տվյալներով ճշտությունը երբեք չներկայացնել որպես իրական օգտատերերի գոհունակության ապացույց։

@@ -1,43 +1,43 @@
-# Deployment and security review (step 7.1)
+# Տեղակայում և անվտանգության վերանայում (քայլ 7.1)
 
-MusicSphere runs as one Node process (the API), one PostgreSQL database and a folder of uploaded files, behind a reverse proxy that terminates TLS and serves the built web app. This page is the checklist for putting it on a server, and the record of the security review done before doing so.
+MusicSphere-ը աշխատում է որպես մեկ Node պրոցես (API), մեկ PostgreSQL տվյալների բազա և վերբեռնված ֆայլերի թղթապանակ՝ հակադարձ պրոքսիի հետևում, որն ավարտում է TLS-ը և սպասարկում կառուցված վեբ հավելվածը։ Այս էջը սերվերի վրա տեղակայման ստուգաթերթն է և դրանից առաջ կատարված անվտանգության վերանայման գրառումը։
 
-What was verified, and how, is stated per item. The example proxy configuration below is for nginx; nginx was not available on the development machine, so the configuration itself is **untested**. Its headers and behaviour were checked with a local stand-in (see [Verification](#verification)).
+Յուրաքանչյուր կետի համար նշված է, թե ինչն է ստուգվել և ինչպես։ Ստորև բերված պրոքսիի օրինակային կարգավորումը nginx-ի համար է. nginx-ը մշակման համակարգչում հասանելի չէր, ուստի կարգավորումն ինքնին **ստուգված չէ**։ Դրա գլխագրերը և վարքագիծը ստուգվել են տեղական փոխարինիչով (տե՛ս [Ստուգում](#ստուգում))։
 
-## Shape
+## Կառուցվածքը
 
 ```text
-Internet ──HTTPS──▶ nginx ──┬── /            static files from apps/web/dist
-                            └── /api/...     http://127.0.0.1:3001 (the API; binds loopback only)
-API ──▶ PostgreSQL (loopback or a private network)
-API ──▶ STORAGE_DIR (uploaded audio and covers; outside the web root)
+Ինտերնետ ──HTTPS──▶ nginx ──┬── /            ստատիկ ֆայլեր apps/web/dist-ից
+                            └── /api/...     http://127.0.0.1:3001 (API-ն, միայն loopback հասցեում)
+API ──▶ PostgreSQL (loopback կամ փակ ցանց)
+API ──▶ STORAGE_DIR (վերբեռնված աուդիո և շապիկներ, վեբ արմատից դուրս)
 ```
 
-Run one API process. The rate limits, the upload slots (4 at a time, 1 per person) and the hourly cleanup are kept in that process's memory; two processes would each keep their own.
+Գործարկեք մեկ API պրոցես։ Հարցումների սահմանափակումները, վերբեռնման տեղերը (միաժամանակ 4, մեկ մարդու համար 1) և ամենժամյա մաքրումը պահվում են այդ պրոցեսի հիշողության մեջ. երկու պրոցեսներից յուրաքանչյուրը կպահեր իր սեփականը։
 
-## Checklist
+## Ստուգաթերթ
 
-### Before the first start
+### Առաջին գործարկումից առաջ
 
-1. **Node 24** (the repository declares `>=24 <25`) and **PostgreSQL 17**.
-2. Create a database user that owns only the MusicSphere database, with a long random password. The `music_local_only` password in `compose.yaml` is for local development only.
-3. Copy `apps/api/.env.example` to `apps/api/.env`, readable only by the service user (`chmod 600`), and set:
+1. **Node 24** (ռեպոզիտորիան պահանջում է `>=24 <25`) և **PostgreSQL 17**։
+2. Ստեղծեք տվյալների բազայի օգտատեր, որը տիրապետում է միայն MusicSphere-ի տվյալների բազային՝ երկար պատահական գաղտնաբառով։ `compose.yaml`-ի `music_local_only` գաղտնաբառը միայն տեղական մշակման համար է։
+3. `apps/api/.env.example`-ը պատճենեք `apps/api/.env`, որը կարդալի է միայն ծառայության օգտատիրոջ համար (`chmod 600`), և նշեք՝
 
-   | Variable | Production value |
+   | Փոփոխական | Արտադրական արժեք |
    | --- | --- |
-   | `DATABASE_URL` | The database user above; add `?sslmode=require` if the database is on another machine |
-   | `NODE_ENV` | `production`: session cookies get `Secure`, and `APP_ORIGINS` is required |
-   | `APP_ORIGINS` | The exact public origin, e.g. `https://music.example.com`. The API refuses to start unless every entry is an exact `https://` origin |
-   | `TRUST_PROXY` | `loopback` when nginx runs on the same machine. Without it every visitor shares nginx's address, so 5 failed sign-ups from anyone block sign-up for everyone for 15 minutes |
-   | `STORAGE_DIR` | e.g. `/var/lib/musicsphere/storage`, owned by the service user, mode `700`, **not** inside any folder nginx serves. Never shared with another database (a staging copy, say): the API deletes uploaded files its own database does not refer to |
-   | `PORT` | `3001` unless taken (the API always binds `127.0.0.1`) |
+   | `DATABASE_URL` | Վերը նշված տվյալների բազայի օգտատերը. ավելացրեք `?sslmode=require`, եթե տվյալների բազան այլ համակարգչում է |
+   | `NODE_ENV` | `production`. սեսիայի cookie-ները ստանում են `Secure`, և `APP_ORIGINS`-ը պարտադիր է |
+   | `APP_ORIGINS` | Ճշգրիտ հրապարակային աղբյուրը, օրինակ՝ `https://music.example.com`։ API-ն չի գործարկվում, եթե յուրաքանչյուր արժեք ճշգրիտ `https://` աղբյուր չէ |
+   | `TRUST_PROXY` | `loopback`, երբ nginx-ն աշխատում է նույն համակարգչում։ Առանց դրա բոլոր այցելուները կիսում են nginx-ի հասցեն, ուստի որևէ մեկի 5 անհաջող գրանցումը 15 րոպեով արգելափակում է գրանցումը բոլորի համար |
+   | `STORAGE_DIR` | օրինակ՝ `/var/lib/musicsphere/storage`, որի սեփականատերը ծառայության օգտատերն է, `700` իրավունքներով, և որը **չի** գտնվում nginx-ի սպասարկած որևէ թղթապանակում։ Երբեք չկիսել այլ տվյալների բազայի հետ (օրինակ՝ փորձարկման պատճենի). API-ն ջնջում է այն վերբեռնված ֆայլերը, որոնց իր տվյալների բազան չի հղվում |
+   | `PORT` | `3001`, եթե զբաղված չէ (API-ն միշտ կապվում է `127.0.0.1`-ին) |
 
-4. `npm ci`, then `npm run build`, then `npm run db:migrate -w apps/api` (applies migrations; never `migrate dev` on a server).
-5. Optional: `npm run db:seed -w apps/api` adds the demo catalog and the country list. Pulse needs the country list; the demo tracks are clearly labelled. Do **not** run `db:synthetic` on a public server unless you want the synthetic dataset there; it is always tagged and never mixed with real data.
+4. `npm ci`, ապա `npm run build`, ապա `npm run db:migrate -w apps/api` (կիրառում է միգրացիաները. սերվերի վրա երբեք `migrate dev`)։
+5. Ըստ ցանկության՝ `npm run db:seed -w apps/api`-ն ավելացնում է ցուցադրական կատալոգը և երկրների ցանկը։ Pulse-ին անհրաժեշտ է երկրների ցանկը, իսկ ցուցադրական երգերը հստակ նշված են։ Հրապարակային սերվերի վրա **մի** գործարկեք `db:synthetic`-ը, եթե չեք ուզում այնտեղ ունենալ սինթետիկ տվյալներ. դրանք միշտ նշված են և երբեք չեն խառնվում իրական տվյալների հետ։
 
-### Process
+### Պրոցեսը
 
-A systemd unit, so the API restarts on failure and stops cleanly (it closes the server and the database pool on SIGTERM):
+systemd միավոր, որպեսզի API-ն վերագործարկվի ձախողման դեպքում և կանգնի կանոնավոր (SIGTERM ստանալիս այն փակում է սերվերը և տվյալների բազայի կապերի ավազանը)՝
 
 ```ini
 # /etc/systemd/system/musicsphere.service
@@ -60,9 +60,9 @@ ReadWritePaths=/var/lib/musicsphere/storage
 WantedBy=multi-user.target
 ```
 
-The API reads `.env` from its working directory (`dotenv`). Logs go to the journal (`journalctl -u musicsphere`).
+API-ն կարդում է `.env`-ը իր աշխատանքային թղթապանակից (`dotenv`)։ Գրանցամատյանները գնում են journal (`journalctl -u musicsphere`)։
 
-### Reverse proxy (nginx example, untested)
+### Հակադարձ պրոքսի (nginx-ի օրինակ, ստուգված չէ)
 
 ```nginx
 server {
@@ -74,22 +74,22 @@ server {
 
   root /srv/musicsphere/apps/web/dist;
 
-  # Uploads: 60 MB audio + 5 MB cover + form fields. nginx's default (1 MB) would reject every upload.
+  # Վերբեռնումներ՝ 60 ՄԲ աուդիո + 5 ՄԲ շապիկ + ձևի դաշտեր։ nginx-ի լռելյայն արժեքը (1 ՄԲ) կմերժեր բոլոր վերբեռնումները։
   client_max_body_size 66m;
 
   location /api/ {
     proxy_pass http://127.0.0.1:3001;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
-    # Overwrite, never append: the API (TRUST_PROXY=loopback) takes the address nginx saw.
+    # Վերագրել, երբեք չավելացնել. API-ն (TRUST_PROXY=loopback) վերցնում է nginx-ի տեսած հասցեն։
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
-    # Stream uploads straight through, so the API's own limits (size, slots, idle time) apply as the bytes arrive.
+    # Վերբեռնումները փոխանցել անմիջապես, որպեսզի API-ի սահմանափակումները (չափ, տեղեր, անգործության ժամանակ) կիրառվեն բայթերի ժամանման ընթացքում։
     proxy_request_buffering off;
-    # Audio uses byte ranges; nginx passes Range and 206 responses through unchanged.
+    # Աուդիոն օգտագործում է բայթերի միջակայքեր. nginx-ը Range-ը և 206 պատասխանները փոխանցում է անփոփոխ։
   }
 
-  # The API sets its own security headers (helmet); these are for the static app.
+  # API-ն ինքն է սահմանում իր անվտանգության գլխագրերը (helmet). սրանք ստատիկ հավելվածի համար են։
   location /assets/ {
     add_header Cache-Control "public, max-age=31536000, immutable" always;
     include /etc/nginx/snippets/musicsphere-headers.conf;
@@ -108,7 +108,7 @@ server {
 }
 ```
 
-`/etc/nginx/snippets/musicsphere-headers.conf` (nginx drops inherited `add_header` lines inside a location that has its own, hence the include):
+`/etc/nginx/snippets/musicsphere-headers.conf` (nginx-ը բաց է թողնում ժառանգված `add_header` տողերը այն location-ում, որն ունի իր սեփականը, ուստի օգտագործվում է include)՝
 
 ```nginx
 add_header Strict-Transport-Security "max-age=31536000" always;
@@ -119,45 +119,45 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment
 add_header Cross-Origin-Opener-Policy "same-origin" always;
 ```
 
-Why each CSP source is there: the build has no inline scripts or styles (React's `style` props are set through the DOM, which CSP allows); `blob:` is for playing a local file before uploading it and for the cover preview on the upload form; `data:` covers small images that build tools inline. MusicSphere never asks for GPS, so `geolocation=()` costs nothing.
+Ինչու է CSP-ի յուրաքանչյուր աղբյուրը նշված. կառուցված հավելվածում չկան ներկառուցված սցենարներ կամ ոճեր (React-ի `style` հատկությունները սահմանվում են DOM-ի միջոցով, ինչը CSP-ն թույլ է տալիս), `blob:`-ը տեղական ֆայլը վերբեռնելուց առաջ նվագարկելու և վերբեռնման ձևում շապիկի նախադիտման համար է, իսկ `data:`-ն ընդգրկում է կառուցման գործիքների ներկառուցած փոքր պատկերները։ MusicSphere-ը երբեք GPS չի խնդրում, ուստի `geolocation=()`-ը ոչինչ չի արժենում։
 
-### Backups and retention
+### Պահուստավորում և պահպանման ժամկետներ
 
-- **Database:** `pg_dump --format=custom` daily, kept off the machine; test a restore with `pg_restore` into an empty database at least once.
-- **Files:** back up `STORAGE_DIR` at the same time as the database (a dump refers to files by key; a file without its row is deleted by the hourly cleanup, a row without its file streams 404).
-- **What is kept and for how long:** sessions expire after 7 days and are deleted hourly; withdrawn uploads are deleted immediately (row and files); temporary upload files older than an hour are swept; listening events, likes, reviews and posts are kept until their author deletes them or the account is deleted. Location consent can be withdrawn at any time and clears the stored country from past listens too.
+- **Տվյալների բազա.** `pg_dump --format=custom` ամեն օր՝ պահված համակարգչից դուրս. առնվազն մեկ անգամ ստուգեք վերականգնումը `pg_restore`-ով դատարկ տվյալների բազայում։
+- **Ֆայլեր.** `STORAGE_DIR`-ը պահուստավորեք տվյալների բազայի հետ միաժամանակ (պահուստային պատճենը ֆայլերին հղվում է բանալիով. առանց տողի ֆայլը ջնջվում է ամենժամյա մաքրմամբ, իսկ առանց ֆայլի տողը սթրիմինգի ժամանակ տալիս է 404)։
+- **Ինչ է պահվում և որքան ժամանակ.** սեսիաների ժամկետը լրանում է 7 օրում, և դրանք ջնջվում են ամեն ժամ. հետ կանչված վերբեռնումները ջնջվում են անմիջապես (տողը և ֆայլերը). մեկ ժամից հին ժամանակավոր վերբեռնման ֆայլերը մաքրվում են. լսումները, հավանումները, կարծիքները և գրառումները պահվում են, մինչև հեղինակը դրանք ջնջի կամ հաշիվը ջնջվի։ Տեղորոշման համաձայնությունը կարելի է հետ կանչել ցանկացած պահի, և այն մաքրում է պահված երկիրը նաև անցյալ լսումներից։
 
-### Before opening to the public (outside this project's scope)
+### Հանրությանը բացելուց առաջ (այս նախագծի ծավալից դուրս)
 
-Terms of use, a privacy notice, a contact for copyright complaints (uploads require a rights declaration, but there is no takedown workflow yet), email verification and password reset, and an operator role for site-wide moderation (community moderation exists; site-wide does not).
+Օգտագործման պայմաններ, գաղտնիության ծանուցում, հեղինակային իրավունքի բողոքների կոնտակտ (վերբեռնումները պահանջում են իրավունքների հայտարարություն, բայց հեռացման գործընթաց դեռ չկա), էլ. հասցեի հաստատում և գաղտնաբառի վերականգնում, ինչպես նաև օպերատորի դեր՝ ամբողջ կայքի մոդերացիայի համար (համայնքների մոդերացիան կա, ամբողջ կայքինը՝ ոչ)։
 
-## Security review
+## Անվտանգության վերանայում
 
-| Area | Status | Evidence |
+| Ոլորտ | Վիճակ | Ապացույց |
 | --- | --- | --- |
-| Authentication | scrypt (N=2^17), random 32-byte session tokens stored only as SHA-256, 7-day absolute expiry, server-side logout | `docs/AUTHENTICATION.md`; `test/sessions.integration.mjs`, journey test step 11 |
-| Cookies | HttpOnly, SameSite=Lax, Path=/; Secure when `NODE_ENV=production` | journey test step 1 checks the flags |
-| CSRF | Every unsafe route requires a trusted `Origin` and (where it has a body) `application/json` or `multipart/form-data` | security matrix, all 78 routes (`test/security-matrix.test.ts`) |
-| Access control | Signed-in routes refuse without a session; owners only for edits; private playlists 404 for others; blocks hide content both ways | security matrix; per-module integration tests; journey test steps 4 and 9 |
-| Rate limits behind a proxy | **Fixed in this step.** `TRUST_PROXY` makes the limits key on the visitor's address; a forged `X-Forwarded-For` value is ignored; bad values stop the API at start-up | `test/registration.test.ts` (trusted proxy test); verified through a proxy stand-in below |
-| Uploads | Size limits while streaming; audio and image are checked by their bytes, not their names; embedded image metadata (EXIF/GPS, XMP) removed from covers; 4 concurrent uploads, 1 per person; dropped connections leave no files | `test/media-playback.integration.mjs`, `test/uploads.test.ts`, `test/media-inspect.test.ts` |
-| File serving | Keys pattern-checked, files outside the web root, `nosniff`, demo and synthetic tracks never streamed | `test/media-playback.integration.mjs` |
-| Input and output | Strict validation per route; Prisma parameterises every query (the few raw queries use tagged templates); React escapes all text; no `dangerouslySetInnerHTML` or `eval` in the web app | code search; security matrix |
-| Headers | API: helmet defaults. Static app: the CSP and headers above | checked in the browser below |
-| Privacy | Country only by explicit choice; no GPS, raw IPs or city; regional figures hidden below 10 listeners; real and synthetic data never mixed | `docs/ARCHITECTURE.md`; Pulse and Community Pulse tests |
-| Database exposure | Bound to `127.0.0.1` in `compose.yaml`; API pool limited to 10 connections | `compose.yaml`, `src/db.ts` |
-| Secrets | `.env` is git-ignored; `.env.example` holds no secrets | `.gitignore` |
-| Error output | Clients see a generic message; 500s log the error to the service log. A database error there can include the values of the failing query, so treat the log as sensitive | `src/app.ts` |
-| Dependencies | **Patched in this step:** `cross-spawn` 7.0.6 → 7.1.2 (Windows-only issue, came in through Prisma's tooling). **Accepted:** `effect` ≤ 3.22 (ReDoS in a schema regex), used only by the Prisma CLI's configuration loader, which reads our own `prisma.config.ts` and never handles request data; the fix needs a downgrade to Prisma 6. Re-check when Prisma updates `@prisma/config` | `npm audit --omit=dev` |
+| Նույնականացում | scrypt (N=2^17), 32 բայթանոց պատահական սեսիայի թոքեններ՝ պահված միայն որպես SHA-256, 7-օրյա բացարձակ ժամկետ, սերվերային ելք | `docs/AUTHENTICATION.md`; `test/sessions.integration.mjs`, ամբողջական սցենարի 11-րդ քայլ |
+| Cookie-ներ | HttpOnly, SameSite=Lax, Path=/; Secure, երբ `NODE_ENV=production` | ամբողջական սցենարի 1-ին քայլը ստուգում է դրոշակները |
+| CSRF | Յուրաքանչյուր անվտանգ չհամարվող երթուղի պահանջում է վստահելի `Origin` և (մարմին ունենալու դեպքում) `application/json` կամ `multipart/form-data` | անվտանգության մատրից, բոլոր 78 երթուղիները (`test/security-matrix.test.ts`) |
+| Հասանելիության վերահսկում | Մուտք պահանջող երթուղիները մերժում են առանց սեսիայի. խմբագրում՝ միայն սեփականատերերը. անձնական երգացանկերը մյուսների համար տալիս են 404. արգելափակումը թաքցնում է բովանդակությունը երկու ուղղությամբ | անվտանգության մատրից. յուրաքանչյուր մոդուլի ինտեգրացիոն թեստեր. ամբողջական սցենարի 4-րդ և 9-րդ քայլեր |
+| Սահմանափակումներ պրոքսիի հետևում | **Ուղղված է այս քայլում։** `TRUST_PROXY`-ն սահմանափակումները կապում է այցելուի հասցեի հետ. կեղծված `X-Forwarded-For` արժեքն անտեսվում է. սխալ արժեքները կանգնեցնում են API-ն գործարկման ժամանակ | `test/registration.test.ts` (վստահելի պրոքսիի թեստ). ստուգված է ստորև նկարագրված պրոքսիի փոխարինիչով |
+| Վերբեռնումներ | Չափի սահմանափակումներ սթրիմինգի ընթացքում. աուդիոն և պատկերը ստուգվում են ըստ բայթերի, ոչ թե անունների. շապիկներից հեռացվում են ներկառուցված մետատվյալները (EXIF/GPS, XMP). միաժամանակ 4 վերբեռնում, մեկ մարդու համար 1. ընդհատված կապերը ֆայլեր չեն թողնում | `test/media-playback.integration.mjs`, `test/uploads.test.ts`, `test/media-inspect.test.ts` |
+| Ֆայլերի սպասարկում | Բանալիները ստուգվում են ըստ նմուշի, ֆայլերը վեբ արմատից դուրս են, `nosniff`, ցուցադրական և սինթետիկ երգերը երբեք չեն սթրիմվում | `test/media-playback.integration.mjs` |
+| Մուտք և ելք | Խիստ վավերացում յուրաքանչյուր երթուղու համար. Prisma-ն պարամետրավորում է յուրաքանչյուր հարցում (քիչ թվով անմիջական հարցումներն օգտագործում են tagged template-ներ). React-ը էկրանավորում է ամբողջ տեքստը. վեբ հավելվածում չկան `dangerouslySetInnerHTML` կամ `eval` | կոդի որոնում. անվտանգության մատրից |
+| Գլխագրեր | API՝ helmet-ի լռելյայն արժեքներ։ Ստատիկ հավելված՝ վերը նշված CSP-ն և գլխագրերը | ստուգված է դիտարկչում (տե՛ս ստորև) |
+| Գաղտնիություն | Երկիրը՝ միայն հստակ ընտրությամբ. ոչ GPS, ոչ IP հասցեներ, ոչ քաղաք. երկրների թվերը թաքցված են 10 լսողից ցածր. իրական և սինթետիկ տվյալները երբեք չեն խառնվում | `docs/ARCHITECTURE.md`. Pulse-ի և Community Pulse-ի թեստեր |
+| Տվյալների բազայի հասանելիություն | `compose.yaml`-ում կապված է `127.0.0.1`-ին. API-ի կապերի ավազանը սահմանափակված է 10 կապով | `compose.yaml`, `src/db.ts` |
+| Գաղտնի տվյալներ | `.env`-ը Git-ը անտեսում է. `.env.example`-ը գաղտնի տվյալներ չի պարունակում | `.gitignore` |
+| Սխալների ելք | Կլիենտները տեսնում են ընդհանուր հաղորդագրություն. 500 սխալները գրանցվում են ծառայության գրանցամատյանում։ Այնտեղ տվյալների բազայի սխալը կարող է ներառել ձախողված հարցման արժեքները, ուստի գրանցամատյանը պետք է համարել զգայուն | `src/app.ts` |
+| Կախվածություններ | **Ուղղված է այս քայլում.** `cross-spawn` 7.0.6 → 7.1.2 (միայն Windows-ին վերաբերող խնդիր, որը եկել էր Prisma-ի գործիքներից)։ **Ընդունված է.** `effect` ≤ 3.22 (ReDoS սխեմայի կանոնավոր արտահայտությունում), որն օգտագործում է միայն Prisma CLI-ի կարգավորումների բեռնիչը. այն կարդում է մեր սեփական `prisma.config.ts`-ը և երբեք չի մշակում հարցումների տվյալներ. ուղղումը պահանջում է իջնել Prisma 6-ի։ Կրկին ստուգել, երբ Prisma-ն թարմացնի `@prisma/config`-ը | `npm audit --omit=dev` |
 
-## Query performance
+## Հարցումների արագագործություն
 
-`npm run perf:check -w apps/api` times every read endpoint over the large tables and explains the SQL they run; the results are in [PERFORMANCE.md](PERFORMANCE.md). With the synthetic dataset (about 52,000 listens) every endpoint answers in under 100 ms in-process. All 69 SELECT statements were explained; only one reads 1000 rows or more by sequential scan: Music Pulse over all synthetic listens in its 34-day window (28 days plus the week before, for trends), which is 61% of the table, where a sequential scan (8 ms) is cheaper than the index. Most of Pulse's ~80 ms is spent in the scoring itself, which grows linearly with the listens in the window. The step past that would be a daily aggregate table; at this data size it is not needed, so no index or migration was added.
+`npm run perf:check -w apps/api`-ը չափում է մեծ աղյուսակներից կարդացող բոլոր հարցումների ժամանակը և բացատրում դրանց կատարած SQL-ը. արդյունքները [PERFORMANCE.md](PERFORMANCE.md)-ում են։ Սինթետիկ տվյալներով (մոտ 52 000 լսում) յուրաքանչյուր հարցում պատասխանում է 100 մվ-ից պակաս՝ նույն պրոցեսում։ Բացատրվել են բոլոր 69 SELECT հրահանգները. միայն մեկն է հաջորդական սկանավորումով կարդում 1000 և ավելի տող՝ Music Pulse-ը իր 34-օրյա պատուհանի բոլոր սինթետիկ լսումների վրա (28 օր գումարած նախորդ շաբաթը՝ տենդենցների համար), որոնք աղյուսակի 61 %-ն են, և որտեղ հաջորդական սկանավորումը (8 մվ) ավելի էժան է, քան ինդեքսը։ Pulse-ի ~80 մվ-ի մեծ մասը ծախսվում է գնահատման հաշվարկի վրա, որը գծայնորեն աճում է պատուհանի լսումների թվի հետ։ Հաջորդ քայլը կլիներ օրական ագրեգատների աղյուսակը. տվյալների այս ծավալի դեպքում այն պետք չէ, ուստի ինդեքս կամ միգրացիա չի ավելացվել։
 
-## Verification
+## Ստուգում
 
-Step 7.1 checked the following, on the development machine:
+7.1 քայլում մշակման համակարգչում ստուգվել է հետևյալը՝
 
-- The API unit, HTTP and database suites, including a new end-to-end journey (`test/journey.integration.mjs`): two new people register, one uploads a track, the other finds it, streams it with byte ranges, and a listen is counted. Then: likes, a shared playlist, a public review, a community post, comments and reactions, follows, both feeds with like-sharing off and on, recommendations and suggestions, a block, withdrawing the track, and signing out.
-- A Node stand-in for the nginx configuration above served `apps/web/dist` with the same headers and Content-Security-Policy. It proxied `/api` to an API started with `TRUST_PROXY=loopback`, overwriting `X-Forwarded-For`. In the browser the app loaded and played music under the CSP with no violations reported. Sign-up attempts through it were limited after 5 even when each request forged a different `X-Forwarded-For`.
-- Not checked: nginx itself, TLS, HSTS behaviour, and systemd. Those need the real server.
+- API-ի միավորային, HTTP և տվյալների բազայի թեստերը, ներառյալ նոր ամբողջական սցենարը (`test/journey.integration.mjs`). երկու նոր մարդ գրանցվում են, մեկը վերբեռնում է երգ, մյուսը գտնում է այն, սթրիմում բայթերի միջակայքերով, և լսումը հաշվառվում է։ Այնուհետև՝ հավանումներ, կիսված երգացանկ, հրապարակային կարծիք, համայնքի գրառում, մեկնաբանություններ և արձագանքներ, հետևումներ, երկու հոսքերը՝ հավանումների կիսումն անջատված և միացված, առաջարկություններ և համայնքների առաջարկներ, արգելափակում, երգի հետկանչ և ելք։
+- Վերը նշված nginx կարգավորման Node փոխարինիչը սպասարկում էր `apps/web/dist`-ը նույն գլխագրերով և Content-Security-Policy-ով։ Այն `/api`-ն փոխանցում էր `TRUST_PROXY=loopback`-ով գործարկված API-ին՝ վերագրելով `X-Forwarded-For`-ը։ Դիտարկչում հավելվածը բեռնվեց և նվագարկեց երաժշտություն CSP-ի ներքո՝ առանց խախտումների։ Դրա միջոցով գրանցման փորձերը սահմանափակվեցին 5-ից հետո, նույնիսկ երբ յուրաքանչյուր հարցում կեղծում էր տարբեր `X-Forwarded-For`։
+- Չի ստուգվել՝ nginx-ն ինքը, TLS-ը, HSTS-ի վարքագիծը և systemd-ն։ Դրանք պահանջում են իրական սերվեր։

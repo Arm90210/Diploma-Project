@@ -999,3 +999,23 @@ Not verified:
 - Checked with a local render of all slides; fixed overflowing cards on the relevance and interface slides.
 - Still to do: rehearse with the deck (about 12–15 minutes).
 - Year confirmed by the student: "Երևան 2027" (title page and cover already match).
+
+## 2026-12-20 — Documentation translated into Armenian
+
+- `README.md` and every document in `docs/` except this log are now in Armenian, replacing the English text (the English versions remain in git history). The terms follow the thesis (հաշվառված լսում, տենդենցի գնահատական, ընդհանուր վարիացիայի հեռավորություն, բազային մեթոդ, …). Commands, paths, identifiers, API routes, code and the app's own English labels are unchanged.
+- The three evaluation reports are generated, so their templates were translated:
+  - `analytics/evaluate.ts`, `recommend/evaluate.ts` and `discovery/evaluate.ts` now write Armenian headings, tables and notes. Role and method names are translated only for display; the data and the computed values are unchanged.
+  - `test/community-evaluation.test.ts` now checks the Armenian headings.
+  - All three reports were regenerated; running the scripts again leaves them unchanged.
+- `check-queries.ts` writes `PERFORMANCE.md` in Armenian. The current file was converted in place, keeping its measured timings, because regenerating it changes them on every run.
+- Links:
+  - `ARCHITECTURE.md` now points to the Armenian slugs of Figures 8 and 9 in `DIAGRAMS.md`;
+  - `DEPLOYMENT.md` points to `#ստուգում`.
+- Code comments that quoted English headings now quote the Armenian ones. Stale section numbers were corrected:
+  - recommendations are MATHEMATICS §2, personal statistics §3, and the Pulse formulas §4–5;
+  - the Pulse report's reference to the country distributions now names §4, as does ARCHITECTURE's reference to the listening rules (§1).
+- Checks:
+  - typecheck, build, and `npm test` (169 API tests + 17 web tests) all pass;
+  - all 9 Mermaid diagrams parse with Mermaid 11;
+  - compared with the English originals, every link target, code command and number is kept. The only intended differences: translated comments inside code blocks, thousands written as "10 000", and "top 3" written as «առաջին եռյակ».
+- Not fixed: `PERFORMANCE.md` reports "PostgreSQL undefined". `check-queries.ts` reads the column `v`, but `SHOW server_version` returns `server_version`. This was the case before the translation.
