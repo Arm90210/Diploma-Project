@@ -997,4 +997,5 @@ Not verified:
 - Made a 17-slide defense deck in Armenian (a claude.ai Slides artifact, "MusicSphere defense", private to the owner): cover, relevance, aim and tasks, system, the four models (listen-v1, TV distance, trend score, recommendations), privacy, interface, live-demo plan, synthetic data, results (trend, countries, recommendations, communities), limitations, conclusion, thanks.
 - Every number is taken from the thesis text (Chapters 2–3, Appendix Ա); screenshots are the thesis figures `pulse-map`, `pulse-similarity`, `pulse-trending` and `app-community-pulse`. Each slide has Armenian speaker notes.
 - Checked with a local render of all slides; fixed overflowing cards on the relevance and interface slides.
-- Still to do: rehearse with the deck (about 12–15 minutes), confirm the year on the cover ("Երևան 2027").
+- Still to do: rehearse with the deck (about 12–15 minutes).
+- Year confirmed by the student: "Երևան 2027" (title page and cover already match).
