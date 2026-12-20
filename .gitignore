@@ -7,3 +7,6 @@ coverage/
 apps/api/storage/*
 !apps/api/storage/.gitkeep
 *.log
+
+# Local Claude Code settings (dev-server launch config)
+.claude/
