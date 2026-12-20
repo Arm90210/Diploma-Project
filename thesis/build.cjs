@@ -28,7 +28,7 @@ const titlePage = [
   center('«Երաժշտական նախասիրությունների և տենդենցների', { bold: true, size: 30, before: 120 }),
   center('վերլուծության համակարգի մշակում»', { bold: true, size: 30 }),
   ...[['Ուսանող՝ ', 'Արմեն Խաչատրյան, Մթ340 խումբ'], ['Ղեկավար՝ ', 'Ա. Ա. Սարգսյան, ԱԳԱ դասախոս']].map(([label, value], i) => new Paragraph({
-    indent: { left: cm(7.5), firstLine: 0 }, spacing: { before: i === 0 ? cm(4) : 200, after: 0, line: 276 },
+    alignment: AlignmentType.LEFT, indent: { left: cm(7.5), firstLine: 0 }, spacing: { before: i === 0 ? cm(4) : 200, after: 0, line: 276 },
     children: [new TextRun({ text: label, bold: true }), new TextRun(value)],
   })),
   center('Երևան 2027', { size: 26, before: cm(5) }),

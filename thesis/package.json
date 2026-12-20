@@ -3,7 +3,8 @@
   "private": true,
   "description": "Builds the bachelor's thesis (Word) from the sources in content/.",
   "scripts": {
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "pdf": "soffice --headless --convert-to pdf --outdir . \"Ավարտական աշխատանք.docx\""
   },
   "dependencies": {
     "docx": "9.18.0"

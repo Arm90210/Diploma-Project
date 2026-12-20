@@ -1057,3 +1057,18 @@ Not verified:
   - the system slide still said "API 169" tests; it now says 175, matching the conclusion slide's 214;
   - on the trend results slide, the "%" of "10,9 %" wrapped onto its own line; the percent signs now stay with their numbers.
 - Checked: all 18 pages rendered and inspected; page numbers 2–17 are right. Glyphs the deck's web fonts lack (≤, ≥, ‖) fall back to system fonts, as they do in the deck itself.
+
+## 2026-12-20 — Thesis as PDF, with the real font
+
+- Installed the thesis font, GHEA Grapalat (Regular, Bold, Italic, Bold Italic), for the user only in `~/.local/share/fonts/ghea-grapalat/`, with the user's approval. The four OTF files come from github.com/lecramyajiv/fonts-armenian-extra, tag 1.0, the source of a Slackware font package; each file's size and git hash were checked against the repository. Its license note: official font of Armenia, free for personal and commercial use. The fonts are not committed.
+- With the real font the thesis is **78 pages**, not 69: GHEA Grapalat sets wider than the substitute fonts used before, so earlier page counts (and the contents page numbers) came from the wrong layout. Rebuilt the `.docx` so the contents page numbers match.
+- Title page: the student and supervisor lines now wrap with the real font, and as justified text they showed wide gaps. They are now left-aligned (`build.cjs`).
+- Saved `thesis/Ավարտական աշխատանք.pdf` (1.4 MB, 78 A4 pages, GHEA Grapalat embedded) and added `npm run pdf` in `thesis/` to recreate it with LibreOffice; `thesis/README.md` explains the font requirement.
+- Checked: contact sheets of all 78 pages, plus the title page, contents, an equation page (2.1) and the Last.fm trend table (3.10) at full size. Code falls back from Courier New to Liberation Mono, and LibreOffice draws equations with its own math fonts, so both look slightly different from Word.
+
+## 2026-12-20 — Slide PDF on GitHub
+
+- Reported: GitHub showed only 5 of the 18 slide pages, and nothing for the thesis `.docx`.
+  - Checked on GitHub: the pushed PDF has all 18 pages. GitHub's PDF viewer shows five pages at a time, with a "More Pages" button for the next five. GitHub has no preview for Word files, only "View raw" (a download). `thesis/README.md` now says both.
+- Found while checking: the small green labels in the deck (`.tag`) named only Latin fonts, so their Armenian capitals fell back to whatever system font had them (Adwaita Mono here, a different one on other machines). The deck's stylesheet now puts Noto Sans Armenian first for them.
+- Rebuilt the slide PDF with static font files instead of the variable web fonts. Chrome had embedded those as 30 Type 3 fonts, which are slow in browser PDF viewers; now all 15 fonts are ordinary TrueType and the file is 0.9 MB instead of 1.35 MB. Checked with PDF.js (the engine GitHub uses): all 18 pages draw without errors.
