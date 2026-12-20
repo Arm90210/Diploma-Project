@@ -1021,3 +1021,31 @@ Not verified:
 - Fixed afterwards: `PERFORMANCE.md` reported "PostgreSQL undefined", because `check-queries.ts` read the column `v` while `SHOW server_version` returns `server_version`. The script now reads the right column.
   - The current report now says "PostgreSQL 17 (`postgres:17-alpine`)", the image in `compose.yaml`. The exact minor version of that run was not recorded, and the database was not running to check it.
   - The next `npm run perf:check` will write the full version.
+
+## 2026-12-20 — Real-data check with Last.fm 1K
+
+- The models are now also checked on real listening: the public **Last.fm 1K** dataset (Ò. Celma, 2010; 992 users, Zenodo record 6090214, non-commercial license). It is an offline check only:
+  - the 673 MB archive is downloaded into `data/lastfm-1k/` (MD5 verified), which `.gitignore` now excludes;
+  - nothing is loaded into the app database, and the API and web app never read it.
+- New code in `apps/api/src/modules/lastfm/`:
+  - `load.ts` streams the 19.2 million plays and keeps the last 12 full months (2008-05-01 to 2009-05-01): 6,438,319 plays by 911 users;
+  - `genres.ts` maps MusicBrainz artist tags (CC BY-NC-SA 3.0) to 14 genre families with ordered rules; `artist-families.json` (committed) holds the result for the 6,000 most-played artists, covering 75.9 % of plays;
+  - `evaluate.ts` runs the app's own functions (`genreDistribution`, `totalVariation`, `trendScores`, `fitModel`/`recommend`, `chronologicalSplit`, `pairedBootstrap`), adding a permutation test and a forward trend test;
+  - `report.ts` writes `docs/EVALUATION-LASTFM.md`;
+  - scripts `npm run lastfm:genres` (MusicBrainz lookups, cached, generic User-Agent, at most 1 request per 1.5 s) and `npm run lastfm:evaluate` (about 100 s, needs about 8 GB of heap).
+- Results (all in `docs/EVALUATION-LASTFM.md`):
+  - **Countries:** mean pairwise TV 0.248 against 0.192 for random groups, permutation p = 0.010. Only 7 of the 17 shown countries differ from the rest more than a random group of the same size. The privacy threshold of 10 protects people but does not make small countries reliable.
+  - **Trend score:** it does **not** predict next week's growth (Spearman −0.383, regression to the mean), but 74.6 % of its top 10 stay above the previous week's level, against 48.4 % for all eligible artists. The "stays above" measure was added after seeing the first two; the report and thesis say so. The song level cannot be tested (median 4 songs a week with 20 listeners).
+  - **Recommendations:** NDCG@10 0.071 against 0.055 for popularity on 763 test users, paired-bootstrap difference [0.007, 0.024]. Validation chose k = 40, the edge of the grid.
+- `recommend/model.ts`: `popular()` and `recommend()` now take their top items with a bounded `topK` instead of sorting every candidate. Same order as sort+slice (tested over 200 random rounds); the three synthetic reports regenerate byte-identical; the Last.fm run fell from 326 s to about 100 s.
+- Documentation:
+  - new MATHEMATICS §11, with pointers from §2, §4, §5, the §9 threats and the §10 reproduce table;
+  - README section and commands;
+  - SETUP, STEPS (new step 7.5), DIAGRAMS, DEMO and ARCHITECTURE updated.
+- Thesis: new section 3.4 «Մեթոդների ստուգում իրական տվյալներով» (four tables, the permutation-test equation), with matching changes to the introduction, chapter summary, conclusion, limitations, future work and Appendix Բ. Four sources added (Celma's dataset, MusicBrainz, Good on permutation tests, Spearman). The API test count is now 175. The document is 69 pages (was 63); pages 47–53 were rendered and inspected.
+- Defense deck: a new slide "res-real" (18 slides now) in its own section; the limits and conclusion slides mention the real-data check; the test count is 214. Checked with a local render.
+- Checks:
+  - typecheck and build pass; `npm test` passes (175 API tests, 6 of them new, and 17 web tests);
+  - running `npm run lastfm:evaluate` twice gives a byte-identical report;
+  - the database tests were not rerun (no database code changed).
+- Limits, also stated in the report and thesis: 2008–2009 data from early Last.fm users, mostly US and UK; scrobbles rather than `listen-v1`; no likes or communities, so the like and community models are not tested here; genres are approximate artist-level families, and 24 % of plays have none.

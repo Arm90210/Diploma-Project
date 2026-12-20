@@ -21,6 +21,8 @@
     "pulse:evaluate": "npm run pulse:evaluate -w apps/api",
     "recommend:evaluate": "npm run recommend:evaluate -w apps/api",
     "communities:evaluate": "npm run communities:evaluate -w apps/api",
+    "lastfm:genres": "npm run lastfm:genres -w apps/api",
+    "lastfm:evaluate": "npm run lastfm:evaluate -w apps/api",
     "perf:check": "npm run perf:check -w apps/api",
     "test:db": "npm run test:db -w apps/api"
   },

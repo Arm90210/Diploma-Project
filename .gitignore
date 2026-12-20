@@ -10,3 +10,6 @@ apps/api/storage/*
 
 # Local Claude Code settings (dev-server launch config)
 .claude/
+
+# Downloaded research datasets (never committed)
+data/

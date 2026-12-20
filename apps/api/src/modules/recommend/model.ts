@@ -69,9 +69,26 @@ export type RecommendOptions = { k?: number; length?: number; exclude?: Iterable
 
 /** Baseline: tracks by distinct training listeners, excluding known tracks (ties by track ID). */
 export function popular(model: Model, exclude: Set<string>, length = DEFAULT_LIST_LENGTH): Recommendation[] {
-  return [...model.catalog].filter(track => !exclude.has(track) && (model.listeners.get(track) ?? 0) > 0)
-    .sort((a, b) => (model.listeners.get(b) ?? 0) - (model.listeners.get(a) ?? 0) || a.localeCompare(b))
-    .slice(0, length).map(trackId => ({ trackId, score: model.listeners.get(trackId)!, reason: 'popular' as const, supporters: model.listeners.get(trackId)! }));
+  const candidates = [...model.catalog].filter(track => !exclude.has(track) && (model.listeners.get(track) ?? 0) > 0);
+  return topK(candidates, length, (a, b) => (model.listeners.get(b) ?? 0) - (model.listeners.get(a) ?? 0) || a.localeCompare(b))
+    .map(trackId => ({ trackId, score: model.listeners.get(trackId)!, reason: 'popular' as const, supporters: model.listeners.get(trackId)! }));
+}
+
+/**
+ * The first `length` items of `items.sort(compare)`, without sorting everything: same result
+ * whenever `compare` is a total order (every ranking here ends with a unique track ID).
+ */
+export function topK<T>(items: Iterable<T>, length: number, compare: (a: T, b: T) => number): T[] {
+  const best: T[] = [];
+  if (length <= 0) return best;
+  for (const item of items) {
+    if (best.length === length && compare(item, best[length - 1]!) >= 0) continue;
+    let at = best.length;
+    while (at > 0 && compare(item, best[at - 1]!) < 0) at--;
+    best.splice(at, 0, item);
+    if (best.length > length) best.pop();
+  }
+  return best;
 }
 
 /**
@@ -95,9 +112,8 @@ export function recommend(model: Model, userId: string, options: RecommendOption
       scores.set(track, entry);
     }
   }
-  const personal = [...scores].map(([trackId, entry]) => ({ trackId, score: entry.weight / total, reason: 'neighbours' as const, supporters: entry.supporters }))
-    .sort((a, b) => b.score - a.score || (model.listeners.get(b.trackId) ?? 0) - (model.listeners.get(a.trackId) ?? 0) || a.trackId.localeCompare(b.trackId))
-    .slice(0, length);
+  const personal = topK([...scores].map(([trackId, entry]) => ({ trackId, score: entry.weight / total, reason: 'neighbours' as const, supporters: entry.supporters })), length,
+    (a, b) => b.score - a.score || (model.listeners.get(b.trackId) ?? 0) - (model.listeners.get(a.trackId) ?? 0) || a.trackId.localeCompare(b.trackId));
   if (!personal.length) return popular(model, known, length);
   if (!fill || personal.length >= length) return personal;
   const taken = new Set([...known, ...personal.map(item => item.trackId)]);

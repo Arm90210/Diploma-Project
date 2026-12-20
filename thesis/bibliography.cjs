@@ -20,5 +20,9 @@ module.exports = {
   dwork: 'Dwork C., McSherry F., Nissim K., Smith A. Calibrating Noise to Sensitivity in Private Data Analysis // Theory of Cryptography (TCC 2006). – Lecture Notes in Computer Science, Vol. 3876. – Berlin: Springer, 2006. – P. 265–284.',
   efron: 'Efron B., Tibshirani R. J. *An Introduction to the Bootstrap*. – New York: Chapman & Hall, 1993.',
   'equal-earth': 'Šavrič B., Patterson T., Jenny B. The Equal Earth Map Projection // International Journal of Geographical Information Science. – 2019. – Vol. 33, No. 3. – P. 454–465.',
+  'lastfm-1k': 'Celma Ò. Last.fm Dataset – 1K Users. – 2010. – URL: https://zenodo.org/records/6090214 (accessed 20.12.2026).',
+  musicbrainz: 'MetaBrainz Foundation. MusicBrainz API (Web Service v2). – URL: https://musicbrainz.org/doc/MusicBrainz_API (accessed 20.12.2026).',
+  'good-permutation': 'Good P. I. *Permutation, Parametric, and Bootstrap Tests of Hypotheses*. – 3rd ed. – New York: Springer, 2005.',
+  spearman: 'Spearman C. The Proof and Measurement of Association between Two Things // The American Journal of Psychology. – 1904. – Vol. 15, No. 1. – P. 72–101.',
   'natural-earth': 'Natural Earth. Free Vector and Raster Map Data at 1:10m, 1:50m, and 1:110m Scales. – URL: https://www.naturalearthdata.com (accessed 20.12.2026).',
 };

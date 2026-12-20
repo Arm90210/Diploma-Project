@@ -16,6 +16,8 @@
     "pulse:evaluate": "tsx src/evaluate-pulse.ts",
     "recommend:evaluate": "tsx src/evaluate-recommendations.ts",
     "communities:evaluate": "tsx src/evaluate-communities.ts",
+    "lastfm:genres": "tsx src/fetch-lastfm-genres.ts",
+    "lastfm:evaluate": "node --max-old-space-size=8192 --import tsx src/evaluate-lastfm.ts",
     "perf:check": "tsx src/check-queries.ts",
     "test:db": "npm run build && node --test --test-concurrency=1 test/*.integration.mjs"
   },
