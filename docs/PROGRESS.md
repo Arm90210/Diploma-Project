@@ -1018,4 +1018,6 @@ Not verified:
   - typecheck, build, and `npm test` (169 API tests + 17 web tests) all pass;
   - all 9 Mermaid diagrams parse with Mermaid 11;
   - compared with the English originals, every link target, code command and number is kept. The only intended differences: translated comments inside code blocks, thousands written as "10 000", and "top 3" written as «առաջին եռյակ».
-- Not fixed: `PERFORMANCE.md` reports "PostgreSQL undefined". `check-queries.ts` reads the column `v`, but `SHOW server_version` returns `server_version`. This was the case before the translation.
+- Fixed afterwards: `PERFORMANCE.md` reported "PostgreSQL undefined", because `check-queries.ts` read the column `v` while `SHOW server_version` returns `server_version`. The script now reads the right column.
+  - The current report now says "PostgreSQL 17 (`postgres:17-alpine`)", the image in `compose.yaml`. The exact minor version of that run was not recorded, and the database was not running to check it.
+  - The next `npm run perf:check` will write the full version.
