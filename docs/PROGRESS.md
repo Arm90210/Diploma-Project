@@ -1083,5 +1083,5 @@ Not verified:
 - Readable at GitHub's column width: Figures 2, 3, 4, 6 and 7.
 - Wide, so GitHub shrinks them and their text needs the diagram's zoom or full-width button: Figure 1 (system context), Figure 5 (sequence diagram with long messages), and Figures 8 and 9 (entity diagrams).
 - **Figure 1 redrawn top to bottom.** It was shown at 0.41 of its natural size; it is now shown at 0.95 (966 px column), and the "Prisma 7" label no longer touches the database. Same boxes and text. Two arrows are drawn to the group instead of to a box inside it: listener → `apps/web`, and `apps/web` → `apps/api`.
-- Checked locally with GitHub's own setup: Mermaid 12.3.0, `theme: dark`, `flowchart.diagramPadding: 48`. The old figure came out at the same size as on GitHub (911 × 218), so the local render can be trusted. Not yet seen on GitHub itself, since that needs a push.
+- Checked locally with GitHub's own setup: Mermaid 12.3.0, `theme: dark`, `flowchart.diagramPadding: 48`. The old figure came out at the same size as on GitHub (911 × 218), so the local render can be trusted. Confirmed on GitHub after the push (`0674c53`): 966 × 1254, the same as the local render.
 - Figures 5, 8 and 9 are unchanged. The thesis uses its own drawn figures (`thesis/figures/`), not these.
