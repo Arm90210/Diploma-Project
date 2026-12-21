@@ -1076,3 +1076,12 @@ Not verified:
 ## 2026-12-21 — Database tests rerun
 
 - Reran `npm run test:db` against PostgreSQL 17 in Docker after the recommender's `topK` change (2026-12-20): **22 of 22 pass** in 43 s, including "live recommendations" (personal picks from similar listeners, known tracks excluded, real catalog only) and the full user journey. As usual, the run removed what it created and reloaded the demo catalog and synthetic data. No files changed.
+
+## 2026-12-22 — Diagrams checked on GitHub, Figure 1 redrawn
+
+- Opened `docs/DIAGRAMS.md` on GitHub (signed out, 1400 px wide): all 9 Mermaid diagrams render, with no errors.
+- Readable at GitHub's column width: Figures 2, 3, 4, 6 and 7.
+- Wide, so GitHub shrinks them and their text needs the diagram's zoom or full-width button: Figure 1 (system context), Figure 5 (sequence diagram with long messages), and Figures 8 and 9 (entity diagrams).
+- **Figure 1 redrawn top to bottom.** It was shown at 0.41 of its natural size; it is now shown at 0.95 (966 px column), and the "Prisma 7" label no longer touches the database. Same boxes and text. Two arrows are drawn to the group instead of to a box inside it: listener → `apps/web`, and `apps/web` → `apps/api`.
+- Checked locally with GitHub's own setup: Mermaid 12.3.0, `theme: dark`, `flowchart.diagramPadding: 48`. The old figure came out at the same size as on GitHub (911 × 218), so the local render can be trusted. Not yet seen on GitHub itself, since that needs a push.
+- Figures 5, 8 and 9 are unchanged. The thesis uses its own drawn figures (`thesis/figures/`), not these.

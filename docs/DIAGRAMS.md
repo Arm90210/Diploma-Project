@@ -7,30 +7,39 @@
 ## Նկար 1. Համակարգի համատեքստը
 
 ```mermaid
-flowchart LR
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+    diagramPadding: 16
+    nodeSpacing: 30
+---
+flowchart TB
   person(["Լսողը վեբ դիտարկչում"])
   subgraph web["apps/web: React 19 միաէջ հավելված"]
-    pages["Էջեր և կոմպոնենտներ<br/>Discover, Library, Communities,<br/>Music Pulse, Profile, Upload"]
-    hooks["Hook-եր<br/>useCatalog, useLibrary,<br/>useListening, usePlayer"]
+    direction LR
+    pages["Էջեր և կոմպոնենտներ<br/>Discover, Library,<br/>Communities,<br/>Music Pulse,<br/>Profile, Upload"]
+    hooks["Hook-եր<br/>useCatalog,<br/>useLibrary,<br/>useListening,<br/>usePlayer"]
     client["lib/api.ts<br/>fetch կլիենտ"]
+    pages --> hooks --> client
   end
   subgraph api["apps/api: Express 5, Node 24"]
-    routers["Երթուղիչներ<br/>սեսիաներ, Origin-ի ստուգում, վավերացում"]
+    routers["Երթուղիչներ<br/>սեսիաներ, Origin-ի ստուգում,<br/>վավերացում"]
     services["Ծառայություններ<br/>բիզնես կանոններ և հարցումներ"]
-    models["Մաքուր մոդելներ<br/>listen-v1, Music Pulse, առաջարկություններ,<br/>համայնքների համընկնում, Community Pulse"]
+    models["Մաքուր մոդելներ<br/>listen-v1, Music Pulse,<br/>առաջարկություններ,<br/>համայնքների համընկնում,<br/>Community Pulse"]
+    routers --> services --> models
   end
-  db[("PostgreSQL 17<br/>հաշիվներ, կատալոգ, լսումներ,<br/>համայնքներ, սինթետիկ տվյալներ")]
+  cli[["Հրամանային տողի սցենարներ<br/>seed, synthetic,<br/>գնահատումներ, perf:check"]]
   files[("Վերբեռնումների պահեստ<br/>աուդիո և շապիկներ")]
-  cli[["Հրամանային տողի սցենարներ<br/>seed, synthetic, գնահատումներ, perf:check"]]
+  db[("PostgreSQL 17<br/>հաշիվներ, կատալոգ, լսումներ,<br/>համայնքներ, սինթետիկ տվյալներ")]
   reports[/"docs/EVALUATION-*.md<br/>docs/PERFORMANCE.md"/]
 
-  person --> pages --> hooks --> client
-  client -- "JSON HTTP-ով, /api/…<br/>HttpOnly սեսիայի cookie" --> routers
-  routers --> services --> models
-  services -- "Prisma 7՝ pg ադապտերով" --> db
+  person --> web
+  web -- "JSON HTTP-ով, /api/…<br/>HttpOnly սեսիայի cookie" --> api
   services --> files
-  cli -- "seed, synthetic, perf:check" --> db
-  cli -- "գնահատումները՝ հիշողության մեջ" --> models
+  services -- "Prisma 7՝<br/>pg ադապտերով" --> db
+  cli -- "seed, synthetic,<br/>perf:check" --> db
+  cli -- "գնահատումները՝<br/>հիշողության մեջ" --> models
   cli --> reports
 ```
 
